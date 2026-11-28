@@ -3688,6 +3688,7 @@ function updateStrafenLimitInput() {
                                     
 // ── RENDER ──
 function renderAll() {
+  window.KCLogbookApp?.refresh();
   window.KCDashboardSettingsApp?.render();
   window.KCGameOverview?.renderHub();
   ensureSechstageState();
@@ -5458,6 +5459,7 @@ function deleteSpielFromKatalog(name) {
 
 // ── SIDEBAR / TABS ──
 const subTabMap = {
+  logbuch:['logbuch'],
   organisation: ['anwesenheit', 'mitglieder', 'sitzordnung', 'gruppen', 'gruppen-einstellungen'],
   getraenke: ['getraenke-statistik', 'getraenke-uebersicht', 'teamspiele', 'runden', 'getraenke-abrechnung'],
   spiele: ['spiele-statistik', 'spiele-hub', 'tannenbaum', 'darts', 'lotterie', 'tiberius', 'mensch', 'plusminus', 'haushoch', 'haustief', 'sichern', 'fuchsjagd', 'tor', 'sechstage', 'blackjack', 'gluecksspirale', 'siebener', 'hindernis', 'bergundtal', 'ballermann', 'lattenzaun', 'guterschnitt', 'parteienspiel', 'dreieuro', 'ebbeflut', 'hochsprung', 'poker', 'pfaelzer', 'tausend', 'abschreibung', 'lottokoenig', 'tageskurs', 'swingerclub', 'spiele-einstellungen'],
@@ -5466,6 +5468,7 @@ const subTabMap = {
 };
 
 const defaultSubTab = {
+  logbuch:'logbuch',
   organisation: 'anwesenheit',
   getraenke: 'getraenke-uebersicht',
   spiele: 'spiele-hub',
@@ -5489,6 +5492,7 @@ function toggleOverlayMenu() {
 }
 
 function toggleSideMenu(mainKey) {
+  if(mainKey==='logbuch'){showSideTab('logbuch','logbuch');return;}
   if(mainKey==='verwaltung'){showSideTab('verwaltung','kataloge');return;}
   const nav = document.querySelector('.side-nav');
   if (!nav) return;
@@ -5517,6 +5521,7 @@ function openActiveGame(el) {
 
 function showSideTab(mainKey, subKey, el) {
   if(mainKey==='organisation'&&subKey==='gruppen')subKey='sitzordnung';
+  if(mainKey==='logbuch')window.KCLogbookApp?.show();else window.KCLogbookApp?.hide();
   document.querySelectorAll('.main-panel').forEach(panel => {
     panel.classList.add('hidden');
   });
@@ -5543,6 +5548,7 @@ function showSideTab(mainKey, subKey, el) {
   const activeNode = document.getElementById('tab-' + subKey);
   if (activeNode) activeNode.classList.remove('hidden');
   window.KCGameStopwatchApp?.show(mainKey==='spiele'?subKey:'');
+  if(subKey==='abschreibung'&&typeof renderIndividualGame==='function')renderIndividualGame('abschreibung');
   if(['getraenke-statistik','spiele-statistik'].includes(subKey)){refreshCashHistory();window.KCReportApp?.render();}
   if (subKey === 'termine') {kcRenderTermine();kcEnsureKegelSeries();}
   if (subKey === 'termingruende') kcRenderTerminGruende();

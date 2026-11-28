@@ -13,7 +13,7 @@ function extraGet(key){return extraGameStates[key]||null;}
 function extraSet(key,state){extraGameStates[key]=state;}
 function extraSnapshot(){return {...Object.fromEntries(KCExtraGames.keys.map(k=>[k+'State',extraGet(k)])),extraGameSettings};}
 function extraRestore(data){extraGameStates=Object.fromEntries(KCExtraGames.keys.map(k=>[k,data[k+'State']||null]));extraGameSettings=data.extraGameSettings||{};extraSetup={};}
-function extraConfig(key){return KCExtraGames.settings(key,extraGameSettings[key]);}
+function extraConfig(key){const config=KCExtraGames.settings(key,extraGameSettings[key]);return key==='abschreibung'?{...config,playToLast:true,lastPlace:2}:config;}
 function extraDraft(key){const stamp=ACTIVE_CLUB+'|'+currentEveningStartedAt;return extraSetup[key]?.stamp===stamp?extraSetup[key]:(extraSetup[key]={stamp,startTeam:key==='parteienspiel'?'':'T1',starter:''});}
 function extraStart(key){
  const names=indDraft(key).names,d=extraDraft(key);if(['ballermann','parteienspiel'].includes(key)&&typeof gameSetupCheckGroups==='function'&&!gameSetupCheckGroups(key))return;
@@ -40,6 +40,7 @@ function extraThrow(key,kind,pins){
 }
 function extraCancelKranz(){extraKranzPending=null;document.getElementById('extra-kranz-modal')?.classList.add('hidden');}
 function extraChooseKranz(value){const p=extraKranzPending;extraCancelKranz();if(!p)return;const s=indGet(p.key);if(ACTIVE_CLUB!==p.club||s.id!==p.id||s.revision!==p.revision){showToast('Spielstand geändert. Kranz erneut wählen.','error');return;}return indAction(p.key,'throw',{kind:'kranz',kranzValue:value});}
+let abschreibungAppPlayback=null,abschreibungAppCounters=null;
 function renderExtraGame(key){
  const setup=document.getElementById(key+'-setup'),box=document.getElementById(key+'-board');if(!setup||!box)return;const g=KCExtraGames,s=indGet(key),busy=!!(indBusy[key]||indPending[key]),disabled=busy?'disabled':'',d=extraDraft(key),config=extraConfig(key),label=t=>typeof getGroupLabel==='function'?getGroupLabel(t):t;
  setup.classList.toggle('hidden',!!s.id);
@@ -57,11 +58,23 @@ function renderExtraGame(key){
   }
   if(mayThrow)controls+='<div class="ind-actions ind-pinpad">'+Array.from({length:9},(_,i)=>'<button type="button" '+disabled+' onclick="extraThrow(\''+key+'\',\'pins\','+(i+1)+')">'+(i+1)+'</button>').join('')+['gosse','miss','kranz'].map((kind,i)=>'<button type="button" '+disabled+' onclick="extraThrow(\''+key+'\',\''+kind+'\')">'+[key==='bergundtal'&&s.config.gutterHigh!==undefined?'Gosse ('+(s.turn.length===0?s.config.gutterHigh:s.config.gutterLow)+')':'Gosse','Vorbei',window.KCKranzUI?KCKranzUI.label(key,s):s.config.kranzMode==='choose'?'Kranz (Wert wählen)':key==='guterschnitt'&&s.config.kranzMode==='target'?'Kranz (Ziel '+s.config.targets[s.scores[g.current(s)]]+')':'Kranz ('+s.config.kranzValue+')'][i]+'</button>').join('')+'</div>';
   controls+='<div class="ind-actions"><button type="button" '+(busy||!s.history.length?'disabled':'')+' onclick="indAction(\''+key+'\',\'undo\')">↩ Letzte Aktion zurücknehmen</button>'+(s.readyToFinish?'<button type="button" class="primary-btn" '+disabled+' onclick="indAction(\''+key+'\',\'finish\')">🏁 Spiel abschließen</button>':'')+'</div></div>';
- }else if(s.finished&&['lattenzaun','guterschnitt',...KCExtraGames.keys.filter(k=>window.KCRoundGames?.keys.includes(k))].includes(key))controls='<div class="extra-controls ind-actions"><button type="button" '+disabled+' onclick="indAction(\''+key+'\',\'undo\')">↩ Letzten Wurf und Abrechnung zurücknehmen</button></div>';
+ }else if(s.finished&&['abschreibung','lattenzaun','guterschnitt',...KCExtraGames.keys.filter(k=>window.KCRoundGames?.keys.includes(k))].includes(key))controls='<div class="extra-controls ind-actions"><button type="button" '+disabled+' onclick="indAction(\''+key+'\',\'undo\')">↩ Letzten Wurf und Abrechnung zurücknehmen</button></div>';
  const p=indPending[key],error=p?.error?'<div class="tg-error">'+indEscape(p.error)+'<button type="button" '+(indBusy[key]?'disabled':'')+' onclick="indRetry(\''+key+'\')">Erneut versuchen</button><button type="button" '+(indBusy[key]?'disabled':'')+' onclick="indReload(\''+key+'\')">Serverstand laden</button></div>':'';
+ let abschreibungFrame=null;
+ if(key==='abschreibung'&&typeof createAbschreibungTvPlayback==='function'){
+  abschreibungAppPlayback||=createAbschreibungTvPlayback();
+  const visible=!!box.getClientRects?.().length,reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  const pause=(window.KCPlayerRows?.timings(dashboardSettings)?.holdSeconds??1.5)*1000;
+  abschreibungFrame=abschreibungAppPlayback(visible?s:null,()=>renderExtraGame('abschreibung'),reduced,pause,true);
+ }
  const previousEuro=key==='dreieuro'?box.querySelector('.euro-chart'):null;
  const playerColor=name=>window.KCPlayerColors?.forPerson((typeof persons==='undefined'?[]:persons).find(person=>person.name===name)||{name});
- box.innerHTML=error+renderExtraGameBoard(s,{controls,playerColor,slatColor:key==='lattenzaun'?extraConfig(key).slatColor:undefined})+(s.id?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">'+(s.finished?'Neues Spiel vorbereiten':'Spiel abbrechen')+'</button>':'');
+ box.innerHTML=error+renderExtraGameBoard(s,{controls,playerColor,abschreibungFrame,slatColor:key==='lattenzaun'?extraConfig(key).slatColor:undefined})+(s.id?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">'+(s.finished?'Neues Spiel vorbereiten':'Spiel abbrechen')+'</button>':'');
+ if(key==='abschreibung'&&window.KCPlayerRows&&box.getClientRects?.().length){
+  box.dataset.scoreGame=JSON.stringify([ACTIVE_CLUB,currentEveningStartedAt,s.id]);
+  abschreibungAppCounters||=KCPlayerRows.createCounters({duration:900,reduced:()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches});
+  abschreibungAppCounters(box);
+ }
  if(key==='dreieuro'&&typeof animateEuroChart==='function')animateEuroChart(previousEuro,box.querySelector('.euro-chart'));
 }
 function renderExtraSettings(){

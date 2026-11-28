@@ -237,3 +237,7 @@ tbody[data-player-rows] > tr > :last-child { border-right:1px solid #dce6f0;bord
   55% {transform:none;opacity:1;}
   100% {transform:translate(var(--lotto-drift),var(--lotto-fall)) rotate(var(--lotto-spin));opacity:0;}
 }
+
+.abschreibung-app-meter-drop{animation:abschreibung-app-meter-drop .9s cubic-bezier(.25,.75,.25,1) both;animation-delay:var(--abschreibung-app-delay,0ms)}
+@keyframes abschreibung-app-meter-drop{from{width:var(--abschreibung-app-before)}to{width:var(--abschreibung-app-after)}}
+@media(prefers-reduced-motion:reduce){.abschreibung-app-meter-drop{animation:none}}

@@ -19,8 +19,8 @@ function game(gameKey,config={},players=people.map(x=>x.name)){
  run('start',{players,config:{...core.defaults(gameKey),...config},...(gameKey==='abschreibung'?{kranzRule:{mode:'choose'}}:{})});
  return {get s(){return state;},run,roll(kind,pins){return run('throw',{kind,pins});}};
 }
-test('Abschreibung charges only eliminated ranks, skips them, and safely reverses the charge when undoing',()=>{
- const f=game('abschreibung',{startPoints:9,lastPlace:5},['A','B','C','D','E','F']);
+test('legacy Abschreibung charges only eliminated ranks, skips them, and safely reverses the charge when undoing',()=>{
+ const f=game('abschreibung',{startPoints:9,lastPlace:5,playToLast:false},['A','B','C','D','E','F']);
  const display=options=>parseHTML(c.renderClubGameBoard(f.s,options)).document;
  const names=doc=>[...doc.querySelectorAll('.abschreibung-row strong')].map(node=>node.textContent);
  assert.deepEqual(names(display({dashboard:true})),['F','A','B','C','D','E']);

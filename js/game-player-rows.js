@@ -45,6 +45,7 @@
         if(element!==at)parent.insertBefore(element,at||null);
       }
     }
+    function positions(view){view.positions=new Map([...view.rows].map(([key,row])=>[key,row.getBoundingClientRect()]));}
     function play(view){
       const {movement,rows}=view;
       if(!movement)return;
@@ -75,6 +76,7 @@
         const end={transform:'translate(0,0)'};
         paths.set(key,!simple&&y< -35?[start,{transform:'translate('+Math.min(12,Math.abs(y)/6)+'px,'+(y*.5)+'px)',offset:.5},end]:[start,end]);
       }
+      positions(view);
       view.movement={paths,duration,startedAt:now()};
       play(view);
     }
@@ -122,6 +124,12 @@
         }
         showGains(view,previous,stable&&!!parent.getClientRects().length);
       }
+      if(!stable&&visible&&parent.hasAttribute('data-player-allow-removal')&&previous?.game===game&&keys.length<previous.keys.length&&keys.every(name=>previous.rows.has(name))){
+        cancel(previous.timer);const paths=new Map();
+        for(const name of keys){const a=previous.positions?.get(name),b=rows.get(name).getBoundingClientRect();if(a&&(a.top!==b.top||a.left!==b.left))paths.set(name,[{transform:'translate('+(a.left-b.left)+'px,'+(a.top-b.top)+'px)'},{transform:'translate(0,0)'}]);}
+        view.movement={paths,duration:timing().moveSeconds*1000,startedAt:now()};positions(view);play(view);return;
+      }
+      positions(view);
       if(!stable||!visible||same(keys,shown)){
         cancel(previous?.timer);
         view.shown=keys;
@@ -139,7 +147,7 @@
       cancel(previous.timer);
       if(!motionOnly&&!booked&&!continuing){view.shown=keys;return;}
       const {holdSeconds,moveSeconds}=timing();
-      place(parent,rows,shown);
+      place(parent,rows,shown);positions(view);
       const release=()=>{
         if(views.get(key)!==view)return;
         view.shown=keys;
@@ -150,7 +158,7 @@
     };
   }
 
-  function createCounters({request=fn=>window.requestAnimationFrame(fn),now=()=>performance.now(),reduced=()=>false}={}){
+  function createCounters({request=fn=>window.requestAnimationFrame(fn),now=()=>performance.now(),reduced=()=>false,duration=440}={}){
     let previousGame=null,values=new Map();
     return function update(board){
       const game=board.dataset.scoreGame,previous=game===previousGame?values:new Map();
@@ -164,7 +172,7 @@
         const [,whole,fraction,suffix]=match;
         const target=Number(fraction?whole+'.'+fraction:whole);
         if(!Number.isFinite(target))continue;
-        const old=previous.get(key),at=now(),duration=440;
+        const old=previous.get(key),at=now();
         const value={target,from:target,since:at,shown:target,node};
         values.set(key,value);
         if(!old||reduced()||!board.getClientRects().length)continue;
