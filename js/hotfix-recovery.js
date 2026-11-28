@@ -136,17 +136,49 @@
   if(!window.KCSharedSync?.ready||window.KCSharedSync.inUnit)return;
   document.getElementById('personal-correction-modal')?.remove();
   const evening=currentEveningStartedAt,club=ACTIVE_CLUB,M=window.KCEveningCounters;
-  const overlay=document.createElement('div');overlay.id='personal-correction-modal';overlay.className='modal-overlay';
-  const form=document.createElement('form');form.className='modal-content';
-  const title=document.createElement('h3');title.textContent='Persönliche Wurfstatistik korrigieren';
-  const select=document.createElement('select');select.setAttribute('aria-label','Spieler');
+  const previousFocus=document.activeElement;
+  const overlay=document.createElement('div');overlay.id='personal-correction-modal';overlay.className='modal-overlay personal-correction-overlay';
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-labelledby','personal-correction-title');overlay.setAttribute('aria-describedby','personal-correction-help');
+  const dismiss=()=>{overlay.remove();if(previousFocus?.isConnected)previousFocus.focus?.({preventScroll:true});};
+  const form=document.createElement('form');form.className='modal personal-correction-dialog';
+  const heading=document.createElement('div');heading.className='personal-correction-heading';
+  const intro=document.createElement('div'),eyebrow=document.createElement('span');eyebrow.className='personal-correction-eyebrow';eyebrow.textContent='WURFSTATISTIK';
+  const title=document.createElement('h3');title.id='personal-correction-title';title.textContent='Persönliche Wurfstatistik korrigieren';
+  const help=document.createElement('p');help.id='personal-correction-help';help.textContent='Persönliche Zähler für den laufenden Kegelabend anpassen.';intro.append(eyebrow,title,help);
+  const x=document.createElement('button');x.type='button';x.className='personal-correction-close';x.textContent='×';x.setAttribute('aria-label','Fenster schließen');x.onclick=dismiss;heading.append(intro,x);
+  const body=document.createElement('div');body.className='personal-correction-body';
+  const player=document.createElement('div');player.className='personal-correction-player';
+  const avatar=document.createElement('span');avatar.className='personal-correction-avatar';avatar.setAttribute('aria-hidden','true');
+  const choice=document.createElement('label');choice.className='personal-correction-player-choice';choice.textContent='Spieler auswählen';
+  const select=document.createElement('select');select.id='personal-correction-player';select.setAttribute('aria-label','Spieler');
   for(const person of persons.filter(p=>!p.isDrinksOnly)){const option=document.createElement('option');option.value=person.name;option.textContent=person.name;option.selected=select.children.length===0;select.append(option);}
-  const inputs={};form.append(title,select);
-  for(const key of M.keys){const label=document.createElement('label'),input=document.createElement('input');label.textContent=M.labels[key]+' ';Object.assign(input,{type:'number',min:'0',max:String(Number.MAX_SAFE_INTEGER),step:'1',required:true});input.name=key;label.append(input);form.append(label);inputs[key]=input;}
-  const fill=()=>{const row=personalThrows?.rows?.find(x=>x.name===select.value);for(const key of M.keys)inputs[key].value=String(row?.[key]||0);};select.onchange=fill;fill();
-  const status=document.createElement('p');status.setAttribute('role','status');form.append(status);
-  const save=document.createElement('button');save.type='submit';save.textContent='Korrektur speichern';
-  const close=document.createElement('button');close.type='button';close.textContent='Abbrechen';close.onclick=()=>overlay.remove();form.append(save,close);
+  choice.append(select);player.append(avatar,choice);body.append(player);
+  const inputs={},grid=document.createElement('div');grid.className='personal-correction-fields';
+  const symbols={gutters:'◉',nines:'🎯',wreaths:'👑',throws:'🎳',pins:'▥'};
+  for(const key of M.keys){
+   const label=document.createElement('label'),caption=document.createElement('span'),icon=document.createElement('span'),text=document.createElement('span'),input=document.createElement('input');
+   label.className='personal-correction-field personal-correction-'+key;caption.className='personal-correction-caption';icon.className='personal-correction-metric-icon';icon.setAttribute('aria-hidden','true');icon.textContent=symbols[key];text.textContent=M.labels[key];caption.append(icon,text);
+   Object.assign(input,{type:'number',min:'0',max:String(Number.MAX_SAFE_INTEGER),step:'1',required:true});input.name=key;input.id='personal-correction-'+key;input.inputMode='numeric';
+   label.append(caption,input);grid.append(label);inputs[key]=input;
+  }
+  const fill=()=>{const row=personalThrows?.rows?.find(x=>x.name===select.value);for(const key of M.keys)inputs[key].value=String(row?.[key]||0);
+   avatar.innerHTML=typeof getAvatarHtml==='function'?getAvatarHtml(select.value):'';if(!avatar.firstChild)avatar.textContent=String(select.value||'?').slice(0,1);
+   const person=persons.find(p=>p.name===select.value);form.style.setProperty('--personal-correction-color',person&&window.KCPlayerColors?.forPerson(person)||'#3c7399');
+  };select.onchange=fill;fill();
+  const note=document.createElement('p');note.className='personal-correction-note';note.textContent='Ein Kranz zählt immer als 8 Pins. Wurf- und Pinzahlen müssen zusammenpassen.';body.append(grid,note);
+  const status=document.createElement('p');status.className='personal-correction-status';status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+  const footer=document.createElement('div');footer.className='personal-correction-footer';
+  const actions=document.createElement('div');actions.className='personal-correction-actions';
+  const save=document.createElement('button');save.type='submit';save.className='personal-correction-save';save.textContent='Korrektur speichern';
+  const close=document.createElement('button');close.type='button';close.className='personal-correction-cancel';close.textContent='Abbrechen';close.onclick=dismiss;actions.append(close,save);footer.append(status,actions);form.append(heading,body,footer);
+  overlay.onclick=event=>{if(event.target===overlay)dismiss();};
+  overlay.onkeydown=event=>{
+   if(event.key==='Escape'){event.preventDefault();dismiss();return;}
+   if(event.key!=='Tab')return;
+   const focusable=[...form.querySelectorAll('button,select,input')].filter(el=>!el.disabled),first=focusable[0],last=focusable.at(-1);
+   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
+   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
+  };
   form.onsubmit=event=>{
    event.preventDefault();
    if(ACTIVE_CLUB!==club||currentEveningStartedAt!==evening||!window.KCSharedSync?.ready||window.KCSharedSync.inUnit){status.textContent='Kegelabend gewechselt oder Buchung läuft. Bitte erneut öffnen.';return;}
@@ -155,9 +187,9 @@
    const previous=personalThrows||{schema:1,partial:true,rows:[],excluded:[]},name=select.value;
    const state=getFirestoreState(),ids=new Set(KCSharedCore.games.flatMap(key=>M.entries(key,state[key+'State'])).filter(x=>x[2]===name).map(x=>x[0]));
    personalThrows={...previous,correctionId:'personal_'+crypto.randomUUID(),rows:[...previous.rows.filter(x=>x.name!==name),{name,...row}],excluded:(previous.excluded||[]).filter(id=>!ids.has(id)),corrections:[...(previous.corrections||[]),{name,before:previous.rows.find(x=>x.name===name)||null,after:row,at:new Date().toISOString()}]};
-   persistState();renderPenaltyStats();overlay.remove();
+   persistState();renderPenaltyStats();dismiss();
   };
-  overlay.append(form);document.body.append(overlay);
+  overlay.append(form);document.body.append(overlay);select.focus?.({preventScroll:true});
  }
  window.KCHotfixRecovery=Object.freeze({recover,repairPhysical332,render,editPersonal});
 })();

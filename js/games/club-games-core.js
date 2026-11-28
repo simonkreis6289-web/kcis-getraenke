@@ -41,7 +41,7 @@
    case 'abschreibung':
     for(const name of s.players)s.scores[name]=s.config.startPoints;
     s.eliminated=[];
-    s.lastPlace=Math.min(s.players.length,s.config.lastPlace);
+    s.lastPlace=s.config.playToLast===true?2:Math.min(s.players.length,s.config.lastPlace);
     break;
    case 'lottokoenig':s.phase='numbers';s.tickets={};break;
    case 'tageskurs':break;
@@ -232,7 +232,7 @@
  function summary(key,c){
   if(key==='abschreibung'){
    const valuation=c.valuation==='pins'?'Höchste Restpunkte × '+c.pinCents+' Cent ÷ '+c.divisor:c.placeCents+' Cent × Platz';
-   return c.startPoints+' Startpunkte · '+valuation+' · bis Platz '+c.lastPlace+' · '+(c.woodRequired?'mit Holzpflicht':'ohne Holzpflicht');
+   return c.startPoints+' Startpunkte · '+valuation+' · '+(c.playToLast===true?'bis nur ein Kegler übrig ist':'bis Platz '+c.lastPlace)+' · '+(c.woodRequired?'mit Holzpflicht':'ohne Holzpflicht');
   }
   if(key==='lottokoenig')return 'Sechs Glückszahlen · '+(c.lottoEarlyStop?'bis zu ':'')+'13 Würfe · '+
    (c.lottoEarlyStop&&c.lottoGoal!=='49'?'höchste Glückszahl treffen oder mindestens 49 Holz':'mindestens 49 Holz');

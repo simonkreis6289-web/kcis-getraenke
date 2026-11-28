@@ -161,13 +161,18 @@
       conflict:s.directConflict===true};
     s.link?.publish(s.root,s.seq,s.cloudEvening,content,basis);
   }
-  function stage(state,docs=[],clockOnly=false){
+  function stage(state,docs=[],clockOnly=false,meta={}){
     const s=current;if(!ready||!s)return false;
     const comparison={...state,tabletSequence:s.root?.tabletSequence};if(!docs.length&&C.equal(C.clean(s.root),C.clean(comparison)))return true;
     const previous={seq:s.seq,pending:s.pending,root:s.root};
     const merged=new Map((s.pending?.documents||[]).map(x=>[x.path,x]));for(const doc of docs)merged.set(doc.path,doc);
+    const operation=id();
+    if(!clockOnly&&window.KCEveningLogbook){
+      const audit=KCEveningLogbook.documents(previous.root,state,{club:s.club,opId:operation,sequence:s.seq+1,source:meta.method==='processDrinkStationCommand'?'Getränkestation':'Hauptapp',method:meta.method,documents:docs},[...merged.values()]);
+      for(const row of audit)merged.set(row.path,row);
+    }
     const predecessor=s.inflight;
-    s.seq++;s.root={...state,tabletSequence:s.seq};s.pending={sequence:s.seq,opId:id(),baseSequence:predecessor?.sequence??s.cloudSequence,
+    s.seq++;s.root={...state,tabletSequence:s.seq};s.pending={sequence:s.seq,opId:operation,baseSequence:predecessor?.sequence??s.cloudSequence,
       baseRevision:predecessor?.baseRevision??s.pending?.baseRevision??s.cloudRevision,
       baseOperation:predecessor?.opId??s.pending?.baseOperation,expectedEvening:predecessor?predecessor.state.currentEveningStartedAt||'':s.cloudEvening,state:C.clean(s.root),documents:[...merged.values()]};
     try{store(s);}catch(error){s.seq=previous.seq;s.pending=previous.pending;s.root=previous.root;throw Error('Tablet-Speicher voll. Buchung wurde nicht übernommen.');}
@@ -337,7 +342,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
       if(changed.length===1){draft.dashboardActiveGame=changed[0];draft.dashboardGameOverview={...draft.dashboardGameOverview,selectedGame:changed[0]};}
     }
     if(window.KCEveningCounters)draft.eveningCounters=KCEveningCounters.transition(action.before,draft,C.games);
-    const state=C.totals(draft,window.KCGameFinePolicy);stage(state,docs);
+    const state=C.totals(draft,window.KCGameFinePolicy);stage(state,docs,false,{method});
     for(const change of docs)current.docCache.set(change.path,change.deleted?null:C.clone(change.value));
     project(state);if(method==='saveLivePersonStatus'){renderAnwesenheit();updateStats();}return state;
   }
@@ -447,7 +452,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     }
   }
 
-  window.KCTabletSync=Object.freeze({testConnection,status,install,begin,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
+  window.KCTabletSync=Object.freeze({logbookDocuments(){return [current?.inflight,current?.pending].flatMap(batch=>(batch?.documents||[]).filter(d=>d.value?.kind?.startsWith('evening-log')).map(d=>C.clone(d)));},testConnection,status,install,begin,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
   document.addEventListener('click',e=>{if(ready&&!unit&&!current?.recovering)return;if(e.target?.closest?.('#shared-sync-status,.tor-person-backdrop,.kc-kranz-backdrop,.modal-overlay,.haus-modal-overlay'))return;const b=e.target?.closest?.('button,input,select,textarea');if(!b||b.closest('#club-start-screen'))return;const code=b.getAttribute('onclick')||'';if(/^(showMainTab|showSideTab|goToClubSelection|close|kcClose|KCSharedSync)/.test(code))return;e.preventDefault();e.stopImmediatePropagation();},true);
   window.addEventListener('online',()=>{status();void reconnect();});
   window.addEventListener('offline',()=>{if(current?.pending||current?.inflight)current.error='Tablet ist offline';status();});

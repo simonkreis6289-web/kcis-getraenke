@@ -31,7 +31,7 @@ function abschreibungEliminated(s,target,badge){
    clubGameMoney(s.bookings.find(b=>b.personName===name)?.amountCents||0)+(name===target?badge:'')+'</span>').join('')+'</div>':'';
 }
 function abschreibungDisplayOrder(active,current,last){
- const first=last&&last.name!==current?last.name:active.at(-1);
+ const first=last&&last.name!==current&&active.includes(last.name)?last.name:active.at(-1);
  return [...new Set([first,current,...active].filter(Boolean))];
 }
 function abschreibungRule(config){
@@ -39,19 +39,21 @@ function abschreibungRule(config){
  const own=numbers.length?'Gegen dich zählen: '+numbers.join(', ')+'. ':'';
  return own+(config.woodRequired?'Bei einer Gosse wiederholst du den Wurf.':'Eine Gosse kostet dich 9 Punkte.');
 }
-function abschreibungBoard(s,active,last,impact){
+function abschreibungBoard(s,active,last,impact,frame=null){
  const escape=clubGameEscape;
- const current=window.KCClubGames.current(s),target=active.at(-1);
+ const shown=frame?.holding?frame.before:s;
+ const current=window.KCClubGames.current(shown),target=active.at(-1);
  const rows=abschreibungDisplayOrder(active,current,last).map(name=>{
   const role=name===current?'thrower':name===target?'target':'';
   const label=role==='thrower'?'Am Wurf':role==='target'?'Punktabzug bei normalem Wurf':'';
   const points=s.scores[name],percent=Math.round(100*points/s.config.startPoints);
+  const changing=frame?.points&&frame.shot?.target===name,beforePercent=Math.round(100*(frame?.before.scores[name]??points)/s.config.startPoints),delay=frame?Math.min(0,frame.startedAt-Date.now()):0;
   return '<li'+(globalThis.window?.KCPlayerRows?.row?.(name)||'')+' class="abschreibung-row'+(role?' is-'+role:'')+'"><span class="abschreibung-name"><strong>'+escape(name)+'</strong>'+
-   (label?'<small>'+label+'</small>':'')+'</span><span class="abschreibung-meter" aria-hidden="true"><span style="width:'+percent+'%"></span></span>'+
-   '<span class="abschreibung-points"><b>'+points+'</b> Pkt.</span></li>';
+   (label?'<small>'+label+'</small>':'')+'</span><span class="abschreibung-meter" aria-hidden="true"><span'+(changing?' class="abschreibung-app-meter-drop"':'')+' style="width:'+percent+'%;--abschreibung-app-after:'+percent+'%;--abschreibung-app-before:'+beforePercent+'%;--abschreibung-app-delay:'+delay+'ms"></span></span>'+
+   '<span class="abschreibung-points"><b'+(globalThis.window?.KCPlayerRows?.score?.(name,'stand')||'')+'>'+points+'</b> Pkt.</span></li>';
  }).join('');
  const rule=abschreibungRule(s.config);
- return '<div class="abschreibung-layout"><div><ol class="abschreibung-order" aria-label="Punktestand"'+(globalThis.window?.KCPlayerRows?.group?.('abschreibung',s,{simpleMotion:true})||'')+'>'+rows+'</ol>'+abschreibungEliminated(s)+
+ return '<div class="abschreibung-layout"><div><ol class="abschreibung-order" aria-label="Punktestand"'+(globalThis.window?.KCPlayerRows?.group?.('abschreibung',shown,{motionOnly:true})||'')+' data-player-allow-removal>'+rows+'</ol>'+abschreibungEliminated(frame?.holding?frame.before:s)+
   '</div><aside class="abschreibung-details">'+(impact||'')+'<p>'+rule+'</p></aside></div>';
 }
 // Keep the booked results separate from the turn order held on the TV.
@@ -70,7 +72,7 @@ function abschreibungRankChanges(before,after){
 }
 function createAbschreibungTvPlayback(schedule=setTimeout,cancel=clearTimeout){
  let previous=null,frame=null,timer=null;
- return function update(state,repaint,reducedMotion=false,pauseMs=2500){
+ return function update(state,repaint,reducedMotion=false,pauseMs=2500,afterPoints=false){
   const old=previous;
   previous=state;
   if(!state||state.id!==old?.id||state.revision<old.revision||reducedMotion){
@@ -85,7 +87,7 @@ function createAbschreibungTvPlayback(schedule=setTimeout,cancel=clearTimeout){
     const deducted=old.scores[shot.target]>state.scores[shot.target];
     const pointsMs=deducted?ABSCHREIBUNG_POINTS_MS:0;
     const turnChanged=state.finished||window.KCClubGames.current(old)!==window.KCClubGames.current(state);
-    const holdMs=turnChanged?pauseMs+(deducted?ABSCHREIBUNG_SHRINK_MS:0):0;
+    const holdMs=turnChanged?(afterPoints?pointsMs+pauseMs:pauseMs+(deducted?ABSCHREIBUNG_SHRINK_MS:0)):0;
     frame={before:old,shot,ranks,startedAt:Date.now(),holding:holdMs>0,points:pointsMs>0};
     const first=Math.min(holdMs||Infinity,pointsMs||Infinity);
     const last=Math.max(holdMs,pointsMs);
@@ -215,7 +217,7 @@ function clubLottoTurn(s,current,phase){
   '</div></div></section>';
 }
 function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor}={}){
- const g=window.KCClubGames,key=s.gameKey,current=g.current(s),escape=clubGameEscape,money=clubGameMoney;
+ const g=window.KCClubGames,key=s.gameKey,current=g.current(key==='abschreibung'&&abschreibungFrame?.holding?abschreibungFrame.before:s),escape=clubGameEscape,money=clubGameMoney;
  const last=s.history.findLast(e=>e.action==='throw');
  let phase='',body='',visual='',impact='',turnDetail='',showTurn=true;
  if(key==='abschreibung'){
@@ -231,10 +233,11 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
    phase='Runde '+(abschreibungFrame?.holding?abschreibungFrame.before.round:s.round);
    body=abschreibungTvBoard(s,abschreibungFrame,impact,playerColor);
    impact='';
-  }else if(s.active){
-   const order=g.abschreibungOrder(s);
+  }else if(s.active||abschreibungFrame?.holding){
+   const shown=abschreibungFrame?.holding?abschreibungFrame.before:s;
+   const order=g.abschreibungOrder(shown);
    turnDetail='<span class="abschreibung-target-label">Wurfziel · '+escape(order.at(-1))+'</span>';
-   body=abschreibungBoard(s,order,last,impact);
+   body=abschreibungBoard(s,order,last,impact,abschreibungFrame);
    impact='';
   }else body=clubGameTable(s,['Punkte','Platz','Strafe'],n=>{
    const place=s.eliminated.find(e=>e.name===n)?.place;
@@ -278,7 +281,7 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
    s.pairRounds.map(r=>'<td>'+r.teams.find(t=>t.names.includes(n)).points+'</td>').join('')+'<td><strong'+(globalThis.window?.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td>');
  }
  const animatedTv=dashboard&&key==='abschreibung'&&(s.active||abschreibungFrame);
- return '<section class="ind-board extra-board club-game-board" data-extra-game="'+key+'">'+(animatedTv?'<div class="abschreibung-tv-round">'+phase+'</div>':s.active?
+ return '<section class="ind-board extra-board club-game-board" data-extra-game="'+key+'">'+(animatedTv?'<div class="abschreibung-tv-round">'+phase+'</div>':(s.active||key==='abschreibung'&&abschreibungFrame?.holding)?
   !showTurn||key==='swingerclub'&&controls?'':'<div class="ind-turn extra-turn">'+(current?'🎳 '+escape(current)+' · ':'')+phase+turnDetail+'</div>':
   '<p class="club-game-highlight">Spiel beendet'+(key==='swingerclub'&&s.winners.length?' · 🏆 '+s.winners.map(escape).join(' · '):'')+'</p>')+
   controls+visual+body+impact+'<p class="ind-help">'+escape(g.summary(key,s.config))+'</p></section>';

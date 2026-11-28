@@ -11,6 +11,8 @@ import {
   serverTimestamp,
   collection,
   getDocs,
+  query,
+  where,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
@@ -268,6 +270,12 @@ window.firestoreApi = {
     });
   },
 
+  subscribeEveningLogbooks(clubId,onData,onError){
+    return onSnapshot(query(collection(db,'clubs',clubId,'documents'),where('kind','==','evening-logbook')),snap=>onData(snap.docs.map(d=>d.data()).sort((a,b)=>String(b.eveningStartedAt).localeCompare(String(a.eveningStartedAt)))),onError);
+  },
+  subscribeEveningLogbook(clubId,evening,onData,onError){
+    return onSnapshot(query(collection(db,'clubs',clubId,'documents'),where('logbookEvening','==',evening)),snap=>onData(snap.docs.map(d=>d.data())),onError);
+  },
   async readTabletDocument(clubId,path){
     if(typeof path!=='string'||(path!=='clubs/'+clubId&&!path.startsWith('clubs/'+clubId+'/'))||path.split('/').length%2)throw Error('Ungültiger Dokumentpfad');
     const snap=await getDocFromServer(doc(db,...path.split('/')));return snap.exists()?snap.data():null;

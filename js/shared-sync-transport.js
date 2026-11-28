@@ -246,6 +246,13 @@
         if(context.method!=='commitTabletBatch'&&window.KCEveningCounters)next.eveningCounters=KCEveningCounters.transition(root,next,core.games);
         next=core.totals(next,policy);
         const revision=(Number(root.syncRevision)||0)+1,id=context.opId;
+        const hasTabletLog=[...writes.values()].some(row=>row.value?.kind==='evening-log-page');
+        if(window.KCEveningLogbook&&!(context.method==='commitTabletBatch'&&hasTabletLog)){
+          const documents=[...writes.values()].map(row=>({path:path(row.target),value:row.value,deleted:row.deleted}));
+          for(const row of KCEveningLogbook.documents(root,next,{club,opId:id,sequence:revision,method:context.method,source:context.method==='processDrinkStationCommand'?'Getränkestation':'Hauptapp',documents})){
+            writes.set(row.path,{target:doc(db,...row.path.split('/')),value:row.value});
+          }
+        }
         // The root transaction protects these mirrors; do not read rows whose old values are unused.
         const mirrors=[];
         for(const p of next.persons||[]){
