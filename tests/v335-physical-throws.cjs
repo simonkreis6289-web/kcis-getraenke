@@ -129,9 +129,9 @@ test('booking toast groups fit the available tablet height and retain every undi
  while(timers.size){const host=document.getElementById('penalty-booking-toasts');assert(host.scrollHeight<=host.clientHeight);shown.push(...[...host.querySelectorAll('article strong')].map(el=>el.textContent));const fn=timers.values().next().value;timers.clear();fn();}
  assert.deepEqual(shown,before.persons.map(p=>p.name));assert(!document.getElementById('penalty-booking-toasts'));
 });
-test('app-only booking toasts and both TV entry pages retain navigation, rotation and light design without Hauptapp button',()=>{
+test('shared booking toasts and both TV entry pages retain navigation, rotation and light design without Hauptapp button',()=>{
  const app=read('getraenke-abrechnung.html');assert(app.includes('js/penalty-booking-toasts.js'));
- for(const file of ['dashboard.html','dashboard-compat.html']){const html=read(file),{document}=parseHTML(html);assert(![...document.querySelectorAll('a,button')].some(el=>el.textContent.trim()==='Hauptapp'));assert(document.getElementById('fullscreen-btn'));assert(document.getElementById('game-select'));assert(!html.includes('js/penalty-booking-toasts.js'));assert(html.includes('css/dashboard-light.css'));}
+ for(const file of ['dashboard.html','dashboard-compat.html']){const html=read(file),{document}=parseHTML(html);assert(![...document.querySelectorAll('a,button')].some(el=>el.textContent.trim()==='Hauptapp'));assert(document.getElementById('fullscreen-btn'));assert(document.getElementById('game-select'));assert(html.includes('penalty-booking-toasts.css'));assert(html.includes('css/dashboard-light.css'));}
 });
 test('actual Swinger Club Kranz button uses its physical rack rule without an unsupported numeric-value chooser',async()=>{
  const root=initial();root.currentEveningStartedAt=day;root.dartsState={active:false};root.persons.push({...copy(root.persons[0]),name:'C'});root.persons.forEach((p,i)=>p.tisch=i%2?'T2':'T1');

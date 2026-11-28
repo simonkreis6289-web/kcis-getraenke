@@ -113,6 +113,11 @@
   }
   const add=element('button','+ Text hinzufügen','secondary-btn');add.type='button';add.id='dashboard-ticker-add';add.disabled=busy||draft.tickerMessages.length>=20;add.onclick=()=>{draft.tickerMessages.push({id:'text-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),text:'',enabled:true,color:M.tickerPalette[draft.tickerMessages.length%M.tickerPalette.length]});draw();box.querySelector('.dashboard-ticker-message:last-child textarea')?.focus();};box.append(messages,add);
   box=section('notifications','Wurfmeldungen und Toasts');
+  box.append(element('h3','Bestätigung der Strafbuchungen'),element('p','Vollständige Strafenzeile mit animierten Zählern. App und TV lassen sich unabhängig einstellen. 0 Sekunden schaltet die jeweilige Anzeige aus.'));
+  for(const [key,title] of [['appSeconds','Hauptapp'],['tvSeconds','TV-Dashboard']]){
+   const id='penalty-booking-'+key,label=element('label',undefined,'dashboard-popup-option');label.htmlFor=id;
+   label.append(document.createTextNode(title+' · Anzeigedauer '),duration(id,draft.penaltyBookings[key],0,60,value=>draft.penaltyBookings[key]=value),document.createTextNode(' Sekunden'));box.append(label);
+  }
   box.append(element('h3','Wurf-Popups'));const popupLabel=element('label',undefined,'dashboard-popup-option');popupLabel.htmlFor='dashboard-popup-seconds';popupLabel.append(document.createTextNode('Gosse, Kranz und Alle Neune anzeigen für '),duration('dashboard-popup-seconds',draft.popupSeconds,0,30,v=>draft.popupSeconds=v),document.createTextNode(' Sekunden · 0 = aus'));box.append(popupLabel);
   box.append(element('h3','Lottokönig'));
   for(const [key,title] of [['hit','Animation bei Treffern'],['miss','Animation bei übersprungenen Zielzahlen']]){

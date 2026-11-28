@@ -81,3 +81,19 @@ table input[type="number"]{text-align:center}
 .cash-evening-amount{display:block;font-size:1.05em;line-height:1.15;font-weight:800}
 :root .cash-year-table .cash-evening-comparison{display:block!important;margin:3px 0 0!important;font-size:clamp(9px,.58em,12px)!important;line-height:1.2;white-space:normal!important;color:#52637c}
 .cash-evening-comparison>span{white-space:nowrap;font-weight:700}
+
+/* Two rows on tablets and desktop; narrow phones wrap into more rows. */
+.quick-penalty-bar{grid-template-columns:repeat(6,minmax(0,1fr));overflow:visible}
+.quick-penalty-bar button{white-space:normal;line-height:1.2;min-height:42px}
+.app-header-identity .header-menu-button{flex:none;width:42px;height:42px;padding:0;border:1px solid var(--border);border-radius:9px;background:var(--surface,#fff);color:var(--text,#203655);font-size:26px;cursor:pointer}
+#tab-strafen-uebersicht .quick-penalty-column{min-width:76px;width:76px}
+#tab-strafen-uebersicht .quick-penalty-column .counter{grid-template-columns:24px minmax(20px,1fr);gap:3px;min-width:0}
+.loser-quick-dialog{width:min(900px,94vw);max-width:900px;max-height:88vh;overflow:auto}
+#loser-quick-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+#loser-quick-groups h4{margin:12px 0 8px;font-size:14px}
+#loser-quick-groups .quick-penalty-person-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0}
+#loser-quick-groups .quick-penalty-person-btn{min-width:0;padding:7px;min-height:70px}
+@media(max-width:650px){.quick-penalty-bar{grid-template-columns:repeat(3,minmax(0,1fr));padding:8px;gap:5px}#loser-quick-groups{grid-template-columns:1fr}.app-header-identity{gap:8px}}
+
+#tab-strafen-uebersicht .manual-penalty-column{min-width:96px;width:96px}
+#tab-strafen-uebersicht .manual-penalty-column .counter{display:grid;grid-template-columns:24px minmax(20px,1fr) 24px;gap:3px;min-width:0;width:100%}

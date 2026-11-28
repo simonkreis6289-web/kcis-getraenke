@@ -1555,6 +1555,9 @@ function renderStrafen() {
   if (!header || !body) return;
 
   const visibleStrafen = getVisibleStrafen();
+  const quickCount=visibleStrafen.filter(s=>window.KCPenaltyCategories?.type(s)).length;
+  const table=header.closest('table');
+  if(table)table.style.minWidth=(150+quickCount*76+(visibleStrafen.length-quickCount)*96+130+90)+'px';
 
   const present = persons
     .filter(p => p.present && !p.inactive && !p.isDrinksOnly)
@@ -1564,9 +1567,10 @@ function renderStrafen() {
     });
 
   const hasExtraPenaltyColumn = present.some(p => getPersonPenaltyExtraLines(p).length > 0);
+  if(table&&hasExtraPenaltyColumn)table.style.minWidth=(parseFloat(table.style.minWidth)+110)+'px';
 
   let headerHtml = '<th class="sticky-col name-col">Name</th>';
-  headerHtml += visibleStrafen.map(s => `<th class="drink-col">${s.label}</th>`).join('');
+  headerHtml += visibleStrafen.map(s => `<th class="drink-col ${window.KCPenaltyCategories?.type(s)?'quick-penalty-column':'manual-penalty-column'}">${s.label}</th>`).join('');
   headerHtml += '<th class="drink-col">Freie Beträge</th>';
 
   if (hasExtraPenaltyColumn) {
@@ -1667,7 +1671,7 @@ const avatarHtml =
       const v = p.strafen[s.key] || 0;
 
       html += `
-        <td>
+        <td class="${window.KCPenaltyCategories?.type(s)?'quick-penalty-column':'manual-penalty-column'}">
           <div class="counter">
             <button
               type="button"
@@ -1677,11 +1681,11 @@ const avatarHtml =
 
             <span class="counter-val">${v}</span>
 
-            <button
+            ${window.KCPenaltyCategories?.type(s)?'':`<button
               type="button"
               class="counter-btn plus"
               onclick="changeStrafe('${escapeForJs(p.name)}','${escapeForJs(s.key)}',1)"
-            >+</button>
+            >+</button>`}
           </div>
         </td>
       `;
@@ -3135,7 +3139,8 @@ function getPersonPenaltyExtraLines(p) {
 }
 
 function getVisibleStrafen() {
-  return STRAFEN.filter(s => !isAutoTimeStrafeKey(s.key));
+  const columns=STRAFEN.filter(s => !isAutoTimeStrafeKey(s.key));
+  return window.KCPenaltyCategories?.ordered(columns)||columns;
 }
 	
 function updateVersionInfo() {
@@ -5893,6 +5898,7 @@ if ('serviceWorker' in navigator) {
   );
 }
 
+let quickPenaltyBusy = false;
 let quickPenaltyType = '';
 let quickPenaltySelectedPersons =
   new Set();
@@ -5900,6 +5906,7 @@ let buyThrowSelectedPersons =
   new Set();
 
 function getPenaltyKeyByType(type) {
+  if(window.KCPenaltyCategories)return KCPenaltyCategories.key(STRAFEN,String(type||'').toLowerCase());
   if(window.KCThrows)return KCThrows.key(STRAFEN,String(type||'').toLowerCase());
   const search = String(type || '').toLowerCase();
 
@@ -5983,7 +5990,7 @@ function openPenaltyQuick(type) {
 
   if (title) {
     title.textContent =
-      `${type} eintragen`;
+      `${STRAFEN.find(s=>s.key===key)?.label||type} eintragen`;
   }
 
   if (!grid) {
@@ -6125,156 +6132,64 @@ function closeQuickPenaltyModal() {
 }
 
 async function confirmQuickPenalty() {
-  const selectedNames =
-    Array.from(
-      quickPenaltySelectedPersons
-    );
+  if(quickPenaltyBusy)return;
+  const type=String(quickPenaltyType||'').toLowerCase(),key=getPenaltyKeyByType(type);
+  const selectedNames=[...quickPenaltySelectedPersons],activePersons=activePenaltyPersons();
+  if(!selectedNames.length){showToast('Bitte mindestens eine Person auswählen','error');return;}
+  if(!key){showToast('Strafe nicht gefunden','error');return;}
+  if(selectedNames.some(name=>!activePersons.some(p=>p.name===name))){showToast('Nur anwesende Kegler dürfen Strafen erhalten','error');return;}
+  const physical=['gosse','9er','kranz','durchgeworfen'].includes(type),others=physical&&type!=='gosse';
+  const changes=(others?activePersons.map(p=>({personName:p.name,category:'strafen',key,delta:selectedNames.length-(selectedNames.includes(p.name)?1:0)})):
+    selectedNames.map(personName=>({personName,category:'strafen',key,delta:1}))).filter(c=>c.delta>0);
+  quickPenaltyBusy=true;setPenaltyModalBusy('quick-penalty-modal',true);
+  try{
+    const success=!changes.length||await changeMultipleSyncedPersonCounters(changes,'✅ '+(KCPenaltyCategories.labels[type]||type)+' gebucht');
+    if(!success)return;
+    if(physical)for(const name of selectedNames)addPenaltyStatsEntry(type,name,changes.map(c=>c.personName),true);
+    closeQuickPenaltyModal();persistState();
+  }finally{quickPenaltyBusy=false;setPenaltyModalBusy('quick-penalty-modal',false);}
+}
 
-  const key =
-    getPenaltyKeyByType(
-      quickPenaltyType
-    );
-
-  if (!selectedNames.length) {
-    showToast(
-      'Bitte mindestens eine Person auswählen',
-      'error'
-    );
-
-    return;
-  }
-
-  if (!key) {
-    showToast(
-      'Strafe nicht gefunden',
-      'error'
-    );
-
-    return;
-  }
-
-  const type =
-    String(
-      quickPenaltyType || ''
-    )
-      .trim()
-      .toLowerCase();
-
-  const activePersons =
-    persons.filter(person =>
-      person.present &&
-      !person.left && !person.inactive && !person.isDrinksOnly
-    );
-
-  const validNames = new Set(activePersons.map(person => person.name));
-  if (selectedNames.some(name => !validNames.has(name))) {
-    showToast('Nur anwesende Kegler dürfen Strafen erhalten', 'error');
-    return;
-  }
-
-  const selectedCount =
-    selectedNames.length;
-
-  let changes = [];
-  let punishedNames = [];
-
-  if (type === 'gosse') {
-
-    changes =
-      selectedNames.map(
-        personName => ({
-          personName,
-          category: 'strafen',
-          key,
-          delta: 1
-        })
-      );
-
-    punishedNames =
-      selectedNames.slice();
-  } else {
-
-    changes =
-      activePersons
-        .map(person => {
-          const isSelected =
-            quickPenaltySelectedPersons
-              .has(person.name);
-
-          const delta =
-            isSelected
-              ? selectedCount - 1
-              : selectedCount;
-
-          return {
-            personName: person.name,
-            category: 'strafen',
-            key,
-            delta
-          };
-        })
-        .filter(change =>
-          change.delta > 0
-        );
-
-    punishedNames =
-      changes.map(
-        change =>
-          change.personName
-      );
-  }
-
-  if (!changes.length) {
-
-    selectedNames.forEach(
-      throwerName => {
-        addPenaltyStatsEntry(
-          quickPenaltyType,
-          throwerName,
-          [],true
-        );
-      }
-    );
-
-    closeQuickPenaltyModal();
-    persistState();
-
-    showToast(
-      '✅ Wurf eingetragen, keine Strafe notwendig',
-      'success'
-    );
-
-    return;
-  }
-
-  const success =
-    await changeMultipleSyncedPersonCounters(
-      changes,
-      type === 'gosse'
-        ? `💀 Gosse: ${selectedNames.join(', ')}`
-        : `🎯 ${selectedCount} Wurf${
-            selectedCount === 1
-              ? ''
-              : 'e'
-          } gebucht`
-    );
-
-  if (!success) {
-    return;
-  }
-
-  selectedNames.forEach(
-    throwerName => {
-      addPenaltyStatsEntry(
-        quickPenaltyType,
-        throwerName,
-        punishedNames,true
-      );
+function activePenaltyPersons(){return persons.filter(p=>p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly).sort((a,b)=>a.name.localeCompare(b.name,'de'));}
+function setPenaltyModalBusy(id,busy){for(const button of document.querySelectorAll('#'+id+' button'))button.disabled=busy;}
+let loserQuickSelection=[new Set(),new Set(),new Set()],loserQuickBusy=false;
+function openLoserQuickModal(){
+  if(loserQuickBusy)return;
+  loserQuickSelection=[new Set(),new Set(),new Set()];renderLoserQuick();
+  document.getElementById('loser-quick-modal')?.classList.remove('hidden');
+}
+function closeLoserQuickModal(){if(!loserQuickBusy)document.getElementById('loser-quick-modal')?.classList.add('hidden');}
+function renderLoserQuick(){
+  const host=document.getElementById('loser-quick-groups');if(!host)return;host.replaceChildren();
+  const roster=activePenaltyPersons();
+  for(let rank=0;rank<3;rank++){
+    const section=document.createElement('section'),title=document.createElement('h4'),grid=document.createElement('div');
+    const key=getPenaltyKeyByType('loser'+(rank+1));title.textContent=(rank+1)+'. Verlierer'+(key?' · '+euros(strafPrices[key]||0):' · Strafpreis fehlt');
+    grid.className='quick-penalty-person-grid';setSelectionGridColumns(grid,roster.length);
+    for(const p of roster){
+      const button=document.createElement('button');button.type='button';button.className='quick-penalty-person-btn';button.dataset.personName=p.name;
+      const avatar=document.createElement('span');avatar.innerHTML=getAvatarHtml(p.name).replace(/class="person-avatar[^"]*"/,'class="quick-penalty-avatar"');
+      const name=document.createElement('span');name.textContent=p.name;button.append(avatar,name);
+      const selected=loserQuickSelection[rank].has(p.name);button.classList.toggle('selected',selected);button.setAttribute('aria-pressed',String(selected));button.disabled=!key||loserQuickBusy;
+      button.onclick=()=>{if(loserQuickBusy)return;const was=loserQuickSelection[rank].has(p.name);for(const group of loserQuickSelection)group.delete(p.name);if(!was)loserQuickSelection[rank].add(p.name);renderLoserQuick();};
+      grid.append(button);
     }
-  );
-
-  closeQuickPenaltyModal();
-  persistState();
+    if(!roster.length)grid.textContent='Niemand anwesend';section.append(title,grid);host.append(section);
+  }
+}
+async function confirmLoserQuick(){
+  if(loserQuickBusy)return;
+  const roster=activePenaltyPersons(),changes=[];
+  for(let rank=0;rank<3;rank++)for(const personName of loserQuickSelection[rank]){
+    const key=getPenaltyKeyByType('loser'+(rank+1));
+    if(!key||!roster.some(p=>p.name===personName)){showToast('Auswahl oder Strafpreis ist nicht mehr gültig. Bitte erneut auswählen.','error');return;}
+    changes.push({personName,category:'strafen',key,delta:1});
+  }
+  if(!changes.length){showToast('Bitte mindestens einen Verlierer auswählen','error');return;}
+  loserQuickBusy=true;setPenaltyModalBusy('loser-quick-modal',true);
+  try{
+    if(await changeMultipleSyncedPersonCounters(changes,'✅ Verliererstrafen gebucht'))document.getElementById('loser-quick-modal')?.classList.add('hidden');
+  }finally{loserQuickBusy=false;setPenaltyModalBusy('loser-quick-modal',false);}
 }
 
 // Fast-Button: verlorenes Teamspiel (nur Geldstrafe, keine Getränkebuchung).
