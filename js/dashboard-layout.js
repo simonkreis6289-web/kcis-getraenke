@@ -34,9 +34,10 @@
  function menschPopup(value){
   return {seconds:seconds(value?.seconds,2,0,30),color:tickerColor(value?.color,'#ffd36a')};
  }
- const defaults=()=>({playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
+ function penaltyBookings(value){return {appSeconds:seconds(value?.appSeconds,5,0,60),tvSeconds:seconds(value?.tvSeconds,5,0,60)};}
+ const defaults=()=>({penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
  function normalize(value){
-  const out=defaults();
+  const out=defaults();out.penaltyBookings=penaltyBookings(value?.penaltyBookings);
   for(const key of ['fines','drinks'])out.playerRowTint[key]=value?.playerRowTint?.[key]===true;
   out.playerRows=playerRows(value?.playerRows);out.abschreibungPause=abschreibungPause(value?.abschreibungPause);out.lottoAnimations=lottoAnimations(value?.lottoAnimations);out.menschPopup=menschPopup(value?.menschPopup);for(const key of keys){const p=value?.panels?.[key];if(typeof p?.enabled==='boolean')out.panels[key].enabled=p.enabled;if(slots.includes(p?.position))out.panels[key].position=p.position;out.panels[key].seconds=seconds(p?.seconds,5,1,300);}
   for(const side of ['left','right']){
@@ -101,5 +102,5 @@
   const tour=all.filter(e=>e.type==='tour'&&B.parse(e.date)&&(B.parse(e.endDate)&&e.endDate>=e.date?e.endDate:e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   return {kegeln,tour,birthdays:B.events(root?.persons||[],all,today,kegeln?.date||today)};
  }
- window.KCDashboardLayout=Object.freeze({keys,slots,labels,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup});
+ window.KCDashboardLayout=Object.freeze({keys,slots,labels,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
 })();
