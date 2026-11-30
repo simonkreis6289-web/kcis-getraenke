@@ -153,15 +153,15 @@
   const select=document.createElement('select');select.id='personal-correction-player';select.setAttribute('aria-label','Spieler');
   for(const person of persons.filter(p=>!p.isDrinksOnly)){const option=document.createElement('option');option.value=person.name;option.textContent=person.name;option.selected=select.children.length===0;select.append(option);}
   choice.append(select);player.append(avatar,choice);body.append(player);
-  const inputs={},grid=document.createElement('div');grid.className='personal-correction-fields';
-  const symbols={gutters:'◉',nines:'🎯',wreaths:'👑',throws:'🎳',pins:'▥'};
-  for(const key of M.keys){
+  const inputs={},editKeys=[...M.keys.slice(0,3),'throughs',...M.keys.slice(3)],grid=document.createElement('div');grid.className='personal-correction-fields';
+  const symbols={gutters:'◉',nines:'🎯',wreaths:'👑',throughs:'↦',throws:'🎳',pins:'▥'};
+  for(const key of editKeys){
    const label=document.createElement('label'),caption=document.createElement('span'),icon=document.createElement('span'),text=document.createElement('span'),input=document.createElement('input');
-   label.className='personal-correction-field personal-correction-'+key;caption.className='personal-correction-caption';icon.className='personal-correction-metric-icon';icon.setAttribute('aria-hidden','true');icon.textContent=symbols[key];text.textContent=M.labels[key];caption.append(icon,text);
+   label.className='personal-correction-field personal-correction-'+key;caption.className='personal-correction-caption';icon.className='personal-correction-metric-icon';icon.setAttribute('aria-hidden','true');icon.textContent=symbols[key];text.textContent=M.labels[key]||'Durchgeworfen';caption.append(icon,text);
    Object.assign(input,{type:'number',min:'0',max:String(Number.MAX_SAFE_INTEGER),step:'1',required:true});input.name=key;input.id='personal-correction-'+key;input.inputMode='numeric';
    label.append(caption,input);grid.append(label);inputs[key]=input;
   }
-  const fill=()=>{const row=personalThrows?.rows?.find(x=>x.name===select.value);for(const key of M.keys)inputs[key].value=String(row?.[key]||0);
+  const fill=()=>{const row=personalThrows?.rows?.find(x=>x.name===select.value);for(const key of editKeys)inputs[key].value=String(key==='throughs'?personalThrows?.throughs?.counts?.[select.value]||0:row?.[key]||0);
    avatar.innerHTML=typeof getAvatarHtml==='function'?getAvatarHtml(select.value):'';if(!avatar.firstChild)avatar.textContent=String(select.value||'?').slice(0,1);
    const person=persons.find(p=>p.name===select.value);form.style.setProperty('--personal-correction-color',person&&window.KCPlayerColors?.forPerson(person)||'#3c7399');
   };select.onchange=fill;fill();
@@ -182,11 +182,12 @@
   form.onsubmit=event=>{
    event.preventDefault();
    if(ACTIVE_CLUB!==club||currentEveningStartedAt!==evening||!window.KCSharedSync?.ready||window.KCSharedSync.inUnit){status.textContent='Kegelabend gewechselt oder Buchung läuft. Bitte erneut öffnen.';return;}
-   const row=Object.fromEntries(M.keys.map(key=>[key,Number(inputs[key].value)]));
-   if(Object.values(row).some(x=>!Number.isSafeInteger(x)||x<0)||row.throws<row.gutters+row.nines+row.wreaths||row.pins<9*row.nines+8*row.wreaths||row.pins>9*(row.throws-row.gutters-row.wreaths)+8*row.wreaths){status.textContent='Bitte zusammenpassende Wurf-, Treffer- und Pinzahlen eingeben.';return;}
+   const row=Object.fromEntries(editKeys.map(key=>[key,Number(inputs[key].value)]));
+   if(Object.values(row).some(x=>!Number.isSafeInteger(x)||x<0)||row.throws<row.gutters+row.nines+row.wreaths+row.throughs||row.pins<9*row.nines+8*row.wreaths||row.pins>9*(row.throws-row.gutters-row.wreaths-row.throughs)+8*row.wreaths){status.textContent='Bitte zusammenpassende Wurf-, Treffer- und Pinzahlen eingeben.';return;}
    const previous=personalThrows||{schema:1,partial:true,rows:[],excluded:[]},name=select.value;
-   const state=getFirestoreState(),ids=new Set(KCSharedCore.games.flatMap(key=>M.entries(key,state[key+'State'])).filter(x=>x[2]===name).map(x=>x[0]));
-   personalThrows={...previous,correctionId:'personal_'+crypto.randomUUID(),rows:[...previous.rows.filter(x=>x.name!==name),{name,...row}],excluded:(previous.excluded||[]).filter(id=>!ids.has(id)),corrections:[...(previous.corrections||[]),{name,before:previous.rows.find(x=>x.name===name)||null,after:row,at:new Date().toISOString()}]};
+   const state=getFirestoreState(),entries=KCSharedCore.games.flatMap(key=>M.entries(key,state[key+'State'])),ids=new Set(entries.filter(x=>x[2]===name).map(x=>x[0]));
+   const priorThroughs=previous.throughs||{schema:1,since:'V338',counts:{},excluded:entries.filter(([,s])=>M.isThrough(s)).map(([id])=>id)},metrics=Object.fromEntries(M.keys.map(k=>[k,row[k]]));
+   personalThrows={...previous,correctionId:'personal_'+crypto.randomUUID(),rows:[...previous.rows.filter(x=>x.name!==name),{name,...metrics}],throughs:{...priorThroughs,counts:{...priorThroughs.counts,[name]:row.throughs},excluded:(priorThroughs.excluded||[]).filter(id=>!ids.has(id))},excluded:(previous.excluded||[]).filter(id=>!ids.has(id)),corrections:[...(previous.corrections||[]),{name,before:previous.rows.find(x=>x.name===name)||null,after:row,at:new Date().toISOString()}]};
    persistState();renderPenaltyStats();dismiss();
   };
   overlay.append(form);document.body.append(overlay);select.focus?.({preventScroll:true});

@@ -14,11 +14,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260318-v13">
   <link rel="apple-touch-icon" href="icon-512.png?v=20260318-v13">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261128-v337">
-  <link rel="stylesheet" href="css/sechstage.css?v=20261128-v337">
-  <link rel="stylesheet" href="css/table-games.css?v=20261128-v337">
-  <link rel="stylesheet" href="css/individual-games.css?v=20261128-v337">
-<link rel="stylesheet" href="css/game-rules.css?v=20261128-v337">
+  <link rel="stylesheet" href="css/styles.css?v=20261130-v338">
+  <link rel="stylesheet" href="css/sechstage.css?v=20261130-v338">
+  <link rel="stylesheet" href="css/table-games.css?v=20261130-v338">
+  <link rel="stylesheet" href="css/individual-games.css?v=20261130-v338">
+<link rel="stylesheet" href="css/game-rules.css?v=20261130-v338">
 
 <style id="fuchsjagd-ui-v124">
 #tab-fuchsjagd .fox-setup{display:flex;align-items:end;gap:12px;flex-wrap:wrap;background:var(--surface,#fff);padding:16px;border:1px solid var(--border,#ced2df);border-radius:12px;margin-bottom:14px}
@@ -131,22 +131,22 @@
 .kc-icon-delete:hover:not(:disabled){background:#ffe3e3}
 .kc-icon-delete:disabled{opacity:.3;cursor:not-allowed}
 @media(max-width:800px){#tab-einstellungen{grid-template-columns:1fr}.kc-admin-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}.kc-admin-tab{font-size:13px;padding:10px}}
-</style>  <link rel="stylesheet" href="css/game-inputs.css?v=20261128-v337">
-<link rel="stylesheet" href="css/game-starts.css?v=20261128-v337">
-<link rel="stylesheet" href="css/game-settings.css?v=20261128-v337">
-  <link rel="stylesheet" href="css/calendar-stats.css?v=20261128-v337">
-<link rel="stylesheet" href="css/cash-overview.css?v=20261128-v337">
-<link rel="stylesheet" href="css/historical-evenings.css?v=20261128-v337">
-<link rel="stylesheet" href="css/club-content.css?v=20261128-v337">
-<link rel="stylesheet" href="css/extra-games.css?v=20261128-v337">
-<link rel="stylesheet" href="css/station.css?v=20261128-v337">
-<link rel="stylesheet" href="css/dashboard-layout-settings.css?v=20261128-v337">
-<link rel="stylesheet" href="css/game-fine-policy.css?v=20261128-v337">
-<link rel="stylesheet" href="css/game-overview.css?v=20261128-v337">
-<link rel="stylesheet" href="css/kranz.css?v=20261128-v337">
-<link rel="stylesheet" href="css/shared-sync.css?v=20261128-v337">
-<link rel="stylesheet" href="css/penalty-table.css?v=20261128-v337">
-<link rel="stylesheet" href="css/evening-counters.css?v=20261128-v337">
+</style>  <link rel="stylesheet" href="css/game-inputs.css?v=20261130-v338">
+<link rel="stylesheet" href="css/game-starts.css?v=20261130-v338">
+<link rel="stylesheet" href="css/game-settings.css?v=20261130-v338">
+  <link rel="stylesheet" href="css/calendar-stats.css?v=20261130-v338">
+<link rel="stylesheet" href="css/cash-overview.css?v=20261130-v338">
+<link rel="stylesheet" href="css/historical-evenings.css?v=20261130-v338">
+<link rel="stylesheet" href="css/club-content.css?v=20261130-v338">
+<link rel="stylesheet" href="css/extra-games.css?v=20261130-v338">
+<link rel="stylesheet" href="css/station.css?v=20261130-v338">
+<link rel="stylesheet" href="css/dashboard-layout-settings.css?v=20261130-v338">
+<link rel="stylesheet" href="css/game-fine-policy.css?v=20261130-v338">
+<link rel="stylesheet" href="css/game-overview.css?v=20261130-v338">
+<link rel="stylesheet" href="css/kranz.css?v=20261130-v338">
+<link rel="stylesheet" href="css/shared-sync.css?v=20261130-v338">
+<link rel="stylesheet" href="css/penalty-table.css?v=20261130-v338">
+<link rel="stylesheet" href="css/evening-counters.css?v=20261130-v338">
 </head>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -420,12 +420,11 @@
       <div class="side-submenu hidden">
         <button onclick="showSideTab('strafen','strafen-uebersicht',this)">🚨 Übersicht</button>
         <button onclick="showSideTab('strafen','strafen-historie',this)">📜 Historie</button>
-        <button onclick="showSideTab('strafen','strafen-statistik',this)">📊 Statistik</button>
         <button onclick="showSideTab('strafen','strafen-abrechnung',this)">🧾 Abrechnung</button>
       </div>
     </div>
 
-    <div class="side-menu-item" data-main="logbuch"><button class="side-menu-head" onclick="showSideTab('logbuch','logbuch',this)"><span>📒</span><strong>Logbuch</strong></button></div>
+    <div class="side-menu-item" data-main="auswertung"><button class="side-menu-head" onclick="toggleSideMenu('auswertung')"><span>📊</span><strong>Auswertung</strong></button><div class="side-submenu hidden"><button onclick="showSideTab('auswertung','logbuch',this)">📒 Logbuch</button><button onclick="showSideTab('auswertung','strafen-statistik',this)">📊 Statistik</button></div></div>
     <div class="side-menu-item" data-main="verwaltung">
       <button class="side-menu-head" onclick="toggleSideMenu('verwaltung')">
         <span>⚙️</span>
@@ -705,42 +704,7 @@
           <div class="section-title">Strafen Historie</div>
           <div class="spiele-list" id="strafen-history-list"></div>
         </div>
-        
-        <div id="tab-strafen-statistik" class="hidden">
-          <div class="section-title">📊 Strafen- und Wurfstatistik</div><button type="button" class="primary-btn" onclick="KCReportApp.show('penalties')">📺 Statistik anzeigen / schließen</button>
-          <section class="stats-cycle-panel" aria-labelledby="stats-cycle-title">
-            <h3 id="stats-cycle-title">Zählbeginn</h3><p id="penalty-stats-period"></p>
-            <div id="penalty-stats-cycle-controls" class="stats-cycle-controls">
-              <label for="penalty-stats-start">Starttermin<input type="date" id="penalty-stats-start"></label>
-              <button type="button" class="primary-btn" onclick="savePenaltyStatsStart()">💾 Starttermin übernehmen</button>
-              <button type="button" class="secondary-btn" onclick="resetPenaltyStatsCounter()">↻ Jetzt auf 0 setzen</button>
-            </div>
-            <p class="stats-help">Ein Neustart beginnt einen neuen Zählzeitraum. Die gespeicherte Historie bleibt für freie Zeiträume erhalten.</p>
-          </section>
-          <div class="stats-filter-card stats-range-controls">
-            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeCycle()">Seit Zählbeginn</button>
-            <label for="penalty-stats-from">Von<input type="date" id="penalty-stats-from" class="modal-text-input" onchange="usePenaltyStatsRange()"></label>
-            <label for="penalty-stats-to">Bis<input type="date" id="penalty-stats-to" class="modal-text-input" onchange="usePenaltyStatsRange()"></label>
-            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeToday()">Heute</button>
-            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeMonth()">Dieser Monat</button>
-            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeAll()">Gesamte Historie</button>
-            <button type="button" class="secondary-btn" onclick="refreshCashHistory()">🔄 Aktualisieren</button>
-          </div>
-          <p id="penalty-stats-range-label" class="stats-help"></p><p id="penalty-stats-data-status" class="stats-help" role="status"></p>
-          <div class="drinks-table-wrap"><table class="drinks-table"><thead><tr>
-            <th class="sticky-col name-col" scope="col">Name</th><th scope="col">Anwesend</th><th scope="col">Gossen</th><th scope="col">9er</th><th scope="col">Kränze</th>
-          </tr></thead><tbody id="penalty-stats-body"></tbody></table></div>
-          <p class="stats-help">Anwesenheit und Verliererwertungen stammen aus gespeicherten Abrechnungen. Die persönliche Wurfstatistik darunter enthält ausschließlich eindeutig zugeordnete Würfe.</p>
-          <details><summary>Buchungs- und Statistikprüfung</summary><div id="hotfix331-status"></div><p>Abendzähler: über das Zählersymbol korrigieren. Persönliche Werte: über den folgenden Button. Frühere Abrechnungen werden nicht verändert.</p></details>
-          <h3>Persönliche Wurfstatistik – laufender Kegelabend</h3>
-          <button type="button" class="secondary-btn" onclick="KCHotfixRecovery.editPersonal()">Wurfstatistik korrigieren</button>
-          <label>Sortierung <select onchange="KCPersonalThrowsView.sortLive(this.value)"><option value="pins">Pins</option><option value="name">Alphabetisch</option><option value="gutters">Gossen</option><option value="nines">9er</option><option value="wreaths">Kränze</option><option value="throws">Würfe</option></select></label>
-          <div class="drinks-table-wrap" id="personal-throws-live"></div>
-          <p class="stats-help">Es werden ausschließlich Würfe mit eindeutiger Spielerzuordnung berücksichtigt. Teamwürfe ohne festen Werfer sind nicht enthalten.</p>
-          <h3>Persönliche Wurfstatistik – Jahresstatistik / Zeitraum</h3>
-          <label>Rangliste <select onchange="KCPersonalThrowsView.sortYear(this.value)"><option value="pins">Pins</option><option value="name">Alphabetisch</option><option value="gutters">Gossen</option><option value="nines">9er</option><option value="wreaths">Kränze</option><option value="throws">Würfe</option><option value="perThrow">Ø Pins/Wurf</option><option value="perEvening">Ø Pins/Abend</option><option value="best">Bester Kegelabend</option></select></label>
-          <div class="drinks-table-wrap" id="personal-throws-year"></div>
-        </div>
+
 
       <div id="tab-strafen-abrechnung" class="hidden">
         <div class="section-title">Strafen Abrechnung</div>
@@ -830,7 +794,7 @@
     <!-- SPIELE -->
     <div id="main-spiele" class="main-panel hidden">
         
-<div id="tab-spiele-statistik" class="hidden"><div class="section-title">📊 Spielstatistik</div><div class="cash-year-heading"><button type="button" class="primary-btn" onclick="KCReportApp.show('games')">📺 Auf Dashboard anzeigen / schließen</button><button type="button" class="secondary-btn" onclick="showSideTab('strafen','strafen-statistik')">Zeitraum / Zählbeginn ändern</button></div><p class="stats-help">Es gilt der Zeitraum der Strafenstatistik. Treffer zählen beim Werfer, unabhängig von den Strafbuchungen bei den anderen. Spiele und Siege werden für ab diesem Update vollständig dokumentierte, abgerechnete Spiele erfasst.</p><div id="game-stats-table" class="cash-year-scroller"></div></div>
+<div id="tab-spiele-statistik" class="hidden"><div class="section-title">📊 Spielstatistik</div><div class="cash-year-heading"><button type="button" class="primary-btn" onclick="KCReportApp.show('games')">📺 Auf Dashboard anzeigen / schließen</button><button type="button" class="secondary-btn" onclick="showSideTab('auswertung','strafen-statistik')">Zeitraum / Zählbeginn ändern</button></div><p class="stats-help">Es gilt der Zeitraum der Strafenstatistik. Treffer zählen beim Werfer, unabhängig von den Strafbuchungen bei den anderen. Spiele und Siege werden für ab diesem Update vollständig dokumentierte, abgerechnete Spiele erfasst.</p><div id="game-stats-table" class="cash-year-scroller"></div></div>
 <div id="tab-spiele-hub">
   <div class="section-title">Spielauswahl</div>
   <div class="game-random-launch"><button type="button" class="primary-btn" id="random-game-button" onclick="KCGameOptionsApp.draw()" disabled>🎲 Zufälliges Spiel auslosen</button><span>Nur auslosen – kein Spielstart</span></div><div class="game-hub-grid"><div class="game-hub-card" onclick="showSideTab('spiele','poker')"><div class="icon">🃏</div><div class="title">Poker</div><div class="desc">Fünf Würfe, Tauschphase und Pokerwertung mit Stechen.</div></div><div class="game-hub-card" onclick="showSideTab('spiele','pfaelzer')"><div class="icon">🎯</div><div class="title">Pfälzerspiel</div><div class="desc">Eigene Zahl werfen, andere treffen und Strafstriche vermeiden.</div></div><div class="game-hub-card" onclick="showSideTab('spiele','tausend')"><div class="icon">🔢</div><div class="title">1000 in 9 Würfen</div><div class="desc">Drei Zahlen bilden und möglichst nahe am Ziel landen.</div></div><div class="game-hub-card" onclick="showSideTab('spiele','parteienspiel')"><div class="icon">⚖️</div><div class="title">Parteienspiel</div><div class="desc">Zwei Parteien sammeln Rundendifferenzen. Feste Runden oder Mindestrunden mit Vorsprung.</div></div>
@@ -1527,7 +1491,41 @@
     </div>
 
     <!-- VERWALTUNG -->
-    <div id="main-logbuch" class="main-panel hidden"><div id="tab-logbuch"><section id="evening-logbook" class="evening-logbook"><header class="logbook-heading"><div><span>KEGELABEND</span><h2>📒 Logbuch</h2><p>Getränke, Strafen, Würfe und Spielverlauf in zeitlicher Reihenfolge.</p></div></header><div class="logbook-tools"><label>Kegelabend<select id="logbook-evening" onchange="KCLogbookApp.select(this.value)"></select></label><label>Bereich<select id="logbook-kind" onchange="KCLogbookApp.filter()"><option value="">Alle Einträge</option><option value="drink">Getränke</option><option value="penalty">Strafen / Verlierer</option><option value="throw">Würfe</option><option value="game">Spiele</option><option value="correction">Korrekturen / Rücknahmen</option><option value="finance">Zahlungen / Abrechnungen</option><option value="attendance">Anwesenheit</option><option value="settings">Einstellungen</option></select></label><label class="logbook-search">Suche<input id="logbook-search" type="search" placeholder="Spieler, Spiel oder Buchung …" oninput="KCLogbookApp.filter()"></label></div><p id="logbook-status" role="status"></p><div id="logbook-entries"></div><button type="button" id="logbook-more" class="secondary-btn" onclick="KCLogbookApp.more()" hidden>Weitere Einträge anzeigen</button></section></div></div>
+    <div id="main-auswertung" class="main-panel hidden"><div id="tab-logbuch"><section id="evening-logbook" class="evening-logbook"><header class="logbook-heading"><div><span>KEGELABEND</span><h2>📒 Logbuch</h2><p>Getränke, Strafen, Würfe und Spielverlauf in zeitlicher Reihenfolge.</p></div></header><div class="logbook-tools"><label>Kegelabend<select id="logbook-evening" onchange="KCLogbookApp.select(this.value)"></select></label><label>Bereich<select id="logbook-kind" onchange="KCLogbookApp.filter()"><option value="">Alle Einträge</option><option value="drink">Getränke</option><option value="penalty">Strafen / Verlierer</option><option value="throw">Würfe</option><option value="game">Spiele</option><option value="correction">Korrekturen / Rücknahmen</option><option value="finance">Zahlungen / Abrechnungen</option><option value="attendance">Anwesenheit</option><option value="settings">Einstellungen</option></select></label><label class="logbook-search">Suche<input id="logbook-search" type="search" placeholder="Spieler, Spiel oder Buchung …" oninput="KCLogbookApp.filter()"></label></div><p id="logbook-status" role="status"></p><div id="logbook-entries"></div><button type="button" id="logbook-more" class="secondary-btn" onclick="KCLogbookApp.more()" hidden>Weitere Einträge anzeigen</button></section></div><div id="tab-strafen-statistik" class="hidden">
+          <div class="section-title">📊 Strafen- und Wurfstatistik</div><button type="button" class="primary-btn" onclick="KCReportApp.show('penalties')">📺 Statistik anzeigen / schließen</button>
+          <section class="stats-cycle-panel" aria-labelledby="stats-cycle-title">
+            <h3 id="stats-cycle-title">Zählbeginn</h3><p id="penalty-stats-period"></p>
+            <div id="penalty-stats-cycle-controls" class="stats-cycle-controls">
+              <label for="penalty-stats-start">Starttermin<input type="date" id="penalty-stats-start"></label>
+              <button type="button" class="primary-btn" onclick="savePenaltyStatsStart()">💾 Starttermin übernehmen</button>
+              <button type="button" class="secondary-btn" onclick="resetPenaltyStatsCounter()">↻ Jetzt auf 0 setzen</button>
+            </div>
+            <p class="stats-help">Ein Neustart beginnt einen neuen Zählzeitraum. Die gespeicherte Historie bleibt für freie Zeiträume erhalten.</p>
+          </section>
+          <div class="stats-filter-card stats-range-controls">
+            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeCycle()">Seit Zählbeginn</button>
+            <label for="penalty-stats-from">Von<input type="date" id="penalty-stats-from" class="modal-text-input" onchange="usePenaltyStatsRange()"></label>
+            <label for="penalty-stats-to">Bis<input type="date" id="penalty-stats-to" class="modal-text-input" onchange="usePenaltyStatsRange()"></label>
+            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeToday()">Heute</button>
+            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeMonth()">Dieser Monat</button>
+            <button type="button" class="secondary-btn" onclick="setPenaltyStatsRangeAll()">Gesamte Historie</button>
+            <button type="button" class="secondary-btn" onclick="refreshCashHistory()">🔄 Aktualisieren</button>
+          </div>
+          <p id="penalty-stats-range-label" class="stats-help"></p><p id="penalty-stats-data-status" class="stats-help" role="status"></p>
+          <div class="drinks-table-wrap"><table class="drinks-table"><thead><tr>
+            <th class="sticky-col name-col" scope="col">Name</th><th scope="col">Anwesend</th><th scope="col">Gossen</th><th scope="col">9er</th><th scope="col">Kränze</th>
+          </tr></thead><tbody id="penalty-stats-body"></tbody></table></div>
+          <p class="stats-help">Anwesenheit und Verliererwertungen stammen aus gespeicherten Abrechnungen. Die persönliche Wurfstatistik darunter enthält ausschließlich eindeutig zugeordnete Würfe.</p>
+          <details><summary>Buchungs- und Statistikprüfung</summary><div id="hotfix331-status"></div><p>Abendzähler: über das Zählersymbol korrigieren. Persönliche Werte: über den folgenden Button. Frühere Abrechnungen werden nicht verändert.</p></details>
+          <h3>Persönliche Wurfstatistik – laufender Kegelabend</h3>
+          <button type="button" class="secondary-btn" onclick="KCHotfixRecovery.editPersonal()">Wurfstatistik korrigieren</button>
+          <label>Sortierung <select onchange="KCPersonalThrowsView.sortLive(this.value)"><option value="pins">Pins</option><option value="name">Alphabetisch</option><option value="gutters">Gossen</option><option value="nines">9er</option><option value="wreaths">Kränze</option><option value="throws">Würfe</option></select></label>
+          <div class="drinks-table-wrap" id="personal-throws-live"></div>
+          <p class="stats-help">Es werden ausschließlich Würfe mit eindeutiger Spielerzuordnung berücksichtigt. Teamwürfe ohne festen Werfer sind nicht enthalten.</p>
+          <h3>Persönliche Wurfstatistik – Jahresstatistik / Zeitraum</h3>
+          <label>Rangliste <select onchange="KCPersonalThrowsView.sortYear(this.value)"><option value="pins">Pins</option><option value="name">Alphabetisch</option><option value="gutters">Gossen</option><option value="nines">9er</option><option value="wreaths">Kränze</option><option value="throws">Würfe</option><option value="perThrow">Ø Pins/Wurf</option><option value="perEvening">Ø Pins/Abend</option><option value="best">Bester Kegelabend</option></select></label>
+          <div class="drinks-table-wrap" id="personal-throws-year"></div>
+        </div></div>
 <div id="main-verwaltung" class="main-panel hidden"><nav class="kc-admin-tabs" aria-label="Verwaltung"><button type="button" class="kc-admin-tab" data-kc-tab="spiele" onclick="showSideTab('verwaltung','spiele',this)">🎲 Spiele & Rundengründe</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkepreise" onclick="showSideTab('verwaltung','getraenkepreise',this)">🍺 Getränkepreise</button><button type="button" class="kc-admin-tab" data-kc-tab="strafpreise" onclick="showSideTab('verwaltung','strafpreise',this)">🚨 Strafpreise</button><button type="button" class="kc-admin-tab" data-kc-tab="termingruende" onclick="showSideTab('verwaltung','termingruende',this)">📅 Termingründe</button><button type="button" class="kc-admin-tab" data-kc-tab="termine" onclick="showSideTab('verwaltung','termine',this)">🗓️ Termine</button><button type="button" class="kc-admin-tab" data-kc-tab="einstellungen" onclick="showSideTab('verwaltung','einstellungen',this)">⚙️ Einstellungen</button><button type="button" class="kc-admin-tab" data-kc-tab="notizen" onclick="showSideTab('verwaltung','notizen',this)">📝 Notizen</button><button type="button" class="kc-admin-tab" data-kc-tab="dashboard" onclick="showSideTab('verwaltung','dashboard',this)">🖥️ Dashboard</button><button type="button" class="kc-admin-tab" data-kc-tab="info" onclick="showSideTab('verwaltung','info',this)">📄 Vereinsdokumente</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkestation" onclick="showSideTab('verwaltung','getraenkestation',this)">🍺 Getränkestation</button></nav><div id="tab-kataloge"><div class="section-title">📚 Kataloge & Preise</div><p>Wähle oben einen Reiter, um Spiele, Preise und Termine zu bearbeiten.</p></div>
       <section id="tab-getraenkestation" class="hidden kc-station-admin">
         <div class="section-title">🍺 Getränkestation</div>
@@ -2490,111 +2488,111 @@
   </form>
 </div>
 
-<script src="js/birthdays.js?v=20261128-v337"></script>
-<script src="js/kegel-calendar.js?v=20261128-v337"></script>
-<script src="js/helpers.js?v=20261128-v337"></script>
-<script src="js/games/plusminus-score.js?v=20261128-v337"></script>
-<script src="js/evening-counters.js?v=20261128-v337"></script>
-<script src="js/evening-counter-view.js?v=20261128-v337"></script>
-<script src="js/dashboard-layout.js?v=20261128-v337"></script>
-<script src="js/state.js?v=20261128-v337"></script>
-<script src="js/shared-clock.js?v=20261128-v337"></script>
-<script src="js/game-stopwatch.js?v=20261128-v337"></script>
-<script src="js/dashboard-link.js?v=20261128-v337"></script>
-<script src="js/kranz-policy.js?v=20261128-v337"></script>
-<script src="js/player-colors.js?v=20261128-v337"></script>
-<script src="js/player-names.js?v=20261128-v337"></script>
-<script src="js/game-player-rows.js?v=20261128-v337"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261128-v337">
-<link rel="stylesheet" href="css/player-charts.css?v=20261128-v337">
-<script src="js/games/club-games-core.js?v=20261128-v337"></script><script src="js/games/club-games-view.js?v=20261128-v337"></script>
-<script src="js/games/extra-core.js?v=20261128-v337"></script><script src="js/games/extra-view.js?v=20261128-v337"></script>
-<script src="js/games/individual-core.js?v=20261128-v337"></script>
-<script src="js/game-rules.js?v=20261128-v337"></script>
-<script src="js/payment-visibility.js?v=20261128-v337"></script>
-<script src="js/persons.js?v=20261128-v337"></script>
-<script src="js/member-profiles.js?v=20261128-v337"></script>
-<script src="js/clubs.js?v=20261128-v337"></script>
+<script src="js/birthdays.js?v=20261130-v338"></script>
+<script src="js/kegel-calendar.js?v=20261130-v338"></script>
+<script src="js/helpers.js?v=20261130-v338"></script>
+<script src="js/games/plusminus-score.js?v=20261130-v338"></script>
+<script src="js/evening-counters.js?v=20261130-v338"></script>
+<script src="js/evening-counter-view.js?v=20261130-v338"></script>
+<script src="js/dashboard-layout.js?v=20261130-v338"></script>
+<script src="js/state.js?v=20261130-v338"></script>
+<script src="js/shared-clock.js?v=20261130-v338"></script>
+<script src="js/game-stopwatch.js?v=20261130-v338"></script>
+<script src="js/dashboard-link.js?v=20261130-v338"></script>
+<script src="js/kranz-policy.js?v=20261130-v338"></script>
+<script src="js/player-colors.js?v=20261130-v338"></script>
+<script src="js/player-names.js?v=20261130-v338"></script>
+<script src="js/game-player-rows.js?v=20261130-v338"></script>
+<link rel="stylesheet" href="css/club-games.css?v=20261130-v338">
+<link rel="stylesheet" href="css/player-charts.css?v=20261130-v338">
+<script src="js/games/club-games-core.js?v=20261130-v338"></script><script src="js/games/club-games-view.js?v=20261130-v338"></script>
+<script src="js/games/extra-core.js?v=20261130-v338"></script><script src="js/games/extra-view.js?v=20261130-v338"></script>
+<script src="js/games/individual-core.js?v=20261130-v338"></script>
+<script src="js/game-rules.js?v=20261130-v338"></script>
+<script src="js/payment-visibility.js?v=20261130-v338"></script>
+<script src="js/persons.js?v=20261130-v338"></script>
+<script src="js/member-profiles.js?v=20261130-v338"></script>
+<script src="js/clubs.js?v=20261130-v338"></script>
 
-<script src="js/games/avatar-select.js?v=20261128-v337"></script>
-<script src="js/games/tannenbaum.js?v=20261128-v337"></script>
-<script src="js/games/darts.js?v=20261128-v337"></script>
-<script src="js/games/tiberius.js?v=20261128-v337"></script>
-<script src="js/games/lotterie.js?v=20261128-v337"></script>
-<script src="js/game-fine-policy.js?v=20261128-v337"></script><script src="js/game-options.js?v=20261128-v337"></script><script src="js/game-fine-settings.js?v=20261128-v337"></script>
-<script src="js/game-results.js?v=20261128-v337"></script>
-<script src="js/starter-draw.js?v=20261128-v337"></script>
-<script src="js/games/solo-start-draw.js?v=20261128-v337"></script>
-<script src="js/games/start-setup.js?v=20261128-v337"></script>
-<script src="js/games/seating.js?v=20261128-v337"></script>
-<script src="js/games/mensch.js?v=20261128-v337"></script>
-<script src="js/games/plusminus.js?v=20261128-v337"></script>
-<script src="js/games/hausnummer-core.js?v=20261128-v337"></script>
-<script src="js/games/hausnummer-hoch.js?v=20261128-v337"></script>
-<script src="js/games/hausnummer-tief.js?v=20261128-v337"></script>
-<script src="js/games/fuchsjagd.js?v=20261128-v337"></script>
-<script src="js/games/sichern.js?v=20261128-v337"></script>
-<script src="js/games/sechstage-core.js?v=20261128-v337"></script>
-<script src="js/games/sechstage.js?v=20261128-v337"></script>
-<script src="js/games/table-games-core.js?v=20261128-v337"></script>
-<script src="js/games/table-games-ui.js?v=20261128-v337"></script>
-<script src="js/games/individual-view.js?v=20261128-v337"></script><script src="js/games/individual-ui.js?v=20261128-v337"></script><script src="js/games/club-games-ui.js?v=20261128-v337"></script><script src="js/games/extra-ui.js?v=20261128-v337"></script><script src="js/games/round-games-ui.js?v=20261128-v337"></script><script src="js/games/parteienspiel.js?v=20261128-v337"></script><script src="js/games/dreieuro.js?v=20261128-v337"></script><script src="js/games/ebbeflut.js?v=20261128-v337"></script><script src="js/games/hochsprung.js?v=20261128-v337"></script>
-<script src="js/games/poker.js?v=20261128-v337"></script>
-<script src="js/games/pfaelzer.js?v=20261128-v337"></script>
-<script src="js/games/tausend.js?v=20261128-v337"></script><script src="js/games/guterschnitt.js?v=20261128-v337"></script><script src="js/games/kranz-settings.js?v=20261128-v337"></script><script src="js/games/bergundtal.js?v=20261128-v337"></script><script src="js/games/ballermann.js?v=20261128-v337"></script><script src="js/games/lattenzaun.js?v=20261128-v337"></script><script src="js/games/siebener.js?v=20261128-v337"></script><script src="js/games/hindernis.js?v=20261128-v337"></script>
-<script src="js/games/blackjack.js?v=20261128-v337"></script>
-<script src="js/games/gluecksspirale.js?v=20261128-v337"></script>
-<script src="js/games/tor.js?v=20261128-v337"></script>
-<script src="js/games/coinflip.js?v=20261128-v337"></script>
+<script src="js/games/avatar-select.js?v=20261130-v338"></script>
+<script src="js/games/tannenbaum.js?v=20261130-v338"></script>
+<script src="js/games/darts.js?v=20261130-v338"></script>
+<script src="js/games/tiberius.js?v=20261130-v338"></script>
+<script src="js/games/lotterie.js?v=20261130-v338"></script>
+<script src="js/game-fine-policy.js?v=20261130-v338"></script><script src="js/game-options.js?v=20261130-v338"></script><script src="js/game-fine-settings.js?v=20261130-v338"></script>
+<script src="js/game-results.js?v=20261130-v338"></script>
+<script src="js/starter-draw.js?v=20261130-v338"></script>
+<script src="js/games/solo-start-draw.js?v=20261130-v338"></script>
+<script src="js/games/start-setup.js?v=20261130-v338"></script>
+<script src="js/games/seating.js?v=20261130-v338"></script>
+<script src="js/games/mensch.js?v=20261130-v338"></script>
+<script src="js/games/plusminus.js?v=20261130-v338"></script>
+<script src="js/games/hausnummer-core.js?v=20261130-v338"></script>
+<script src="js/games/hausnummer-hoch.js?v=20261130-v338"></script>
+<script src="js/games/hausnummer-tief.js?v=20261130-v338"></script>
+<script src="js/games/fuchsjagd.js?v=20261130-v338"></script>
+<script src="js/games/sichern.js?v=20261130-v338"></script>
+<script src="js/games/sechstage-core.js?v=20261130-v338"></script>
+<script src="js/games/sechstage.js?v=20261130-v338"></script>
+<script src="js/games/table-games-core.js?v=20261130-v338"></script>
+<script src="js/games/table-games-ui.js?v=20261130-v338"></script>
+<script src="js/games/individual-view.js?v=20261130-v338"></script><script src="js/games/individual-ui.js?v=20261130-v338"></script><script src="js/games/club-games-ui.js?v=20261130-v338"></script><script src="js/games/extra-ui.js?v=20261130-v338"></script><script src="js/games/round-games-ui.js?v=20261130-v338"></script><script src="js/games/parteienspiel.js?v=20261130-v338"></script><script src="js/games/dreieuro.js?v=20261130-v338"></script><script src="js/games/ebbeflut.js?v=20261130-v338"></script><script src="js/games/hochsprung.js?v=20261130-v338"></script>
+<script src="js/games/poker.js?v=20261130-v338"></script>
+<script src="js/games/pfaelzer.js?v=20261130-v338"></script>
+<script src="js/games/tausend.js?v=20261130-v338"></script><script src="js/games/guterschnitt.js?v=20261130-v338"></script><script src="js/games/kranz-settings.js?v=20261130-v338"></script><script src="js/games/bergundtal.js?v=20261130-v338"></script><script src="js/games/ballermann.js?v=20261130-v338"></script><script src="js/games/lattenzaun.js?v=20261130-v338"></script><script src="js/games/siebener.js?v=20261130-v338"></script><script src="js/games/hindernis.js?v=20261130-v338"></script>
+<script src="js/games/blackjack.js?v=20261130-v338"></script>
+<script src="js/games/gluecksspirale.js?v=20261130-v338"></script>
+<script src="js/games/tor.js?v=20261130-v338"></script>
+<script src="js/games/coinflip.js?v=20261130-v338"></script>
 
-<script src="js/groups.js?v=20261128-v337"></script>
+<script src="js/groups.js?v=20261130-v338"></script>
 
-<script src="js/penalty-table.js?v=20261128-v337"></script>
-<script src="js/club-content.js?v=20261128-v337"></script><script src="js/club-content-pager.js?v=20261128-v337"></script><script src="js/club-content-app.js?v=20261128-v337"></script>
-<script src="js/game-overview.js?v=20261128-v337"></script><script src="js/game-overview-app.js?v=20261128-v337"></script>
-<script src="js/team-drink-games.js?v=20261128-v337"></script>
-<script src="js/drink-ledger.js?v=20261128-v337"></script>
-<script src="js/vendor/station-qr.js?v=20261128-v337"></script>
-<script src="js/penalty-categories.js?v=20261128-v337"></script><script src="js/app.js?v=20261128-v337"></script><script src="js/dashboard-layout-app.js?v=20261128-v337"></script><script src="js/club-termine.js?v=20261128-v337"></script>
+<script src="js/penalty-table.js?v=20261130-v338"></script>
+<script src="js/club-content.js?v=20261130-v338"></script><script src="js/club-content-pager.js?v=20261130-v338"></script><script src="js/club-content-app.js?v=20261130-v338"></script>
+<script src="js/game-overview.js?v=20261130-v338"></script><script src="js/game-overview-app.js?v=20261130-v338"></script>
+<script src="js/team-drink-games.js?v=20261130-v338"></script>
+<script src="js/drink-ledger.js?v=20261130-v338"></script>
+<script src="js/vendor/station-qr.js?v=20261130-v338"></script>
+<script src="js/penalty-categories.js?v=20261130-v338"></script><script src="js/app.js?v=20261130-v338"></script><script src="js/dashboard-layout-app.js?v=20261130-v338"></script><script src="js/club-termine.js?v=20261130-v338"></script>
     
-<script src="js/live-games.js?v=20261128-v337"></script>
-<script src="js/strafe-pdf.js?v=20261128-v337"></script>
-<script src="js/cash-history.js?v=20261128-v337"></script>
-<script src="js/cash-overview.js?v=20261128-v337"></script>
-<script src="js/cash-income.js?v=20261128-v337"></script>
-<script src="js/cash-accounting.js?v=20261128-v337"></script>
-<script src="js/cash-book.js?v=20261128-v337"></script>
-<script src="js/penalty-statistics.js?v=20261128-v337"></script>
-<script src="js/activity-reports.js?v=20261128-v337"></script>
-<script src="js/reports-app.js?v=20261128-v337"></script>
-<script src="js/start-review.js?v=20261128-v337"></script>
-<script src="js/cash-expenses.js?v=20261128-v337"></script>
-<script src="js/historical-evenings.js?v=20261128-v337"></script>
-<script src="js/game-inputs.js?v=20261128-v337"></script>
-<script src="js/table-alignment.js?v=20261128-v337"></script>
-<script src="js/table-headers.js?v=20261128-v337"></script>
+<script src="js/live-games.js?v=20261130-v338"></script>
+<script src="js/strafe-pdf.js?v=20261130-v338"></script>
+<script src="js/cash-history.js?v=20261130-v338"></script>
+<script src="js/cash-overview.js?v=20261130-v338"></script>
+<script src="js/cash-income.js?v=20261130-v338"></script>
+<script src="js/cash-accounting.js?v=20261130-v338"></script>
+<script src="js/cash-book.js?v=20261130-v338"></script>
+<script src="js/penalty-statistics.js?v=20261130-v338"></script>
+<script src="js/activity-reports.js?v=20261130-v338"></script>
+<script src="js/reports-app.js?v=20261130-v338"></script>
+<script src="js/start-review.js?v=20261130-v338"></script>
+<script src="js/cash-expenses.js?v=20261130-v338"></script>
+<script src="js/historical-evenings.js?v=20261130-v338"></script>
+<script src="js/game-inputs.js?v=20261130-v338"></script>
+<script src="js/table-alignment.js?v=20261130-v338"></script>
+<script src="js/table-headers.js?v=20261130-v338"></script>
 
-<script src="js/shared-sync-core.js?v=20261128-v337"></script>
-<script src="js/hotfix-recovery.js?v=20261128-v337"></script>
-<link rel="stylesheet" href="css/evening-logbook.css?v=20261128-v337"><script src="js/evening-logbook.js?v=20261128-v337"></script><script src="js/evening-logbook-app.js?v=20261128-v337"></script>
-<script src="js/shared-sync-transport.js?v=20261128-v337"></script>
-<script src="js/kranz-ui.js?v=20261128-v337"></script>
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261128-v337"><script src="js/penalty-booking-toasts.js?v=20261128-v337"></script>
-<script src="js/tablet-sync.js?v=20261128-v337"></script>
-<script src="js/game-stopwatch-app.js?v=20261128-v337"></script>
-<script src="js/shared-sync-app.js?v=20261128-v337"></script>
+<script src="js/shared-sync-core.js?v=20261130-v338"></script>
+<script src="js/hotfix-recovery.js?v=20261130-v338"></script>
+<link rel="stylesheet" href="css/evening-logbook.css?v=20261130-v338"><script src="js/evening-logbook.js?v=20261130-v338"></script><script src="js/evening-logbook-app.js?v=20261130-v338"></script>
+<script src="js/shared-sync-transport.js?v=20261130-v338"></script>
+<script src="js/kranz-ui.js?v=20261130-v338"></script>
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261130-v338"><script src="js/penalty-booking-toasts.js?v=20261130-v338"></script>
+<script src="js/tablet-sync.js?v=20261130-v338"></script>
+<script src="js/game-stopwatch-app.js?v=20261130-v338"></script>
+<script src="js/shared-sync-app.js?v=20261130-v338"></script>
 <script>
   window.KCTabletAuth = async () => {
-    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261128-v337");
+    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261130-v338");
     return tabletFirebaseAuth();
   };
 </script>
 <script
   type="module"
-  src="js/firebase.js?v=20261128-v337"
+  src="js/firebase.js?v=20261130-v338"
 ></script>
 <script type="module">
-  import('./js/station-admin.js?v=20261128-v337').catch(()=>{
+  import('./js/station-admin.js?v=20261130-v338').catch(()=>{
     document.getElementById('kc-station-status').textContent='Geräteverwaltung konnte nicht geladen werden. Bitte Seite neu laden.';
   });
 </script>

@@ -106,13 +106,16 @@
   if(journal.seen.length)after.eveningMilestones=journal;
  }
  // Personal counters use the same physical entries, never penalty recipients.
+ const isThrough=stats=>stats.throws===1&&stats.pins===0&&stats.gutters===0&&stats.nines===0&&stats.wreaths===0;
  function personalTransition(before,after,gameKeys){
   if((before.currentEveningStartedAt&&before.currentEveningStartedAt!==after.currentEveningStartedAt)||(before.eveningResetOp!==after.eveningResetOp&&after.eveningResetOp)){
-   after.personalThrows={schema:1,partial:false,rows:[],excluded:[]};return;
+   after.personalThrows={schema:1,partial:false,rows:[],excluded:[],throughs:{schema:1,counts:{},excluded:[],since:'V338'}};return;
   }
   const corrected=after.personalThrows?.correctionId&&after.personalThrows.correctionId!==before.personalThrows?.correctionId;
   const previous=corrected?after.personalThrows:before.personalThrows, totals=new Map((previous?.rows||[]).map(r=>[r.name,normalize(r)]));
   const excluded=new Set(previous?.excluded||(!previous?allEntries(before,gameKeys).map(r=>r[0]):[]));
+  // The added metric starts with future actions; existing evenings are never reconstructed.
+  const throughs=previous?.throughs,throughCounts={...throughs?.counts},throughExcluded=new Set(throughs?.excluded??allEntries(before,gameKeys).filter(([,s])=>isThrough(s)).map(([id])=>id));
   const roster=new Set([...(before.persons||[]),...(after.persons||[])].filter(p=>!p.isDrinksOnly).map(p=>p.name));
   const remaining=new Set();
   function add(rows,sign){
@@ -120,6 +123,7 @@
     if(!name||!roster.has(name)||excluded.has(id))continue;
     const row=totals.get(name)||empty();
     for(const k of keys)row[k]+=sign*stats[k];
+    if(!throughExcluded.has(id)&&isThrough(stats))throughCounts[name]=(throughCounts[name]||0)+sign;
     totals.set(name,row);
    }
   }
@@ -131,9 +135,9 @@
    add(rows,1);
   }
   const m=manual(after);add(manual(before),-1);add(m,1);for(const [id] of m)remaining.add(id);
-  after.personalThrows={...previous,schema:1,partial:previous?.partial??true,rows:[...totals].filter(([,r])=>r.throws>0).map(([name,r])=>({name,...normalize(r)})),excluded:[...excluded].filter(id=>remaining.has(id))};
+  after.personalThrows={...previous,schema:1,partial:previous?.partial??true,rows:[...totals].filter(([,r])=>r.throws>0).map(([name,r])=>({name,...normalize(r)})),excluded:[...excluded].filter(id=>remaining.has(id)),throughs:{schema:1,since:throughs?.since||'V338',counts:Object.fromEntries(Object.entries(throughCounts).map(([name,n])=>[name,Math.max(0,n)])),excluded:[...throughExcluded].filter(id=>remaining.has(id))}};
  }
- function personalArchive(value){return value?.schema===1?{schema:1,partial:!!value.partial,rows:value.rows||[]}:null;}
+ function personalArchive(value){return value?.schema===1?{schema:1,partial:!!value.partial,rows:value.rows||[],...(value.throughs?{throughs:{schema:1,since:value.throughs.since,counts:{...value.throughs.counts}}}:{})}:null;}
  function transition(before,after,gameKeys){
   personalTransition(before,after,gameKeys);
   if(before.eveningResetOp!==after.eveningResetOp&&after.eveningResetOp){after.eveningCounterExcluded={};after.eveningMilestones={seen:[],events:[]};return empty();}
@@ -156,5 +160,5 @@
   after.eveningCounterExcluded=Object.fromEntries(keys.filter(k=>skip[k].size).map(k=>[k,[...skip[k]].filter(id=>remaining.has(id))]).filter(([,ids])=>ids.length));
   const result=normalize(out);milestones(before,after,gameKeys,result.pins);return result;
  }
- window.KCEveningCounters=Object.freeze({keys,labels,empty,normalize,roll,throws,entries,exclude,transition,milestoneSettings,needsThrower,personalArchive});
+ window.KCEveningCounters=Object.freeze({keys,labels,empty,normalize,roll,throws,entries,exclude,transition,milestoneSettings,needsThrower,personalArchive,isThrough});
 })();

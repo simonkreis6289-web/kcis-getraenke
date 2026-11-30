@@ -2,7 +2,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const read=p=>fs.readFileSync(p,'utf8');
 function fixture(){
  const {document}=parseHTML('<html><body><button id="opener">Korrigieren</button><main>Statistik</main></body></html>');let saves=0,renders=0;
- const c={window:null,document,console,Date,Intl,crypto:require('crypto').webcrypto,ACTIVE_CLUB:'Test',currentEveningStartedAt:'2026-11-28T19:00:00Z',persons:[{name:'Simon'},{name:'Gast',isGuest:true},{name:'Theke',isDrinksOnly:true}],personalThrows:{schema:1,partial:false,rows:[{name:'Simon',gutters:1,nines:2,wreaths:1,throws:10,pins:40},{name:'Gast',gutters:0,nines:1,wreaths:0,throws:1,pins:9}],excluded:[]},KCSharedSync:{ready:true,inUnit:false},KCSharedCore:{games:[]},getAvatarHtml:name=>'<span class="person-avatar">'+name[0]+'</span>',getFirestoreState:()=>({}),persistState:()=>saves++,renderPenaltyStats:()=>renders++};
+ const c={window:null,document,console,Date,Intl,crypto:require('crypto').webcrypto,ACTIVE_CLUB:'Test',currentEveningStartedAt:'2026-11-28T19:00:00Z',persons:[{name:'Simon'},{name:'Gast',isGuest:true},{name:'Theke',isDrinksOnly:true}],personalThrows:{schema:1,partial:false,throughs:{schema:1,since:'V338',counts:{Simon:1,Gast:0},excluded:[]},rows:[{name:'Simon',gutters:1,nines:2,wreaths:1,throws:10,pins:40},{name:'Gast',gutters:0,nines:1,wreaths:0,throws:1,pins:9}],excluded:[]},KCSharedSync:{ready:true,inUnit:false},KCSharedCore:{games:[]},getAvatarHtml:name=>'<span class="person-avatar">'+name[0]+'</span>',getFirestoreState:()=>({}),persistState:()=>saves++,renderPenaltyStats:()=>renders++};
  c.window=c;vm.createContext(c);for(const p of ['js/evening-counters.js','js/hotfix-recovery.js'])vm.runInContext(read(p),c);
  return {c,document,saves:()=>saves,renders:()=>renders,open(){c.KCHotfixRecovery.editPersonal();return document.querySelector('#personal-correction-modal form');}};
 }
@@ -13,11 +13,11 @@ test('personal correction opens a styled labelled dialog and selecting a guest f
  const select=form.querySelector('select');assert.equal(select.children.length,2);assert.equal(select.value,'Simon');assert.equal(form.querySelector('[name="pins"]').value,'40');
  Object.defineProperty(select,'value',{value:'Gast',writable:true});select.onchange();assert.equal(form.querySelector('[name="nines"]').value,'1');assert.equal(form.querySelector('[name="pins"]').value,'9');assert.equal(form.querySelector('.personal-correction-avatar').textContent,'G');
  for(const input of form.querySelectorAll('input')){assert(input.closest('label'));assert.equal(input.inputMode,'numeric');assert.equal(input.min,'0');}
- assert.equal(form.querySelectorAll('input').length,5);assert(form.querySelector('.personal-correction-footer [type="submit"]'));assert.equal(f.saves(),0);
+ assert.equal(form.querySelectorAll('input').length,6);assert.equal(form.querySelector('[name="throughs"]').value,'0');assert(form.querySelector('.personal-correction-footer [type="submit"]'));assert.equal(f.saves(),0);
 });
 test('invalid counts stay in the dialog with a visible error; a valid correction keeps its original save semantics',()=>{
  const f=fixture(),form=f.open();form.querySelector('[name="pins"]').value='0';form.onsubmit({preventDefault(){}});assert.equal(f.saves(),0);assert(form.querySelector('[role="status"]').textContent.includes('zusammenpassende'));
- form.querySelector('[name="pins"]').value='40';form.onsubmit({preventDefault(){}});assert.equal(f.saves(),1);assert.equal(f.renders(),1);assert(!f.document.getElementById('personal-correction-modal'));assert.equal(f.c.personalThrows.rows.find(r=>r.name==='Simon').pins,40);
+ form.querySelector('[name="pins"]').value='40';form.onsubmit({preventDefault(){}});assert.equal(f.saves(),1);assert.equal(f.renders(),1);assert(!f.document.getElementById('personal-correction-modal'));assert.equal(f.c.personalThrows.rows.find(r=>r.name==='Simon').pins,40);assert.equal(f.c.personalThrows.throughs.counts.Simon,1);
 });
 test('cancel, Escape and background close without saving; reopening replaces the previous dialog',()=>{
  for(const action of ['cancel','escape','background']){const f=fixture(),form=f.open(),overlay=form.parentElement;form.querySelector('[name="pins"]').value='999';

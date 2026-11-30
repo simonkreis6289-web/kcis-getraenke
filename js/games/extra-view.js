@@ -31,14 +31,17 @@ function pfaelzerNumberBoard(s,current){
  }).join('')+'</ol>';
 }
 function pfaelzerTable(s,players,current,money){
- return '<table class="ind-table pfaelzer-table"><thead><tr><th>Kegler</th><th>Eigene Zahl</th><th>Striche</th><th>Betrag</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+
+ return '<table class="ind-table pfaelzer-table"><thead><tr><th>Kegler</th><th>Eigene Zahl</th><th>Striche</th><th>Anzahl</th><th>Betrag</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+
   players.map(name=>{
    const count=s.scores[name],number=s.ownNumbers[name];
-   const marks=''; // Anzahl ohne Schrägstriche; Mechanik und Strichzähler bleiben gleich.
+   const marks=Array.from({length:Math.ceil(count/5)},(_,group)=>{
+    const n=Math.min(5,count-group*5);
+    return '<svg viewBox="0 0 26 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+Array.from({length:Math.min(4,n)},(_,i)=>'<path d="M'+(5+i*5)+' 3v16"/>').join('')+(n===5?'<path d="M2 19L23 2"/>':'')+'</svg>';
+   }).join('');
    return '<tr'+(globalThis.window?.KCPlayerRows?.row?.(name)||'')+(s.active&&name===current?' class="pfaelzer-current"':'')+'><th scope="row">'+indPokerEscape(name)+'</th><td>'+
     (number?'<span class="pfaelzer-ball">'+number+'</span>':'—')+'</td><td><span class="pfaelzer-strikes">'+
     '<span class="pfaelzer-gain-slot"><span class="pfaelzer-gain" data-pfaelzer-gain="'+count+'" aria-hidden="true" hidden></span></span>'+
-    marks+'<strong'+(globalThis.window?.KCPlayerRows?.score?.(name)||'')+'>'+count+'</strong></span></td><td>'+
+    '<span class="pfaelzer-marks" role="img" aria-label="'+count+' Striche">'+(marks||'<span aria-hidden="true">—</span>')+'</span></span></td><td class="pfaelzer-count"><strong'+(globalThis.window?.KCPlayerRows?.score?.(name)||'')+'>'+count+'</strong></td><td>'+
     money(count*s.config.strichCents)+'</td><td>'+s.rows[name].length+'</td></tr>';
   }).join('')+'</tbody></table>';
 }

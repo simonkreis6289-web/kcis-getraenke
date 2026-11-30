@@ -25,7 +25,7 @@ for(const key of [...c.KCExtraGames.keys,'siebener','hindernis', 'blackjack','gl
   assert.deepEqual(copy(out.effects.changes.filter(x=>catalog.slice(0,4).some(p=>p.key===x.key)).map(x=>x.key)),penaltyKey?Array(kind==='gosse'?1:3).fill(penaltyKey):[]);
   if(penaltyKey)assert(out.effects.changes.every(x=>kind==='gosse'?x.personName===thrower:x.personName!==thrower));
   const after={...copy(beforeStats),[key+'State']:copy(s)};after.eveningCounters=M.transition(beforeStats,after,[key]);assert.deepEqual(copy(after.eveningCounters),expected);
-  assert.deepEqual(copy(after.personalThrows.rows.find(r=>r.name===thrower)),{name:thrower,...expected});
+  assert.deepEqual(copy(after.personalThrows.rows.find(r=>r.name===thrower)),{name:thrower,...expected});assert.equal(after.personalThrows.throughs.counts[thrower]||0,kind==='miss'?1:0);
   const repeated=engine.command(s,out.request,ctx);assert(repeated.repeat);assert.deepEqual(copy(repeated.state),copy(s));
   const undo=run('undo');const final={...copy(after),[key+'State']:copy(s)};final.eveningCounters=M.transition(after,final,[key]);assert.deepEqual(copy(final.eveningCounters),copy(M.empty()));assert.equal(final.personalThrows.rows.length,0);
   for(const x of out.effects.changes)assert(undo.effects.changes.some(y=>y.personName===x.personName&&y.key===x.key&&y.delta===-x.delta));
@@ -99,7 +99,8 @@ for(const key of ['haushoch','haustief','plusminus','mensch','sichern','fuchsjag
   if(penaltyKey){assert.equal(after.persons.find(p=>p.name===(kind==='gosse'?'A':'B')).strafen[penaltyKey],1,key+' '+kind+' fine');}
   if(['tannenbaum','darts','tor'].includes(key)&&!penaltyKey)assert.equal(after.personalThrows.rows.length,0,key+' unassigned normal throw');else assert.equal(after.personalThrows.rows.find(p=>p.name==='A').throws,1,key+' personal throw');
   const undo={haushoch:()=>a.c.undoHausThrow('hoch'),haustief:()=>a.c.undoHausThrow('tief'),plusminus:()=>a.c.undoPlusminusThrow(),mensch:()=>a.c.undoMenschThrow(),sichern:()=>a.c.undoSichernThrow(),fuchsjagd:()=>a.c.undoFuchsjagdThrow(),lotterie:()=>a.c.undoLotterieThrow(),tiberius:()=>a.c.undoLastTiberiusThrow(),tannenbaum:()=>a.c.undoLastTannenbaumThrow(),darts:()=>a.c.undoDartsAction(),tor:()=>a.c.undoTorThrow()};await undo[key]();
-  const reverted=copy(a.run('getFirestoreState()'));assert.deepEqual(reverted.eveningCounters,copy(M.empty()),key+' '+kind+' undo counters');assert.equal(reverted.personalThrows.rows.length,0,key+' '+kind+' undo personal');assert(reverted.persons.every(p=>Object.values(p.strafen).every(n=>n===0)),key+' '+kind+' undo fines');
+  assert.equal(after.personalThrows.throughs.counts.A||0,kind==='miss'?1:0,key+' personally attributed through throw');
+  const reverted=copy(a.run('getFirestoreState()'));assert.equal(reverted.personalThrows.throughs.counts.A||0,0);assert.deepEqual(reverted.eveningCounters,copy(M.empty()),key+' '+kind+' undo counters');assert.equal(reverted.personalThrows.rows.length,0,key+' '+kind+' undo personal');assert(reverted.persons.every(p=>Object.values(p.strafen).every(n=>n===0)),key+' '+kind+' undo fines');
  }
  assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.root().eveningCounters.throws,0);
 });
@@ -113,14 +114,14 @@ test('booking toasts animate the actual full row, group recipients, deduplicate 
  const {document}=parseHTML('<html><body></body></html>'),timers=new Map(),frames=new Map();let n=0,at=0;
  const t={window:null,document,Intl,console,ACTIVE_CLUB:'Club',performance:{now:()=>at},setTimeout:fn=>{timers.set(++n,fn);return n;},clearTimeout:id=>timers.delete(id),requestAnimationFrame:fn=>{frames.set(++n,fn);return n;},cancelAnimationFrame:id=>frames.delete(id),getAvatarHtml:()=>'<span class="person-avatar">A</span>'};t.window=t;vm.createContext(t);for(const f of ['js/game-fine-policy.js','js/penalty-booking-toasts.js'])vm.runInContext(read(f),t);
  const root={currentEveningStartedAt:day,STRAFEN:catalog,strafPrices:{g:.5,n:1,k:2,d:3},persons:Array.from({length:10},(_,i)=>({name:'P'+i,strafTotal:0,strafen:{g:0,n:0,k:0,d:0},freeStrafen:[],gameFineBase:{otherNormalCents:0,otherTopCents:0,kingCents:0}}))},after=copy(root);after.syncOperation='sync_toast';after.persons.forEach(p=>{p.strafen.n=1;p.strafTotal=1;});
- t.KCPenaltyBookingToasts.committed(root,after);let host=document.getElementById('penalty-booking-toasts');assert.equal(host.querySelectorAll('article').length,6);assert.equal(host.querySelectorAll('article:first-child [data-booking-to]').length,catalog.length+3);assert.equal(host.querySelector('article:first-child [data-booking-from="0"][data-booking-to="1"]').textContent,'0');
+ t.KCPenaltyBookingToasts.committed(root,after);let host=document.getElementById('penalty-booking-toasts');assert.equal(host.querySelectorAll('article').length,1);assert.equal(host.querySelectorAll('tbody tr').length,10);assert.equal(host.querySelectorAll('tbody tr:first-child [data-booking-to]').length,catalog.length+3);assert.equal(host.querySelector('article:first-child [data-booking-from="0"][data-booking-to="1"]').textContent,'0');
  at=1000;for(const fn of [...frames.values()])fn(at);assert.equal(host.querySelector('[data-booking-to="1"]').textContent,'1');const html=host.innerHTML;t.KCPenaltyBookingToasts.committed(root,after);assert.equal(host.innerHTML,html);assert.equal(timers.size,1);
- const next=timers.values().next().value;timers.clear();next();host=document.getElementById('penalty-booking-toasts');assert.equal(host.querySelectorAll('article').length,4);assert.match(host.textContent,/P9/);
+ const next=timers.values().next().value;timers.clear();next();host=document.getElementById('penalty-booking-toasts');assert.equal(host,null);
  for(const fn of [...timers.values()])fn();timers.clear();const refund=copy(after);refund.syncOperation='sync_refund';refund.persons[0].strafen.n=0;refund.persons[0].strafTotal=0;t.KCPenaltyBookingToasts.committed(after,refund);host=document.getElementById('penalty-booking-toasts');assert.match(host.textContent,/-1,00/);assert(host.querySelector('[data-booking-from="1"][data-booking-to="0"]'));
  const free=copy(refund);free.syncOperation='sync_free';free.persons[0].freeStrafen.push({id:'manual',amount:2,reason:'Manuell'});free.persons[0].strafTotal=2;const diff=t.KCPenaltyBookingToasts.diff(refund,free);assert.equal(diff[0].columns.find(c=>c.key==='free').value,200);
  assert.equal(t.KCPenaltyBookingToasts.diff(after,{...refund,currentEveningStartedAt:'new'}).length,0);
 });
-test('booking toast groups fit the available tablet height and retain every undisplayed recipient',()=>{
+test('one compact booking table contains all recipients without a queue of individual cards',()=>{
  const {document}=parseHTML('<html><body></body></html>'),create=document.createElement.bind(document),timers=new Map();let n=0;
  document.createElement=(...args)=>{const el=create(...args);Object.defineProperties(el,{clientHeight:{get:()=>468},scrollHeight:{get:()=>el.querySelectorAll('article').length*100+(el.querySelector('p')?28:0)}});return el;};
  const t={window:null,document,Intl,console,performance:{now:()=>0},setTimeout:fn=>{timers.set(++n,fn);return n;},clearTimeout:id=>timers.delete(id),requestAnimationFrame:()=>1,cancelAnimationFrame:()=>{}};t.window=t;vm.createContext(t);vm.runInContext(read('js/penalty-booking-toasts.js'),t);

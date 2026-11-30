@@ -27,7 +27,7 @@
       const old=row.querySelector('.player-start-marker');
       if(!selected){old?.remove();continue;}
       if(old)continue;
-      const label=row.querySelector('.abschreibung-name strong,.extra-fence-name strong,.sichern-card-top>strong,.tg-spiral-team-top>strong')||row.querySelector('th,td')||row.firstElementChild;
+      const label=row.querySelector('.abschreibung-name strong,.haus-player strong,.extra-fence-name strong,.sichern-card-top>strong,.tg-spiral-team-top>strong')||row.querySelector('th,td')||row.firstElementChild;
       if(!label)continue;
       const badge=document.createElement('span');badge.className='player-start-marker';badge.title=parent.dataset.playerStartLabel||'Startspieler';badge.setAttribute('aria-label',badge.title);label.append(badge);
     }
@@ -104,19 +104,33 @@
       };
       expire();
     }
+    function showPulses(view,previous,stable){
+      cancel(previous?.pulseTimer);let remaining=0;
+      const at=now(),forward=stable&&Number(view.turn)>Number(previous.turn);
+      for(const [name,row] of view.rows){
+        const token=row.dataset.playerPulse,prior=previous?.rows.get(name)?.dataset.playerPulse;
+        const pulse=forward&&token&&token!==prior?{token,startedAt:at,until:at+1800}:stable&&token&&token===prior?previous?.pulses.get(name):null;
+        if(!pulse||pulse.until<=at||reduced())continue;
+        view.pulses.set(name,pulse);row.classList.add('player-row-pulse');row.style.setProperty('--player-pulse-delay',(pulse.startedAt-at)+'ms');remaining=Math.max(remaining,pulse.until-at);
+      }
+      if(remaining)view.pulseTimer=schedule(()=>{for(const name of view.pulses.keys())view.rows.get(name)?.classList.remove('player-row-pulse');},remaining);
+      return remaining;
+    }
     return function update(parent){
       markStarter(parent);
       const key=parent.dataset.playerRows,previous=views.get(key);
       const rows=new Map([...parent.children].map(element=>[element.dataset.playerRow,element]));
-      if(rows.has(undefined)||rows.size!==parent.children.length){cancel(previous?.timer);cancel(previous?.gainTimer);views.delete(key);return;}
+      if(rows.has(undefined)||rows.size!==parent.children.length){cancel(previous?.timer);cancel(previous?.gainTimer);cancel(previous?.pulseTimer);views.delete(key);return;}
       const keys=[...rows.keys()],game=parent.dataset.playerGame,turn=parent.dataset.playerTurn;
       const visible=!!parent.getClientRects().length&&!reduced();
       const stable=previous?.game===game&&keys.length===previous.keys.length&&keys.every(name=>previous.rows.has(name));
       const shown=stable?previous.shown:keys;
       const view={parent,rows,keys,shown,game,turn,signature:new Map(keys.map(name=>[name,
         [...rows.get(name).children].slice(1).map(cell=>cell.textContent).join('\u0000')])),
-        gainNodes:new Map(),counts:new Map(),gains:new Map()};
+        gainNodes:new Map(),counts:new Map(),gains:new Map(),pulses:new Map()};
       views.set(key,view);
+      const pulseMs=showPulses(view,previous,stable&&visible);
+      if(parent.hasAttribute('data-player-static')){cancel(previous?.timer);positions(view);return;}
       if(key==='pfaelzer'){
         for(const [name,element] of rows){
           const node=element.querySelector('[data-pfaelzer-gain]');
@@ -153,7 +167,7 @@
         view.shown=keys;
         move(view,parent.hasAttribute('data-player-simple-motion')?Math.min(moveSeconds*1000,220):moveSeconds*1000);
       };
-      view.releaseAt=continuing?previous.releaseAt:now()+(motionOnly?0:holdSeconds*1000+Math.max(0,Number(parent.dataset.playerExtraHold)||0));
+      view.releaseAt=continuing?previous.releaseAt:now()+(motionOnly?0:Math.max(holdSeconds*1000,pulseMs)+Math.max(0,Number(parent.dataset.playerExtraHold)||0));
       view.timer=schedule(release,Math.max(0,view.releaseAt-now()));
     };
   }
