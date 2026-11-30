@@ -146,4 +146,4 @@
 @media(max-width:480px){#personal-correction-modal{padding:10px}#personal-correction-modal .personal-correction-dialog{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);border-radius:14px}.personal-correction-heading{padding:18px 16px 15px;gap:10px}#personal-correction-modal h3{font-size:21px}.personal-correction-body{padding:16px}.personal-correction-footer{padding:12px 16px 16px}.personal-correction-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.personal-correction-field,.personal-correction-field:nth-last-child(-n+2){grid-column:span 1;padding:10px}.personal-correction-field:last-child:nth-child(odd){grid-column:1/-1}.personal-correction-caption{font-size:13px}.personal-correction-actions{gap:8px}}
 
 #dashboard-panel-personal .kc-personal-table thead th[data-personal-metric="throughs"]{white-space:normal;line-height:1.05}
-#dashboard-panel-personal .kc-personal-through-hint{flex:none;margin:4px 3px;font-size:.72em;line-height:1.2;color:#516880}
+#dashboard-panel-personal .kc-personal-table thead th{height:var(--personal-header-height,var(--personal-edge-height,30px))}

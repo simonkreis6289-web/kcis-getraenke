@@ -62,14 +62,14 @@
  let liveSort='pins',yearSort='pins';
  const fields=M.keys.map(key=>[key,M.labels[key]]);
  function table(rows,columns,key,total=false){
-  return '<table class="kc-personal-table"><thead><tr><th>Spieler</th>'+columns.map(([key,label])=>'<th data-personal-metric="'+esc(key)+'">'+(key==='throughs'?'Durch<wbr>geworfen':esc(label))+'</th>').join('')+'</tr></thead><tbody>'+sort(rows,key).map(r=>'<tr data-personal-name="'+esc(r.name)+'"><th scope="row">'+esc(r.name)+'</th>'+columns.map(([k])=>'<td>'+esc(r[k]==null?(k==='throughs'?'—':'Nicht erfasst'):typeof r[k]==='number'?r[k].toLocaleString('de-DE',{maximumFractionDigits:2}):r[k])+'</td>').join('')+'</tr>').join('')+'</tbody>'+(total?'<tfoot><tr><th>Gesamt</th>'+columns.map(([k])=>'<td>'+(k==='throughs'&&rows.some(r=>r[k]==null)?'—':rows.reduce((n,r)=>n+(r[k]||0),0).toLocaleString('de-DE'))+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
+  return '<table class="kc-personal-table"><thead><tr><th>Spieler</th>'+columns.map(([key,label])=>'<th data-personal-metric="'+esc(key)+'"'+(key==='throughs'?' title="Durchgeworfen: Erfassung ab V338"':'')+'>'+(key==='throughs'?'Durch<wbr>geworfen':esc(label))+'</th>').join('')+'</tr></thead><tbody>'+sort(rows,key).map(r=>'<tr data-personal-name="'+esc(r.name)+'"><th scope="row">'+esc(r.name)+'</th>'+columns.map(([k])=>'<td>'+esc(r[k]==null?(k==='throughs'?'—':'Nicht erfasst'):typeof r[k]==='number'?r[k].toLocaleString('de-DE',{maximumFractionDigits:2}):r[k])+'</td>').join('')+'</tr>').join('')+'</tbody>'+(total?'<tfoot><tr><th>Gesamt</th>'+columns.map(([k])=>'<td>'+(k==='throughs'&&rows.some(r=>r[k]==null)?'—':rows.reduce((n,r)=>n+(r[k]||0),0).toLocaleString('de-DE'))+'</td>').join('')+'</tr></tfoot>':'')+'</table>';
  }
  function tv(value,people,avatar){
   const host=document.getElementById('dashboard-personal-throws');if(!host)return;
   const rows=liveRows(value,people).map(r=>({...r,throughs:value?.throughs?.schema===1?(value.throughs.counts?.[r.name]||0):null})),stamp=JSON.stringify([value?.partial,rows,people.map(p=>[p.name,p.playerColor,p.avatarData,p.avatar])]);
   if(host.dataset.stamp===stamp){fitTv();return;}host.dataset.stamp=stamp;
   const origins=new Map([...host.querySelectorAll('[data-personal-name]')].map(el=>[el.dataset.personalName,(el.getBoundingClientRect?.().top||0)]));
-  host.innerHTML=table(rows,[['nines','9er'],['wreaths','Kränze'],['throughs','Durchgeworfen'],['pins','Pins']],'pins',true)+(value?.partial||!value?'<p class="kc-personal-hint">Erfassung erst ab V328.</p>':'')+'<p class="kc-personal-through-hint">Durchgeworfen: Erfassung ab V338.</p>';
+  host.innerHTML=table(rows,[['nines','9er'],['wreaths','Kränze'],['throughs','Durchgeworfen'],['pins','Pins']],'pins',true)+(value?.partial||!value?'<p class="kc-personal-hint">Erfassung erst ab V328.</p>':'');
   for(const el of host.querySelectorAll('[data-personal-name]')){
    const name=el.dataset.personalName,p=people.find(x=>x.name===name)||{name},th=el.querySelector('th'),color=window.KCPlayerColors?.forPerson(p)||'#8094ad';
    th.style.borderLeft='3px solid '+color;
@@ -86,16 +86,17 @@
  function fitTv(){
   const host=document.getElementById('dashboard-personal-throws');if(!host||!host.clientWidth||!host.clientHeight)return;
   const count=host.querySelectorAll('[data-personal-name]').length;
-  const hints=[...host.querySelectorAll('.kc-personal-hint,.kc-personal-through-hint')];
-  const available=Math.max(0,host.clientHeight-12-hints.reduce((n,h)=>n+h.offsetHeight+8,0));
-  const edge=Math.max(24,Math.min(34,Math.floor(available/Math.max(3,count+2))));
+  const hint=host.querySelector('.kc-personal-hint');
+  const available=Math.max(0,host.clientHeight-12-(hint?hint.offsetHeight+10:0));
+  const edge=Math.max(18,Math.min(34,Math.floor(available/Math.max(3,count+2))));
   const gap=count>10||available<400?1:3;
-  const rowHeight=count?Math.max(14,Math.floor((available-2*edge-gap*(count+3))/count)):30;
+  const edgeFont=Math.max(9,Math.min(15,Math.floor(edge*.55),Math.floor(host.clientWidth/21)));
+  const headerHeight=Math.max(edge,Math.ceil(edgeFont*2.1+4));
+  const rowHeight=count?Math.max(14,Math.floor((available-headerHeight-edge-gap*(count+3))/count)):30;
   const font=Math.max(9,Math.min(22,Math.floor(rowHeight*.52),Math.floor(host.clientWidth/18)));
   const avatar=Math.max(9,Math.min(34,rowHeight-5,Math.floor(host.clientWidth*.12)));
-  const edgeFont=Math.max(9,Math.min(15,Math.floor(edge*.55),Math.floor(host.clientWidth/21)));
-  const height=count?Math.max(available,2*edge+count*rowHeight+gap*(count+3)):0;
-  for(const [key,v] of Object.entries({'table-height':height||'auto','row-height':rowHeight,'row-gap':gap,'edge-height':edge,'edge-font':edgeFont,font,'avatar-size':avatar,'avatar-font':Math.max(8,Math.floor(avatar*.45))}))host.style.setProperty('--personal-'+key,typeof v==='number'?v+'px':v);
+  const height=count?Math.max(available,headerHeight+edge+count*rowHeight+gap*(count+3)):0;
+  for(const [key,v] of Object.entries({'table-height':height||'auto','row-height':rowHeight,'row-gap':gap,'edge-height':edge,'header-height':headerHeight,'edge-font':edgeFont,font,'avatar-size':avatar,'avatar-font':Math.max(8,Math.floor(avatar*.45))}))host.style.setProperty('--personal-'+key,typeof v==='number'?v+'px':v);
  }
  function liveRows(value,people=[]){
   const rows=(value?.rows||[]).slice();

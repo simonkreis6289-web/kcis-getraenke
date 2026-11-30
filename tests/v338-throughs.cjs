@@ -21,5 +21,5 @@ test('existing physical histories are never backfilled into the new metric, and 
 test('TV personal table adds the through column and total while legacy values remain explicitly unrecorded',()=>{
  const c=fixture(),a=root();a.personalThrows.rows=[{name:'A',gutters:1,nines:1,wreaths:1,throws:5,pins:21}];a.personalThrows.throughs={schema:1,counts:{A:2,B:1}};c.KCPersonalThrowsView.tv(a.personalThrows,a.persons);
  const doc=c.document,heads=[...doc.querySelectorAll('thead th')].map(x=>x.textContent);assert.deepEqual(heads,['Spieler','9er','Kränze','Durchgeworfen','Pins']);assert.equal(doc.querySelector('tbody tr').children[3].textContent,'2');assert.equal(doc.querySelector('tfoot tr').children[3].textContent,'3');
- delete a.personalThrows.throughs;c.KCPersonalThrowsView.tv(a.personalThrows,a.persons);assert.equal(doc.querySelector('tbody tr').children[3].textContent,'—');assert.equal(doc.querySelector('tfoot tr').children[3].textContent,'—');assert.match(doc.querySelector('.kc-personal-through-hint').textContent,/V338/);
+ delete a.personalThrows.throughs;c.KCPersonalThrowsView.tv(a.personalThrows,a.persons);assert.equal(doc.querySelector('tbody tr').children[3].textContent,'—');assert.equal(doc.querySelector('tfoot tr').children[3].textContent,'—');assert.match(doc.querySelector('[data-personal-metric="throughs"]').getAttribute('title'),/V338/);
 });
