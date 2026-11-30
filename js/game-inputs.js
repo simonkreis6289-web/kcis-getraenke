@@ -286,7 +286,7 @@ function applyGameInputLayout(key){
 }
 // Jeder Renderer wird nach seinem regulären DOM-Aufbau ergänzt, auch bei Live-Updates.
 function installGameInputLayouts(){
- const entries={renderTannenbaum:()=> 'tannenbaum',renderDarts:()=> 'darts',renderLotterie:()=> 'lotterie',renderTiberius:()=> 'tiberius',renderMenschGame:()=> 'mensch',renderPlusminusGame:()=> 'plusminus',renderHausGame:mode=>hausId(mode),renderFuchsjagdGame:()=> 'fuchsjagd',renderSichernGame:()=> 'sichern',renderTorGame:()=> 'tor',renderSechsGame:()=> 'sechstage',renderTableGame:key=>key,renderIndividualGame:key=>key};
+ const entries={renderTannenbaum:()=> 'tannenbaum',renderDarts:()=> 'darts',renderLotterie:()=> 'lotterie',renderTiberius:()=> 'tiberius',renderMenschGame:()=> 'mensch',renderPlusminusGame:()=> 'plusminus',renderHausGame:mode=>hausId(mode),renderFuchsjagdGame:()=> 'fuchsjagd',renderSichernGame:()=> 'sichern',renderTorGame:()=> 'tor',renderSechsGame:()=> 'sechstage',renderTableGame:key=>key,renderIndividualGame:key=>key,renderExtraGame:key=>key};
  for(const [name,key] of Object.entries(entries)){const render=globalThis[name];if(typeof render!=='function'||render.gameInputLayout)continue;const wrapped=function(...args){const result=render.apply(this,args);applyGameInputLayout(key(...args));return result;};wrapped.gameInputLayout=true;globalThis[name]=wrapped;}
 }
 installGameInputLayouts();
