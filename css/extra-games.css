@@ -236,3 +236,41 @@
 #game-body.has-haus-board{overflow:hidden;padding:8px}
 .haus-score-row.is-winner .haus-digit.filled{background:#ffe8a6;color:#624204}
 .haus-score-row.is-current .haus-digit.filled{background:#cde5fb;color:#194e74}
+/* Schnapszahl: a fresh completed house number pulses once before the turn moves. */
+[data-player-rows] .player-row-pulse{position:relative;z-index:2;transform-origin:center;animation:player-row-pulse .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}
+@keyframes player-row-pulse{0%,100%{scale:1;background-color:#f7e7ff;box-shadow:inset 0 0 0 2px #b84acb;color:#4b1c5b}50%{scale:1.012;background-color:#e8bdff;box-shadow:inset 0 0 0 3px #a82fc1,0 0 12px #bb60d966;color:#3c124c}}
+@supports not (scale:1){.player-row-pulse .haus-digit,.player-row-pulse .haus-score,.player-row-pulse .haus-player{animation:house-pulse-content .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}@keyframes house-pulse-content{50%{transform:scale(1.025)}}}
+@media(prefers-reduced-motion:reduce){[data-player-rows] .player-row-pulse,.player-row-pulse .haus-digit,.player-row-pulse .haus-score,.player-row-pulse .haus-player{animation:none}}
+/* Let the Pfälzerspiel table fill the TV's available height. */
+#game-body .pfaelzer-tv-fit-board{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;padding:8px;overflow:hidden}
+#game-body .pfaelzer-tv-fit-board [data-extra-game="pfaelzer"]{box-sizing:border-box;flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:5px;margin:0;padding:0;border:0}
+#game-body .pfaelzer-tv-fit-board .classic-table-and-ranking{flex:1;min-height:0;display:flex;flex-direction:column}
+#game-body .pfaelzer-tv-fit-board .ind-table-scroll{flex:1;min-height:0;height:100%;overflow:hidden}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table{height:100%;width:100%;table-layout:fixed;margin:0;font-size:var(--pfalz-font,18px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th,#game-body .pfaelzer-tv-fit-board .pfaelzer-table td{box-sizing:border-box;padding:3px 6px;line-height:1.05;vertical-align:middle}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table thead{height:28px;font-size:clamp(11px,1vw,18px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:first-child{width:28%;white-space:normal;overflow-wrap:anywhere}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table .pfaelzer-ball{width:var(--pfalz-ball-size,30px);height:var(--pfalz-ball-size,30px);min-width:0;font-size:var(--pfalz-font,18px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers{flex:none;margin:0;gap:5px}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers>li{padding:4px;gap:2px}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers .pfaelzer-ball{width:var(--pfalz-target-size,40px);height:var(--pfalz-target-size,40px);font-size:clamp(17px,1.7vw,32px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-name{font-size:clamp(10px,.8vw,14px)}
+#game-body .pfaelzer-tv-fit-board h2{flex:none;margin:0;font-size:clamp(14px,1.3vw,24px)}
+#game-body .pfaelzer-tv-fit-board .ind-turn{flex:none;margin:0;padding:7px 10px;font-size:clamp(13px,1.2vw,22px)}
+#game-body .pfaelzer-tv-fit-board .ind-help{flex:none;margin:0;padding-top:3px;font-size:clamp(10px,.7vw,14px);line-height:1.2}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th,#game-body .pfaelzer-tv-fit-board .pfaelzer-table td{font-size:var(--pfalz-font,18px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table thead th{font-size:clamp(11px,1vw,18px)}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-gain-slot{width:1.4em;height:1.15em}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-gain{min-width:1.3em;height:1.3em;font-size:.7em}
+/* The complete own-number assignment remains in the player table below. */
+#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers .pfaelzer-name{display:none}
+.pfaelzer-marks{display:inline-flex;flex-wrap:nowrap;gap:3px;min-width:0;max-width:100%;color:#933f2c;vertical-align:middle}
+.pfaelzer-marks svg{display:block;flex:0 1 1.5em;min-width:0;width:1.5em;height:1.25em}
+.pfaelzer-count{font-weight:800;font-variant-numeric:tabular-nums;color:#873527}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:first-child{width:24%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(2){width:12%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(3){width:30%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(4){width:10%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(5){width:14%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(6){width:10%}
+#game-body .pfaelzer-tv-fit-board .pfaelzer-strikes{width:100%;min-width:0}

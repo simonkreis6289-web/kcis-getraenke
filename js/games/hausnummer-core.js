@@ -226,19 +226,22 @@ function renderHausGame(mode) {
   if(start)start.classList.toggle('hidden',s.active);
   const names=s.playerOrder.length?s.playerOrder:hausPlayers(mode).map(p=>p.name);
   const current=s.playerOrder[s.currentPlayerIndex];
+  const displayNames=window.KCPlayerRows?.order(names,current,{running:s.active&&!s.finished,unavailable:name=>(s.rows[name]||[]).length===3&&s.rows[name].every(Boolean)})||names;
   const label=mode==='hoch'?'🔢 Hohe Hausnummer':'🔽 Tiefe Hausnummer';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const rows=names.map((name,playerIndex)=>{
+  const rows=displayNames.map(name=>{
+    const playerIndex=s.playerOrder.indexOf(name);
     const r=s.rows[name]||[null,null,null],num=hausNumber(mode,r);
     const active=s.active&&current===name;
     const cells=[0,1,2].map(i=>{
       const filled=!!r[i],value=filled?String(hausThrowValue(mode,r[i])):'–';
       return `<td class="haus-cell"><button type="button" class="haus-slot ${filled?'haus-slot-filled':active?'haus-slot-active':''}" ${!filled&&active?`onclick="hausOpenThrowModal('${mode}',${playerIndex},${i})"`:'disabled'}>${esc(value)}</button></td>`;
     }).join('');
-    return '<tr class="'+(active?'haus-current-row':'')+'"><td class="haus-player">'+esc(name)+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
+    const pulse=hausIsSchnapszahl(r)?' data-player-pulse="'+esc(r.map(t=>String(t.kranzValue??t.value)+(t.isGosse?'g':'p')).join(':'))+'"':'';
+    return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+'"><td class="haus-player">'+esc(name)+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
   }).join('');
   board.innerHTML='<div class="haus-game-header"><strong>'+label+'</strong><span>'+(s.active?'Am Wurf: '+esc(current):s.finished?'🏁 Beendet':'Spiel starten, um Würfe einzutragen')+'</span>'+(s.undoStack.length?'<button type="button" class="secondary-btn" onclick="undoHausThrow(\''+mode+'\')">↩ Rückgängig</button>':'')+'</div>'+
-  '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+  '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody'+(window.KCPlayerRows?.group(id,s,{turn:s.undoStack.length})||'')+(s.finished?' data-player-static':'')+'>'+rows+'</tbody></table></div>'+
   '<p class="haus-help">Tippe beim aktuellen Spieler auf ein freies Kästchen und wähle den Wurf. Gosse, Neuner und Kranz als Wurfart wählen. Bei tiefer Hausnummer bedeutet „9 · Gosse“ null tatsächlich gefallene Pins. Die Spielwertung wird automatisch berechnet.</p>'+
   (s.finished?'<div class="haus-winner">🏆 '+esc(s.history[0]?.winner||'')+' gewinnt!'+(s.history[0]?.assigned?.length?' · '+s.history[0].assigned.map(x=>esc(x.name)+' ('+x.rank+'. Verlierer)').join(', '):'')+'</div>':'')+
   (s.active&&s.playerOrder.length&&s.playerOrder.every(name=>hausNumber(mode,s.rows[name])!==null)?'<button type="button" class="secondary-btn" onclick="finishHausGame(\''+mode+'\')">🏁 Abschluss erneut buchen</button>':'');

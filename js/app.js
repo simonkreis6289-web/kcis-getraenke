@@ -5459,16 +5459,16 @@ function deleteSpielFromKatalog(name) {
 
 // ── SIDEBAR / TABS ──
 const subTabMap = {
-  logbuch:['logbuch'],
+  auswertung:['logbuch','strafen-statistik'],
   organisation: ['anwesenheit', 'mitglieder', 'sitzordnung', 'gruppen', 'gruppen-einstellungen'],
   getraenke: ['getraenke-statistik', 'getraenke-uebersicht', 'teamspiele', 'runden', 'getraenke-abrechnung'],
   spiele: ['spiele-statistik', 'spiele-hub', 'tannenbaum', 'darts', 'lotterie', 'tiberius', 'mensch', 'plusminus', 'haushoch', 'haustief', 'sichern', 'fuchsjagd', 'tor', 'sechstage', 'blackjack', 'gluecksspirale', 'siebener', 'hindernis', 'bergundtal', 'ballermann', 'lattenzaun', 'guterschnitt', 'parteienspiel', 'dreieuro', 'ebbeflut', 'hochsprung', 'poker', 'pfaelzer', 'tausend', 'abschreibung', 'lottokoenig', 'tageskurs', 'swingerclub', 'spiele-einstellungen'],
-  strafen: ['strafen-uebersicht', 'strafen-historie', 'strafen-statistik', 'strafen-abrechnung'],
+  strafen: ['strafen-uebersicht', 'strafen-historie', 'strafen-abrechnung'],
   verwaltung: ['kataloge', 'spiele', 'getraenkepreise', 'strafpreise', 'termingruende', 'termine', 'einstellungen', 'dashboard', 'info', 'notizen', 'getraenkestation']
 };
 
 const defaultSubTab = {
-  logbuch:'logbuch',
+  auswertung:'logbuch',
   organisation: 'anwesenheit',
   getraenke: 'getraenke-uebersicht',
   spiele: 'spiele-hub',
@@ -5492,7 +5492,7 @@ function toggleOverlayMenu() {
 }
 
 function toggleSideMenu(mainKey) {
-  if(mainKey==='logbuch'){showSideTab('logbuch','logbuch');return;}
+  if(mainKey==='logbuch'){showSideTab('auswertung','logbuch');return;}
   if(mainKey==='verwaltung'){showSideTab('verwaltung','kataloge');return;}
   const nav = document.querySelector('.side-nav');
   if (!nav) return;
@@ -5520,8 +5520,9 @@ function openActiveGame(el) {
 }
 
 function showSideTab(mainKey, subKey, el) {
+  if(mainKey==='logbuch'||mainKey==='strafen'&&subKey==='strafen-statistik')mainKey='auswertung';
   if(mainKey==='organisation'&&subKey==='gruppen')subKey='sitzordnung';
-  if(mainKey==='logbuch')window.KCLogbookApp?.show();else window.KCLogbookApp?.hide();
+  if(mainKey==='auswertung'&&subKey==='logbuch')window.KCLogbookApp?.show();else window.KCLogbookApp?.hide();
   document.querySelectorAll('.main-panel').forEach(panel => {
     panel.classList.add('hidden');
   });
@@ -5557,7 +5558,7 @@ function showSideTab(mainKey, subKey, el) {
   if(typeof renderGameFineSettings==='function')renderGameFineSettings();
   if (['info','notizen'].includes(subKey)) window.KCClubContentApp?.render();
   if (subKey === 'gruppen-einstellungen' && typeof renderGroupSettings === 'function') renderGroupSettings();
-  if (mainKey === 'strafen' && ['strafen-abrechnung','strafen-statistik'].includes(subKey) && typeof refreshCashHistory === 'function') refreshCashHistory();
+  if (['strafen-abrechnung','strafen-statistik'].includes(subKey) && typeof refreshCashHistory === 'function') refreshCashHistory();
     
 // Nach Auswahl wieder einklappen
 document.querySelectorAll('.side-menu-item').forEach(item => {

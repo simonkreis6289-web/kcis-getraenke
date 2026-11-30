@@ -1,16 +1,39 @@
-.penalty-booking-toasts{position:fixed;z-index:20000;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100vw - 28px);max-width:1100px;display:flex;flex-direction:column;gap:6px;max-height:65vh;overflow:hidden;color:#19334e;pointer-events:none}.penalty-booking-card{border:2px solid var(--booking-color);border-left-width:7px;border-radius:12px;background:#fafdff;box-shadow:0 8px 30px #20354f36;padding:9px 12px;animation:penalty-booking-in .22s ease-out}.penalty-booking-person{display:flex;align-items:center;gap:9px;font-size:15px;margin-bottom:5px}.penalty-booking-person .person-avatar{width:30px;height:30px;object-fit:cover;border-radius:50%}.penalty-booking-person>span:last-child{margin-left:auto;font-weight:700}.penalty-booking-columns{display:flex;gap:3px;flex-wrap:wrap}.penalty-booking-columns>div{flex:1;min-width:55px;display:flex;flex-direction:column;text-align:center;border:1px solid #d3dfec;border-radius:5px;padding:3px;background:#f2f6fb}.penalty-booking-columns small{font-size:10px;line-height:1.2;overflow-wrap:anywhere}.penalty-booking-columns b{font-variant-numeric:tabular-nums;font-size:15px}.penalty-booking-columns .is-changed{background:#fff0af;border-color:#cf9d20;animation:penalty-booking-glow 1s ease-out}.penalty-booking-toasts>p{margin:0;background:white;text-align:center;padding:5px;border-radius:5px}@keyframes penalty-booking-in{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}@keyframes penalty-booking-glow{from{background:#f8cd5a}to{background:#fff0af}}@media(prefers-reduced-motion:reduce){.penalty-booking-card,.penalty-booking-columns .is-changed{animation:none}}
+.penalty-booking-toasts{position:fixed;z-index:20000;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100vw - 28px);max-width:1200px;max-height:65vh;color:#19334e;pointer-events:none;font-family:'DM Sans',sans-serif}
 .penalty-booking-toasts[hidden]{display:none}
-.penalty-booking-card{flex-shrink:0}
-.penalty-booking-person strong{min-width:0;overflow-wrap:anywhere}
-.penalty-booking-person>span:last-child{min-width:0;overflow-wrap:anywhere;text-align:right}
-.penalty-booking-columns>div{min-width:0;flex:1 0 50px}
-.penalty-booking-columns b{overflow-wrap:anywhere}
+.penalty-booking-card{padding:3px;border:1px solid #a9bed2;border-radius:9px;background:#fafdff;box-shadow:0 6px 24px #20354f36;overflow:hidden;animation:penalty-booking-in .22s ease-out}
+.penalty-booking-table-wrap{max-height:calc(65vh - 8px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;border-radius:6px}
+.penalty-booking-table{width:100%;min-width:880px;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;color:#19334e;font-size:13px;line-height:1.15;background:#fafdff}
+.penalty-booking-table th,.penalty-booking-table td{box-sizing:border-box;padding:3px 2px;text-align:center;vertical-align:middle;border:0;border-right:1px solid #d7e2ed;border-bottom:1px solid #d7e2ed;background:#fafdff;overflow-wrap:anywhere}
+.penalty-booking-table thead th{position:sticky;top:0;z-index:2;background:#eaf1f8;color:#35536f;font-size:10px;font-weight:700;line-height:1.15;padding:5px 2px}
+.penalty-booking-table .penalty-booking-name{width:138px;text-align:left;position:sticky;left:0;z-index:1;padding-left:5px;border-left:4px solid var(--booking-color,#a9bed2)}
+.penalty-booking-table thead .penalty-booking-name{z-index:3;border-left-color:transparent}
+.penalty-booking-table .is-money{width:72px;white-space:nowrap;overflow-wrap:normal}
+.penalty-booking-table .penalty-booking-change{width:92px;border-right:0}
+.penalty-booking-person{display:flex;align-items:center;gap:6px;font-size:13px;min-width:0}
+.penalty-booking-person strong{min-width:0;font-weight:750;overflow-wrap:anywhere}
+.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{display:block;width:24px;height:24px;min-width:24px;flex:0 0 24px;object-fit:cover;border-radius:50%;margin:0}
+.penalty-booking-person img{max-width:100%;object-fit:cover;border-radius:50%}
+.penalty-booking-table b{font-size:14px;line-height:1.15;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.penalty-booking-table .is-total{background:#edf3fa}
+.penalty-booking-table .is-changed{background:#fff0af;box-shadow:inset 0 0 0 1px #d3a335;animation:penalty-booking-glow 1s ease-out}
+.penalty-booking-change b{display:block;font-size:12px}.penalty-booking-change small{display:block;margin-top:1px;font-size:9px;line-height:1.15;color:#46617b;overflow-wrap:anywhere}
+.penalty-booking-table tbody tr:last-child>*{border-bottom:0}
 .penalty-booking-tv{bottom:var(--toast-stack-bottom,64px);width:calc(100vw - 40px);max-width:1800px}
-.penalty-booking-tv .penalty-booking-person{font-size:20px;font-size:clamp(16px,1.3vw,24px)}
-.penalty-booking-tv .penalty-booking-columns small{font-size:13px;font-size:clamp(11px,.85vw,16px)}
-.penalty-booking-tv .penalty-booking-columns b{font-size:22px;font-size:clamp(18px,1.4vw,26px)}
-.penalty-booking-tv .seat-avatar{width:32px;height:32px;flex-basis:32px}
-
-.penalty-booking-columns>.is-money{min-width:80px;flex:1.5}
-.penalty-booking-columns>.is-money b{white-space:nowrap;overflow-wrap:normal}
-.penalty-booking-tv .penalty-booking-columns>.is-money{min-width:100px}
+.penalty-booking-tv .penalty-booking-table{min-width:0;font-size:18px}
+.penalty-booking-tv .penalty-booking-table thead th{font-size:clamp(10px,.72vw,14px);padding:5px 3px}
+.penalty-booking-tv .penalty-booking-name{width:clamp(110px,12vw,210px)}
+.penalty-booking-tv .is-money{width:clamp(64px,5.7vw,104px)}
+.penalty-booking-tv .penalty-booking-change{width:clamp(82px,8vw,140px)}
+.penalty-booking-tv .penalty-booking-person{font-size:clamp(13px,1.1vw,21px)}
+.penalty-booking-tv .penalty-booking-table b{font-size:clamp(15px,1.2vw,23px)}
+.penalty-booking-tv .penalty-booking-change b{font-size:clamp(12px,1vw,19px)}
+.penalty-booking-tv .penalty-booking-change small{font-size:clamp(9px,.72vw,14px)}
+.penalty-booking-tv .penalty-booking-person .person-avatar,.penalty-booking-tv .penalty-booking-person .seat-avatar{width:28px;height:28px;min-width:28px;flex-basis:28px}
+@media(max-width:600px){.penalty-booking-toasts{bottom:8px;width:calc(100vw - 12px)}.penalty-booking-table .penalty-booking-name{width:104px}.penalty-booking-person{font-size:12px;gap:4px}.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:20px;height:20px;min-width:20px;flex-basis:20px}}
+@keyframes penalty-booking-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes penalty-booking-glow{from{background:#f8cd5a}to{background:#fff0af}}
+@media(prefers-reduced-motion:reduce){.penalty-booking-card,.penalty-booking-table .is-changed{animation:none}}
+/* Keep a full 16-person booking visible at typical tablet heights. */
+.penalty-booking-table tbody th,.penalty-booking-table tbody td{padding-top:2px;padding-bottom:2px}
+.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:22px;height:22px;min-width:22px;flex-basis:22px}
+.penalty-booking-change b,.penalty-booking-change small{display:inline}.penalty-booking-change small{margin-left:3px}

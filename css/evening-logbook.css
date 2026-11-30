@@ -8,3 +8,14 @@
 .logbook-entry>header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:10px 16px;background:#edf3f9;border:0;color:#4d687e;font-size:12px}.logbook-entry time{font-weight:800;font-variant-numeric:tabular-nums}.logbook-entry ul{list-style:none;padding:4px 16px;margin:0}.logbook-entry li{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid #e3eaf1}.logbook-entry li:last-child{border:0}.logbook-entry li>div{min-width:0;flex:1}.logbook-entry strong{display:block;font-size:14px;line-height:1.5;font-weight:650;overflow-wrap:anywhere}.logbook-entry small{display:block;margin-top:3px;color:var(--muted,#60788e);font-size:12px;line-height:1.5;font-variant-numeric:tabular-nums}.logbook-icon{width:25px;flex:none;font-size:17px;line-height:1.5;text-align:center}
 .logbook-empty{padding:32px 18px;text-align:center;border:1px dashed #bdcfdf;border-radius:12px;color:var(--muted,#60788e)}.logbook-empty>span{font-size:32px}.logbook-empty h3{font:800 18px 'DM Sans',sans-serif;margin:12px 0 8px}.logbook-empty p{font-size:13px;line-height:1.5;margin:0}.logbook-tools :focus-visible,#logbook-more:focus-visible{outline:3px solid #82afd1;outline-offset:2px}
 @media(max-width:600px){.logbook-tools{grid-template-columns:minmax(0,1fr);padding:12px}.logbook-heading h2{font-size:25px}.logbook-entry>header{padding:10px 12px}.logbook-entry ul{padding:2px 12px}.logbook-entry strong{font-size:13px}}
+/* One readable event line followed by compact booking lines. */
+.logbook-entry{margin-bottom:8px;border-radius:9px}
+.logbook-entry>header{padding:6px 12px;gap:6px;font-size:11px}
+.logbook-entry ul{padding:2px 12px}
+.logbook-entry li{align-items:baseline;gap:7px;padding:5px 0}
+.logbook-entry strong{display:inline;font-size:13px;line-height:1.4}
+.logbook-entry small{display:inline;margin:0 0 0 5px;font-size:12px;line-height:1.4}
+.logbook-entry .logbook-line{line-height:1.4;overflow-wrap:anywhere}
+.logbook-entry .logbook-icon{width:20px;font-size:14px;line-height:1.4}
+.logbook-entry .logbook-event{color:#234f70;background:#f4f8fc;margin:0 -12px;padding:7px 12px}
+@media(max-width:600px){.logbook-entry>header{padding:6px 10px}.logbook-entry ul{padding:2px 10px}.logbook-entry .logbook-event{margin:0 -10px;padding:6px 10px}.logbook-entry strong{font-size:12px}.logbook-entry small{font-size:11px;margin-left:3px}}

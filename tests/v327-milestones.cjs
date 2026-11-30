@@ -27,10 +27,10 @@ test('settings preserve custom values',()=>{
  const c=ctx.window.KCDashboardLayout.normalize({milestoneToasts:config}).milestoneToasts;
  assert.equal(c.items[0].pins,500);assert.equal(c.items[0].mode,'cross');assert.equal(c.repeated.enabled,true);
 });
-test('house boards sort only at finish, respect mode, ties and loser labels',()=>{
+test('house boards preserve ranked finish, mode, ties and loser labels',()=>{
  const {parseHTML}=require('linkedom'),html=fs.readFileSync('dashboard.html','utf8');
  const source=html.slice(html.indexOf('function renderHausBoard('),html.indexOf('function houseOrigins('));
- const c={state:{},safe:x=>String(x),dashboardPlayerAttr:n=>' data-dashboard-player="'+n+'"'};vm.createContext(c);vm.runInContext(source,c);
+ const c={state:{},safe:x=>String(x),dashboardPlayerAttr:n=>' data-dashboard-player="'+n+'"'};c.window=c;vm.createContext(c);vm.runInContext(fs.readFileSync('js/game-player-rows.js','utf8'),c);vm.runInContext(source,c);
  const row=n=>String(n).split('').map(value=>({value:Number(value)}));
  const d={playerOrder:['A','B','C'],currentPlayerIndex:1,rows:{A:row(123),B:row(321),C:row(123)},history:[{assigned:[{name:'A',rank:1},{name:'C',rank:1}]}]};
  const board=mode=>parseHTML(c.renderHausBoard(d,mode)).document;
