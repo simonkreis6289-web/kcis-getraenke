@@ -6,7 +6,7 @@
   if(kind==='miss')kind='durchgeworfen';
   if(kind==='nine')kind='9er';
   const n=Number(raw);
-  if(kind==='gosse'||kind==='durchgeworfen')return {kind,pins:0};
+  if(kind==='gosse'||kind==='durchgeworfen'||kind==='vorbei')return {kind,pins:0};
   if(kind==='kranz'||!kind&&n===12)return {kind:'kranz',pins:8};
   if(kind==='9er'||n===9)return {kind:'9er',pins:9};
   if(!Number.isInteger(n)||n<0||n>8)throw Error('Ungültiger tatsächlicher Wurf');
@@ -17,7 +17,7 @@
   const match=x=>{const l=String(x.label||'').toLowerCase();return type==='gosse'?/gosse|pudel/.test(l)&&!/könig|koenig/.test(l):type==='9er'?/9er|neuner/.test(l):type==='kranz'?/kranz/.test(l):/durchgeworfen|durchwurf/.test(l);};
   return catalog.find(match)?.key||(type!=='gosse'?catalog.find(x=>/9er|kranz|durchgeworfen/i.test(x.label))?.key:null)||null;
  }
- function stats(roll){return {gutters:+(roll.kind==='gosse'),nines:+(roll.kind==='9er'),wreaths:+(roll.kind==='kranz'),throws:1,pins:roll.pins};}
+ function stats(roll){return {gutters:+(roll.kind==='gosse'),nines:+(roll.kind==='9er'),wreaths:+(roll.kind==='kranz'),throws:1,pins:roll.pins,...(roll.kind==='vorbei'?{notThrough:true}:{})};}
  window.KCThrows=Object.freeze({physical,penalty,key,stats});
 })();
 /* Physical bowling statistics, independent of game scores and financial penalties. */
@@ -106,7 +106,7 @@
   if(journal.seen.length)after.eveningMilestones=journal;
  }
  // Personal counters use the same physical entries, never penalty recipients.
- const isThrough=stats=>stats.throws===1&&stats.pins===0&&stats.gutters===0&&stats.nines===0&&stats.wreaths===0;
+ const isThrough=stats=>!stats.notThrough&&stats.throws===1&&stats.pins===0&&stats.gutters===0&&stats.nines===0&&stats.wreaths===0;
  function personalTransition(before,after,gameKeys){
   if((before.currentEveningStartedAt&&before.currentEveningStartedAt!==after.currentEveningStartedAt)||(before.eveningResetOp!==after.eveningResetOp&&after.eveningResetOp)){
    after.personalThrows={schema:1,partial:false,rows:[],excluded:[],throughs:{schema:1,counts:{},excluded:[],since:'V338'}};return;
