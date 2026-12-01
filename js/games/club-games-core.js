@@ -50,12 +50,15 @@
   const random=duelRandom(s.id+'|'+round),names=s.players.slice();
   if(!source){for(let i=names.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}source=Array.from({length:Math.ceil(names.length/2)},(_,i)=>({names:names.slice(i*2,i*2+2)}));}
   const lineup=pairs(s,source);
+  const cards=source.map((t,i)=>t.card??duelCards[i]);
+  if(cards.some(c=>!duelCards.includes(c))||new Set(cards).size!==cards.length)throw Error('Jeden Kartenwert nur einem Duell zuordnen.');
+  lineup.forEach((t,i)=>t.card=cards[i]);
   // A singleton gets one extra duel against a randomly selected black player.
   const singleton=lineup.find(t=>t.names.length===1),full=lineup.filter(t=>t.names.length===2);
   const teams={red:full.map(t=>t.names[0]),black:full.map(t=>t.names[1])};
   if(singleton)teams.red.push(singleton.names[0]);
-  const duels=full.map((t,i)=>({id:round+'-'+i,card:duelCards[i],red:t.names[0],black:t.names[1],strikes:{red:0,black:0},done:false}));
-  if(singleton){const opponent=teams.black[Math.floor(random()*teams.black.length)];duels.push({id:round+'-'+duels.length,card:duelCards[duels.length],red:singleton.names[0],black:opponent,strikes:{red:0,black:0},done:false,extra:true});}
+  const duels=full.map((t,i)=>({id:round+'-'+i,card:t.card,red:t.names[0],black:t.names[1],strikes:{red:0,black:0},done:false}));
+  if(singleton){const opponent=teams.black[Math.floor(random()*teams.black.length)];duels.push({id:round+'-'+duels.length,card:singleton.card,red:singleton.names[0],black:opponent,strikes:{red:0,black:0},done:false,extra:true});}
   return {round,teams,duels,totals:{red:0,black:0}};
  }
  function duelTurn(s){return s.duelRounds?.[s.round-1]?.duels?.[s.index];}
@@ -63,7 +66,7 @@
  function setup(s,req){
   switch(s.gameKey){
    case 'duell':
-    s.startPairs=req.pairs?req.pairs.map(t=>({names:t.names.slice()})):null;
+    s.startPairs=req.pairs?req.pairs.map(t=>({names:t.names.slice(),...(t.card?{card:t.card}:{})})):null;
     s.duelRounds=[duelLineup(s,s.startPairs,1)];s.duelTotals={red:0,black:0};s.duelDrinkLosers=[];duelReset(s);break;
    case 'hektik':
     s.standing=pins.slice();s.hektikThrows=0;s.pinTotals=Object.fromEntries(s.players.map(n=>[n,0]));s.hektikRounds=Object.fromEntries(s.players.map(n=>[n,[]]));break;

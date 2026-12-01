@@ -1,6 +1,6 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const c={};c.window=c;vm.createContext(c);for(const file of ['js/evening-counters.js','js/kranz-policy.js','js/games/club-games-core.js','js/games/extra-core.js'])vm.runInContext(fs.readFileSync(file,'utf8'),c);
-const M=c.KCExtraGames,G=c.KCClubGames,plain=x=>JSON.parse(JSON.stringify(x)),people=['A','B','C','D'].map(name=>({name,present:true})),catalog=['Gosse','9er','Kranz','Durchgeworfen','1. Verlierer','2. Verlierer','3. Verlierer'].map((label,i)=>({label,key:'s'+i})),ctx={people,catalog,now:'2026-12-01T10:00:00Z',eveningStartedAt:'2026-12-01T09:00:00Z',club:'test'};
+const M=c.KCExtraGames,G=c.KCClubGames,plain=x=>JSON.parse(JSON.stringify(x)),people=['A','B','C','D','E'].map(name=>({name,present:true})),catalog=['Gosse','9er','Kranz','Durchgeworfen','1. Verlierer','2. Verlierer','3. Verlierer'].map((label,i)=>({label,key:'s'+i})),ctx={people,catalog,now:'2026-12-01T10:00:00Z',eveningStartedAt:'2026-12-01T09:00:00Z',club:'test'};
 function game(key,opts={},names=['A','B'],pairs){let s=M.empty(key),seq=0;function run(action,fields={}){const prev=s,req={action,gameKey:key,gameId:'indgame_test',opId:'ind_'+(++seq),expectedRevision:s.revision,...fields};s=M.command(s,req,ctx).state;return M.effects(prev,s,req,ctx);}run('start',{players:names,config:{...G.defaults(key),...opts},...(pairs?{pairs}:{})});return {get s(){return s;},run,throw:(kind,pins)=>run('throw',{kind,pins}),knock:knocked=>run('throw',{kind:'pins',knocked})};}
 test('Hektik penalties 4/3/2/1 and neutral miss, reset after cleared rack, undo',()=>{
  const g=game('hektik');
@@ -94,4 +94,23 @@ test('Las Vegas current total and calculation precede the TV table, large values
  const d=parseHTML(c.renderNewClubBoard(g.s,{dashboard:true})).document;assert.equal(d.querySelector('.vegas-live-score strong').textContent,'14256');assert.match(d.querySelector('.vegas-live-calculation strong').textContent,/14256/);
  assert.equal(d.querySelector('.vegas-live').nextElementSibling.querySelector('.vegas-table').classList.contains('vegas-table'),true);
  assert([...d.querySelectorAll('.vegas-number')].filter(n=>n.textContent==='14256').length>=2);
+});
+
+test('manual pair assignment swaps across teams including singleton and preserves seat order',()=>{
+ const roster=['A','B','C','D','E'].map(name=>({name,present:true}));
+ const x={ACTIVE_CLUB:'Club',currentEveningStartedAt:'today',getActivePlayersForSoloGame:()=>roster,indGet:()=>null,renderIndividualGame:()=>{},renderSechsGame:()=>{},renderTableGame:()=>{},KCClubGames:G};x.window=x;vm.createContext(x);
+ vm.runInContext(fs.readFileSync('js/games/start-setup.js','utf8'),x);
+ for(const key of ['lasvegas','duell','swingerclub','sechstage','gluecksspirale']){
+  x.gameSetupSwapPlayer(key,0,1,4);assert.deepEqual(plain(x.gameSetupTeams(key)),[['A','E'],['C','D'],['B']]);assert.deepEqual(plain(x.gameSetupNames(key)),['A','B','C','D','E']);
+  assert.match(x.gameSetupMarkup(key),/gameSetupSwapPlayer/);
+ }
+ x.gameSetupSwapPlayer('duell',0,0,4);x.gameSetupSwapCard(0,6);x.gameSetupSwapCard(1,0);
+ const payload=plain(x.gameSetupPairPayload('duell'));assert.deepEqual(payload,[{names:['E','A'],card:'8'},{names:['C','D'],card:'A'},{names:['B'],card:'D'}]);
+ const g=game('duell',{},['A','B','C','D','E'],payload);assert.deepEqual(plain(g.s.duelRounds[0].duels.map(d=>[d.card,d.red,d.black]).slice(0,2)),[['8','E','A'],['A','C','D']]);assert.equal(g.s.duelRounds[0].duels[2].card,'D');
+ assert.throws(()=>game('duell',{},['A','B','C','D'],[{names:['A','B'],card:'A'},{names:['C','D'],card:'A'}]),/Kartenwert/);
+});
+test('Las Vegas App and TV live score precedes table and halving is one numeric element',()=>{
+ if(!c.renderNewClubBoard)vm.runInContext(fs.readFileSync('js/games/club-games-view.js','utf8'),c);const {parseHTML}=require('linkedom'),g=game('lasvegas',{},['A','B','C','D']);
+ g.s.roundValue=15116750;g.s.calculation=['30233501 → 15116750'];g.s.pairs[0].points=15116750;g.s.pairs[0].rounds=[{failed:true,total:15116750}];
+ for(const dashboard of [false,true]){const d=parseHTML(c.renderNewClubBoard(g.s,{dashboard})).document;assert(d.querySelector('.vegas-live').nextElementSibling.querySelector('.vegas-table'));assert.equal(d.querySelector('.vegas-live-score strong').textContent,'15116750');assert.equal(d.querySelector('.vegas-half').parentElement.textContent,'½ → 15116750');assert.equal(d.querySelector('.vegas-team-cell').textContent,'AB');}
 });

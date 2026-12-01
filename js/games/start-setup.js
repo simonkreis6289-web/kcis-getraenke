@@ -32,6 +32,30 @@ function gameSetupTeams(key){
  d.teams=Array.from({length:Math.ceil(names.length/2)},(_,i)=>names.slice(i*2,i*2+2));
  return d.teams.map(t=>t.slice());
 }
+/* Selecting an occupied slot swaps players, so no one can be lost or duplicated. */
+function gameSetupSwapPlayer(key,team,slot,nameIndex){
+ if(gameSetupLocked(key)||gameSetupMode(key)!=='pairs')return;
+ const d=gameSetupDraft(key),teams=gameSetupTeams(key),name=d.names[nameIndex],old=teams[team]?.[slot];
+ if(!name||!old||name===old)return;
+ const other=teams.findIndex(t=>t.includes(name)),index=teams[other]?.indexOf(name);
+ if(other<0||index<0)return;
+ teams[team][slot]=name;teams[other][index]=old;d.teams=teams;gameSetupRefresh(key);
+}
+function gameSetupDuelCards(){
+ const d=gameSetupDraft('duell'),cards=(window.KCClubGames?.duelCards||['A','K','D','B','10','9','8','7']);
+ if(!d.cards||d.cards.length!==cards.length)d.cards=cards.slice();
+ return d.cards.slice();
+}
+function gameSetupSwapCard(team,cardIndex){
+ if(gameSetupLocked('duell'))return;
+ const d=gameSetupDraft('duell'),cards=gameSetupDuelCards(),other=cards.indexOf((window.KCClubGames?.duelCards||['A','K','D','B','10','9','8','7'])[cardIndex]);
+ if(team<0||team>=gameSetupTeams('duell').length||other<0)return;
+ [cards[team],cards[other]]=[cards[other],cards[team]];d.cards=cards;gameSetupRefresh('duell');
+}
+function gameSetupPairPayload(key){
+ const cards=key==='duell'?gameSetupDuelCards():null;
+ return gameSetupTeams(key).map((names,i)=>cards?{names,card:cards[i]}:{names});
+}
 function gameSetupGroupError(key){
  const teams=gameSetupTeams(key),assigned=new Set(teams.flat()),missing=gameSetupNames(key).filter(n=>!assigned.has(n));
  if(missing.length)return 'Bitte zuerst unter „Gruppen“ zuordnen: '+missing.join(', ');
@@ -58,7 +82,7 @@ function gameSetupMove(key,index,delta){
 }
 function gameSetupDrawTeams(key){
  if(gameSetupLocked(key)||gameSetupMode(key)!=='pairs')return;const d=gameSetupDraft(key),names=d.names.slice();for(let i=names.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}
- d.teams=Array.from({length:Math.ceil(names.length/2)},(_,i)=>names.slice(i*2,i*2+2));gameSetupRefresh(key);if(key==='duell'&&typeof document!=='undefined')for(const card of document.querySelectorAll('#tab-duell .duel-card'))card.classList.add('duel-drawn');
+ d.teams=Array.from({length:Math.ceil(names.length/2)},(_,i)=>names.slice(i*2,i*2+2));if(key==='duell'){d.cards=(window.KCClubGames?.duelCards||['A','K','D','B','10','9','8','7']).slice();for(let i=d.cards.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d.cards[i],d.cards[j]]=[d.cards[j],d.cards[i]];}}gameSetupRefresh(key);if(key==='duell'&&typeof document!=='undefined')for(const card of document.querySelectorAll('#tab-duell .duel-card'))card.classList.add('duel-drawn');
 }
 function gameSetupAvatar(name){const person=gameSetupPeople().find(p=>p.name===name),initials=name.trim().split(/\s+/).map(s=>s[0]||'').join('').slice(0,2).toUpperCase(),file=name.toLocaleLowerCase('de-DE').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9-]/g,'');return '<span class="gs-avatar" aria-hidden="true"><span>'+gsEscape(initials)+'</span>'+(!person?.isGuest?'<img alt="" src="'+gsEscape(person?.avatarData||'bilder/'+file+'.jpg')+'" onerror="this.remove()">':'')+'</span>';}
 function gameSetupFox(index){if(gameSetupLocked('fuchsjagd'))return;gameSetupDraft('fuchsjagd').fox=gameSetupNames('fuchsjagd')[index]||'';gameSetupRefresh('fuchsjagd');}
@@ -70,7 +94,10 @@ function gameSetupMarkup(key,{busy=false}={}){
  if(key==='lasvegas'){html+='<div class="stats-filter-card gs-vegas-players"><strong>Teilnehmer für Las Vegas</strong><div>'+gameSetupBaseOrder().map((n,i)=>'<label><input type="checkbox" '+(names.includes(n)?'checked ':'')+disabled+' onchange="gameSetupVegasPlayer('+i+',this.checked)"> '+gsEscape(n)+'</label>').join('')+'</div>'+(names.length%2?'<p class="gs-group-warning">Bei ungerader Teilnehmerzahl spielt eine Person allein im Einzelteam.</p>':'')+'</div>';}
  if(mode!=='solo'){
   const s=gameSetupState(key),frozen=s?.participantTeams,teams=locked&&s?.teams&&['sechstage','gluecksspirale'].includes(key)?s.teams.map(t=>t.players):locked&&s?.teams&&['sichern','tor'].includes(key)?[s.teams.T1||[],s.teams.T2||[]]:locked&&frozen?[frozen.T1,frozen.T2]:gameSetupTeams(key);
-  html+='<div class="gs-team-actions"><strong>'+(mode==='pairs'?'Zweierteams':'Gruppe 1 gegen Gruppe 2')+'</strong>'+(mode==='pairs'?'<button type="button" class="secondary-btn" '+(locked||names.length<2?'disabled':'')+' onclick="gameSetupDrawTeams(\''+key+'\')">'+(key==='duell'?'🃏 Karten auslosen':'🎲 Teams auslosen')+'</button>':'<small>Einteilung aus „Gruppen“</small>')+'</div><div class="gs-teams">'+teams.map((team,i)=>'<div class="gs-team"><strong>'+(mode==='pairs'?(key==='duell'?'Duell '+(window.KCClubGames?.duelCards[i]||i+1):'Team '+(i+1))+(team.length===1?' · Einzelteam':''):(typeof getGroupLabel==='function'?gsEscape(getGroupLabel(i===0?'T1':'T2')):'Team '+(i+1)))+'</strong><div class="gs-order">'+team.map((n,j)=>(key==='duell'?'<span class="duel-card '+(j?'black':'red')+'">'+(j?'♠':'♥')+(window.KCClubGames?.duelCards[i]||i+1)+'</span>':'')+chip(n,names.indexOf(n))).join('')+'</div></div>').join('')+'</div>';
+  const cards=key==='duell'?gameSetupDuelCards():null;
+  const member=(n,i,j)=>mode==='pairs'?'<label class="gs-pair-slot">'+(cards?'<span class="duel-card '+(j?'black':'red')+'">'+(j?'♠':'♥')+cards[i]+'</span>':'')+gameSetupAvatar(n)+'<select aria-label="'+gsEscape((cards?(j?'Schwarz':'Rot'):'Spieler '+(j+1))+' · Team '+(i+1))+'" '+disabled+' onchange="gameSetupSwapPlayer(\''+key+'\','+i+','+j+',Number(this.value))">'+names.map((name,k)=>'<option value="'+k+'" '+(n===name?'selected':'')+'>'+gsEscape(name)+'</option>').join('')+'</select></label>':chip(n,names.indexOf(n));
+  const cardSelect=i=>'<label class="gs-card-select">Karte <select aria-label="Karte für Duell '+(i+1)+'" '+disabled+' onchange="gameSetupSwapCard('+i+',Number(this.value))">'+(window.KCClubGames?.duelCards||['A','K','D','B','10','9','8','7']).map((card,k)=>'<option value="'+k+'" '+(cards[i]===card?'selected':'')+'>'+card+'</option>').join('')+'</select></label>';
+  html+='<div class="gs-team-actions"><strong>'+(mode==='pairs'?'Zweierteams':'Gruppe 1 gegen Gruppe 2')+'</strong>'+(mode==='pairs'?'<button type="button" class="secondary-btn" '+(locked||names.length<2?'disabled':'')+' onclick="gameSetupDrawTeams(\''+key+'\')">'+(key==='duell'?'🃏 Karten auslosen':'🎲 Teams auslosen')+'</button>':'<small>Einteilung aus „Gruppen“</small>')+'</div>'+(mode==='pairs'?'<p class="gs-pair-hint">Spieler direkt auswählen, um Partner zu tauschen. '+(cards?'Kartenwert und rote/schwarze Position sind frei zuordenbar.':'')+'</p>':'')+'<div class="gs-teams">'+teams.map((team,i)=>'<div class="gs-team"><strong>'+(mode==='pairs'?(cards?'Duell '+cards[i]:'Team '+(i+1))+(team.length===1?' · Einzelteam':''):(typeof getGroupLabel==='function'?gsEscape(getGroupLabel(i===0?'T1':'T2')):'Team '+(i+1)))+'</strong>'+(cards?cardSelect(i):'')+'<div class="gs-order">'+team.map((n,j)=>member(n,i,j)).join('')+'</div></div>').join('')+'</div>';
   if(mode==='teams'){const error=gameSetupGroupError(key);if(error)html+='<p class="gs-group-warning" role="status">'+gsEscape(error)+'</p>';}
  }
  if(key==='fuchsjagd')html+='<div class="gs-role"><strong>🦊 Alle werden nacheinander Fuchs</strong><p>Der erste Spieler der Wurfreihenfolge beginnt als Fuchs. Danach kommt der Zweite, Dritte usw. Die Reihenfolge kannst du oben ändern.</p></div>';
