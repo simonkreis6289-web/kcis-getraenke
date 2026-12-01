@@ -24,7 +24,7 @@
   const area=document.getElementById('cash-dashboard-scroll');
   if(entries===null||error){area.textContent=error||'Jahresübersicht wird geladen …';document.getElementById('cash-dashboard-summary').replaceChildren();document.getElementById('cash-dashboard-period').textContent='';signature='';return;}
   const mode=currentState.dashboardCashView?.mode||'cash',view=currentState.dashboardCashView||{},range={custom:view.custom===true,from:view.from||'',to:view.to||''};
-  const labels={cash:'📊 Jahresübersicht & Kasse',summary:'🎳 Abendzusammenfassung',penalties:'📊 Strafen- und Wurfstatistik',drinks:'🍻 Getränkestatistik',games:'🎮 Spielstatistik',period:'📊 Zeitraumstatistik'};
+  const labels={cash:'📊 Jahresübersicht & Kasse',summary:'🎳 Abendzusammenfassung',penalties:'📊 Anwesenheit & Verlierer',throws:'🎳 Persönliche Wurfstatistik',drinks:'🍻 Getränkestatistik',games:'🎮 Spielstatistik',period:'📊 Zeitraumstatistik'};
   document.getElementById('cash-dashboard-title').textContent=labels[mode]||labels.cash;
   let html='',summary='',period='';
   try{
@@ -38,24 +38,24 @@
     if(key!==periodKey){periodKey=key;periodPage=0;}
     const width=area.clientWidth||1200,height=area.clientHeight||720,maxCols=Math.max(2,Math.floor(width/115)-1),maxRows=Math.max(3,Math.floor((height-115)/30));
     const colPages=Math.max(1,Math.ceil(model.cols.length/maxCols)),rowPages=Math.max(1,Math.ceil(model.selected.length/maxRows));
-    const notices=model.missing.length,noticePages=Math.ceil(notices/maxRows);
-    periodPages=colPages*rowPages+noticePages;periodPage%=periodPages;
-    if(periodPage>=colPages*rowPages){const start=(periodPage-colPages*rowPages)*maxRows;html=window.KCPeriodStats.markup({...model,missing:model.missing.slice(start,start+maxRows),selected:[],cols:[]});}
-    else{const col=periodPage%colPages,row=Math.floor(periodPage/colPages);html=window.KCPeriodStats.markup({...model,missing:[],selected:model.selected.slice(row*maxRows,(row+1)*maxRows),cols:model.cols.slice(col*maxCols,(col+1)*maxCols)});}
+    periodPages=colPages*rowPages;periodPage%=periodPages;
+    const col=periodPage%colPages,row=Math.floor(periodPage/colPages);
+    html=window.KCPeriodStats.markup({...model,selected:model.selected.slice(row*maxRows,(row+1)*maxRows),cols:model.cols.slice(col*maxCols,(col+1)*maxCols)});
     period=(view.from||'Anfang')+' bis '+(view.to||'heute')+(periodPages>1?' · Seite '+(periodPage+1)+'/'+periodPages:'');
    }else if(mode==='drinks'){
     const data=window.KCActivityReports.drinkData(entries),rows=window.KCActivityReports.drinkSummary(data,{...range,settings:currentState.penaltyStatsSettings?.drinks,people:currentState.persons||[]});
     html=window.KCActivityReports.table(rows,[...data.catalog.map(d=>({...d,drink:true})),{key:'units',label:'Getränke gesamt'},{key:'cents',label:'Betrag inkl. Runden / Teams',money:true}],'Nur archivierte Getränkeabschlüsse');
+   }else if(mode==='throws'){
+    html=window.KCPersonalThrowsView.yearMarkup(entries,currentState.penaltyStatsSettings,range.custom,range.from,range.to,currentState.persons||[]);
    }else{
     const rows=mode==='games'?window.KCActivityReports.games(currentState,entries,range):window.KCActivityReports.penaltyRows(currentState,entries,range);
     html=window.KCActivityReports.table(rows,mode==='games'?[{key:'played',label:'Spiele'},{key:'won',label:'Siege'},...window.KCActivityReports.penaltyColumns.filter(c=>!['gosse','nine','kranz'].includes(c.key))]:window.KCActivityReports.penaltyColumns.filter(c=>!['gosse','nine','kranz'].includes(c.key)),'Nur PDF-Abschlüsse und nachgetragene Abende');
-    if(mode==='penalties'&&window.KCPersonalThrowsView)html+=KCPersonalThrowsView.yearMarkup(entries,currentState.penaltyStatsSettings,range.custom,range.from,range.to,currentState.persons||[]);
    }
    if(!period){const settings=mode==='drinks'?currentState.penaltyStatsSettings?.drinks:currentState.penaltyStatsSettings;period=range.custom?'Zeitraum: '+(range.from||'Anfang')+' bis '+(range.to||'heute'):settings?.mode==='now'?'Zählbeginn: '+new Date(settings.startAt).toLocaleString('de-DE'):settings?.startDate?'Seit '+settings.startDate.split('-').reverse().join('.'):'Gesamte gespeicherte Historie';}
   }catch(e){html='<p>'+window.KCActivityReports.esc(e.message)+'</p>';}
   const stamp=JSON.stringify({html,summary,period});if(signature===stamp)return;signature=stamp;
   document.getElementById('cash-dashboard-summary').innerHTML=summary;area.innerHTML=html;area.style.overflow=mode==='period'?'hidden':'';document.getElementById('cash-dashboard-period').textContent=period;
-  const note=overlay.querySelector('.cash-dashboard-note');if(note)note.textContent=mode==='cash'?'Bisher bezahlt = gebuchte Eingänge. Rotes Minus = offen, positiver Saldo = Guthaben. Daueraufträge werden automatisch zum Monatsersten gebucht.':mode==='summary'?'Vorschau des laufenden Kegelabends. Diese Anzeige löst keinen Abschluss und keine Buchung aus.':'Die Statistik berücksichtigt ausschließlich abgerechnete und nachgetragene Abende. Testabende zählen nicht.';
+  const note=overlay.querySelector('.cash-dashboard-note');if(note)note.textContent=mode==='cash'?'Bisher bezahlt = gebuchte Eingänge. Rotes Minus = offen, positiver Saldo = Guthaben. Daueraufträge werden automatisch zum Monatsersten gebucht.':mode==='summary'?'Vorschau des laufenden Kegelabends. Diese Anzeige löst keinen Abschluss und keine Buchung aus.':['period','throws'].includes(mode)?'Grundlage: erfasste und abgeschlossene Kegelabende.':'Die Statistik berücksichtigt ausschließlich abgerechnete und nachgetragene Abende. Testabende zählen nicht.';
   schedule();
  }
  function update(state,club){

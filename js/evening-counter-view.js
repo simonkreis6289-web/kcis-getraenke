@@ -69,7 +69,7 @@
   const rows=liveRows(value,people).map(r=>({...r,throughs:value?.throughs?.schema===1?(value.throughs.counts?.[r.name]||0):null})),stamp=JSON.stringify([value?.partial,rows,people.map(p=>[p.name,p.playerColor,p.avatarData,p.avatar])]);
   if(host.dataset.stamp===stamp){fitTv();return;}host.dataset.stamp=stamp;
   const origins=new Map([...host.querySelectorAll('[data-personal-name]')].map(el=>[el.dataset.personalName,(el.getBoundingClientRect?.().top||0)]));
-  host.innerHTML=table(rows,[['nines','9er'],['wreaths','Kränze'],['throughs','Durchgeworfen'],['pins','Pins']],'pins',true)+(value?.partial||!value?'<p class="kc-personal-hint">Erfassung erst ab V328.</p>':'');
+  host.innerHTML=table(rows,[['nines','9er'],['wreaths','Kränze'],['throughs','Durchgeworfen'],['pins','Pins']],'pins',true);
   for(const el of host.querySelectorAll('[data-personal-name]')){
    const name=el.dataset.personalName,p=people.find(x=>x.name===name)||{name},th=el.querySelector('th'),color=window.KCPlayerColors?.forPerson(p)||'#8094ad';
    th.style.borderLeft='3px solid '+color;
@@ -106,11 +106,11 @@
  function live(value,people=[]){
   const host=document.getElementById('personal-throws-live');if(!host)return;
   const rows=liveRows(value,people),stamp=JSON.stringify([rows,liveSort,value?.partial]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
-  host.innerHTML=table(rows,fields,liveSort,true)+(value?.partial||!value?'<p>Erfassung erst ab V328; frühere Würfe nicht erfasst.</p>':'');
+  host.innerHTML=table(rows,fields,liveSort,true);
  }
  function annual(archives,settings,custom,from,to,people){
   if(custom&&(from&&!KCBirthdays.parse(from)||to&&!KCBirthdays.parse(to)||from&&to&&from>to))throw Error('Bitte einen gültigen Zeitraum wählen.');
-  const rows=new Map(),seen=new Set(),unknown=new Set();
+  const rows=new Map(),seen=new Set();
   for(const e of archives.slice().sort((a,b)=>String(b.closedAt||b.date).localeCompare(String(a.closedAt||a.date)))){
    if(e.category&&e.category!=='strafen'||e.kind==='cancelled'||e.status==='deleted')continue;
    const day=KCPenaltyStats.date(e.eveningStartedAt)||KCPenaltyStats.date(e.date);if(!day)continue;
@@ -119,25 +119,23 @@
    if(custom?(from&&day<from||to&&day>to):settings?.mode==='date'&&settings.startDate&&day<settings.startDate||settings?.mode==='now'&&!partial&&!(KCPenaltyStats.stamp(e.eveningStartedAt)>=Date.parse(settings.startAt)))continue;
    const stats=e.personalThrows, values=stats?.schema===1?stats.rows||[]:null;
    const names=new Set([...(e.members||[]),...(e.guests||[]),...(e.statsPeople||[])].filter(p=>p.status==='present'||p.present||p.left).map(p=>p.name));for(const r of values||[])names.add(r.name);
-   if(!values||stats.partial)unknown.add(id);
+   if(!values||stats.partial||e.statisticsSnapshot?.partial||partial&&!settings.baseline?.personalThrows)continue;
    for(const name of names){
-    const r=rows.get(name)||{name,recorded:0,missing:0};rows.set(name,r);
+    const r=rows.get(name)||{name,recorded:0};rows.set(name,r);
     const v=values?.find(x=>x.name===name);
-    if(!values||stats.partial&&!v){r.missing++;continue;}
     const base=partial?settings.baseline?.personalThrows?.rows?.find(x=>x.name===name):null;
     // A reset during a legacy evening without a baseline cannot reconstruct earlier throws.
-    if(partial&&!settings.baseline?.personalThrows){r.missing++;continue;}
-    r.recorded++;if(stats.partial)r.missing++;
+    r.recorded++;
     const delta=Object.fromEntries(M.keys.map(k=>[k,Math.max(0,(v?.[k]||0)-(base?.[k]||0))]));
     for(const k of M.keys)r[k]=(r[k]||0)+delta[k];if(r.best==null||delta.pins>r.best){r.best=delta.pins;r.bestDate=day.split('-').reverse().join('.');}
    }
   }
-  for(const r of rows.values()){r.perThrow=r.throws?r.pins/r.throws:null;r.perEvening=r.recorded?r.pins/r.recorded:null;r.coverage=r.recorded?(r.missing?r.recorded+' erfasst / '+r.missing+' unvollständig':'Erfasst'):'Nicht erfasst';}
-  return {rows:[...rows.values()],unknown:unknown.size};
+  for(const r of rows.values()){r.perThrow=r.throws?r.pins/r.throws:null;r.perEvening=r.recorded?r.pins/r.recorded:null;}
+  return {rows:[...rows.values()]};
  }
  function yearMarkup(archives,settings,custom,from,to,people){
   const data=annual(archives,settings,custom,from,to,people);
-  return table(data.rows,[...fields,['perThrow','Ø Pins/Wurf'],['perEvening','Ø Pins/Abend'],['best','Bester Abend (Pins)'],['bestDate','Datum'],['coverage','Erfassung']],yearSort)+'<p>'+data.unknown+' Abende ohne vollständige persönliche Erfassung. Durchschnittswerte beziehen sich nur auf erfasste Werte.</p>';
+  return table(data.rows,[...fields,['perThrow','Ø Pins/Wurf'],['perEvening','Ø Pins/Abend'],['best','Bester Abend (Pins)'],['bestDate','Datum']],yearSort);
  }
  function year(...args){const host=document.getElementById('personal-throws-year');if(host)try{host.innerHTML=yearMarkup(...args);}catch(e){host.textContent=e.message;}}
  window.KCPersonalThrowsView=Object.freeze({tv,fitTv,live,year,yearMarkup,annual,liveMarkup:(value,people)=>table(liveRows(value,people),fields,'pins',true),sortLive:key=>{liveSort=key;live(personalThrows,persons);},sortYear:key=>{yearSort=key;renderPenaltyStats();},hint});

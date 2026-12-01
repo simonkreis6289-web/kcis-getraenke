@@ -48,7 +48,7 @@
     s.standing=pins.slice();s.hektikThrows=0;s.pinTotals=Object.fromEntries(s.players.map(n=>[n,0]));s.hektikRounds=Object.fromEntries(s.players.map(n=>[n,[]]));break;
    case 'boesesieben':break;
    case 'lasvegas':
-    if(s.players.length<4||s.players.length%2)throw Error('Mindestens zwei vollständige Zweierteams erforderlich.');
+    if(s.players.length<2||s.players.length%2)throw Error('Bitte vollständige Zweierteams bilden.');
     s.startPairs=pairs(s,req.pairs||Array.from({length:s.players.length/2},(_,i)=>({names:s.players.slice(i*2,i*2+2)}))).map(t=>({names:t.names}));
     s.pairs=s.startPairs.map((t,i)=>({names:t.names,points:0,id:'pair'+i,rounds:[],wurfOffset:0}));
     s.series=[];s.roundValue=0;s.calculation=[];break;

@@ -591,7 +591,7 @@ window.firestoreApi = {
       const snap=await transaction.get(ref),current=snap.exists()?snap.data():{},before=current.dashboardCashView||{};
       if((before.commands||[]).includes(request.opId))return before;
       if(Number(before.revision||0)!==request.expectedRevision)throw Error('Dashboard-Ansicht wurde inzwischen geändert. Bitte erneut versuchen.');
-      if(request.mode!==undefined&&!['cash','summary','penalties','drinks','games','period'].includes(request.mode))throw Error('Ungültige Dashboard-Ansicht');
+      if(request.mode!==undefined&&!['cash','summary','penalties','drinks','games','period','throws'].includes(request.mode))throw Error('Ungültige Dashboard-Ansicht');
       if(request.from&&!window.KCBirthdays?.parse(request.from)||request.to&&!window.KCBirthdays?.parse(request.to)||request.from&&request.to&&request.from>request.to)throw Error('Ungültiger Zeitraum');
       const value={open:request.open,mode:request.mode||'cash',custom:request.custom===true,from:request.from||'',to:request.to||'',revision:Number(before.revision||0)+1,commands:[...(before.commands||[]),request.opId].slice(-128),...(request.mode==='period'?{players:Array.isArray(request.players)?request.players.filter(x=>typeof x==='string'):null,categories:Array.isArray(request.categories)?request.categories.filter(x=>typeof x==='string'):null}:{})};
       const updates={dashboardCashView:value,updatedAt:serverTimestamp()};if(value.open)for(const key of ['dashboardClubContent','dashboardGameOverview', 'dashboardRules'])if(current[key]?.open)updates[key]={...current[key],open:false,revision:Number(current[key].revision||0)+1};

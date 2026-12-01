@@ -28,6 +28,6 @@
  }
  function change(){render();sync();}
  function select(kind,all){if(kind==='players')players=all?null:[];else categories=all?null:[];change();}
- function tab(period){$('period-statistics-panel').hidden=!period;$('current-statistics-panel').hidden=period;render();}
+ function tab(selected){const key=selected===true?'period':selected===false?'current':selected;if(!['current','period','penalties','throws','games'].includes(key))return;for(const name of ['current','period','penalties','throws','games'])$(name+'-statistics-panel').hidden=name!==key;$('legacy-statistics-controls').hidden=!['penalties','throws','games'].includes(key);for(const b of document.querySelectorAll('[data-stats-tab]'))b.setAttribute('aria-pressed',String(b.dataset.statsTab===key));render();}
  window.KCPeriodApp=Object.freeze({render,change,select,tab,show:()=>sync(true)});
 })();

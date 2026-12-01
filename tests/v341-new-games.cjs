@@ -43,3 +43,14 @@ test('new games are selectable in the real app and shared transactions persist p
   assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.root()[key+'State'].history.length,1,key);assert.equal(db.root()[key+'State'].history[0].physicalThrow.pins,key==='hektik'?1:5);
  }
 });
+test('Las Vegas starts with a single complete pair for testing, never a singleton',()=>{
+ const g=game('lasvegas',{rounds:1},['A','B']);assert(g.s.active);assert.equal(g.s.pairs.length,1);g.throw('pins',5);g.throw('pins',5);g.run('secure');assert(g.s.finished);assert.equal(g.s.scores.A,25);assert.throws(()=>game('lasvegas',{},['A','B','C']),/Zweierteams/);
+});
+test('Las Vegas setup lets an odd roster select a full pair without changing attendance',()=>{
+ const roster=['A','B','C'].map(name=>({name,present:true}));
+ const x={ACTIVE_CLUB:'Club',currentEveningStartedAt:'today',getActivePlayersForSoloGame:()=>roster,indGet:()=>null,renderIndividualGame:()=>{}};x.window=x;vm.createContext(x);
+ vm.runInContext(fs.readFileSync('js/games/start-setup.js','utf8'),x);
+ assert.deepEqual(plain(x.gameSetupNames('lasvegas')),['A','B','C']);x.gameSetupVegasPlayer(2,false);
+ assert.deepEqual(plain(x.gameSetupNames('lasvegas')),['A','B']);assert.deepEqual(plain(x.gameSetupTeams('lasvegas')),[['A','B']]);assert.equal(roster[2].present,true);
+ x.gameSetupVegasPlayer(2,true);assert.equal(x.gameSetupNames('lasvegas').length,3);
+});
