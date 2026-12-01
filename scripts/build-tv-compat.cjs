@@ -16,7 +16,7 @@ const html=read('dashboard.html').replace(/<script\b([^>]*)>([\s\S]*?)<\/script>
   else if(/type="module"/.test(attrs))scripts.push({file:'dashboard-inline.js',code:'(function(){\n'+body.replace(/^[ \t]*import ['"]\.\/js\/firebase\.js['"];?\s*/m,'')+'\n})();'});
   return '';
 });
-const tag=read('js/state.js').match(/const APP_VERSION = '([^']+)'/)[1];
+const tag=read('js/release.js').match(/version: '([^']+)'/)[1];
 
 function transform(code,file){
   return babel.transformSync(code,{

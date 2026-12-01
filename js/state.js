@@ -1,6 +1,6 @@
-const APP_VERSION = '20261201-342';
-const APPVersionSelf = 'V339 © SK';
-const APP_LAST_UPDATE = '30.11.2026, 10:21 Uhr';
+const APP_VERSION = window.KCRelease.version;
+const APPVersionSelf = 'V'+APP_VERSION.split('-').at(-1)+' © SK';
+const APP_LAST_UPDATE = window.KCRelease.updated;
 
 const LOCAL_STATE_KEY = 'kcis_local_state_v6';
 const FIRESTORE_ENABLED = true;
