@@ -105,6 +105,7 @@ function getPenaltyStatsRange(){return {from:document.getElementById('penalty-st
 function isPenaltyStatsEntryInRange(entry,from,to){const day=KCPenaltyStats.date(entry.eveningStartedAt)||KCPenaltyStats.date(entry.eventDate)||KCPenaltyStats.date(entry.createdAt);return !!day&&(!from||day>=from)&&(!to||day<=to);}
 function statsEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderPenaltyStats(){
+  window.KCPeriodApp?.render();
   const body=document.getElementById('penalty-stats-body');if(!body)return;
   if(penaltyStatsViewClub!==ACTIVE_CLUB){penaltyStatsViewClub=ACTIVE_CLUB;penaltyStatsCustom=false;for(const id of ['penalty-stats-from','penalty-stats-to']){const input=document.getElementById(id);if(input)input.value='';}}
   const settings=penaltyStatsSettings,input=document.getElementById('penalty-stats-start'),period=document.getElementById('penalty-stats-period');

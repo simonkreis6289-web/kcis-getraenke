@@ -1,6 +1,6 @@
 .penalty-booking-toasts{position:fixed;z-index:20000;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100vw - 28px);max-width:none;max-height:65vh;color:#19334e;pointer-events:none;font-family:'DM Sans',sans-serif}
 .penalty-booking-toasts[hidden]{display:none}
-.penalty-booking-card{padding:3px;border:1px solid #a9bed2;border-radius:9px;background:#fafdff;box-shadow:0 6px 24px #20354f36;overflow:hidden;animation:penalty-booking-in .22s ease-out}
+.penalty-booking-card{padding:3px;border:1px solid #a9bed2;border-radius:9px;background:#fafdff;box-shadow:0 6px 24px #20354f36;overflow:hidden;animation:none}
 .penalty-booking-table-wrap{max-height:calc(65vh - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;border-radius:6px}
 .penalty-booking-table{width:100%;min-width:0;border-collapse:separate;border-spacing:0;table-layout:fixed;margin:0;color:#19334e;font-size:13px;line-height:1.15;background:#fafdff}
 .penalty-booking-table th,.penalty-booking-table td{box-sizing:border-box;padding:3px 2px;text-align:center;vertical-align:middle;border:0;border-right:1px solid #d7e2ed;border-bottom:1px solid #d7e2ed;background:#fafdff;overflow-wrap:anywhere}

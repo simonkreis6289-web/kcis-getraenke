@@ -1496,6 +1496,7 @@ async function addPerson(
 
   const person = {
     name,
+    statisticsId: crypto.randomUUID?.()||"person_"+Date.now()+"_"+Math.random().toString(36).slice(2),
 
     isGuest:
       !!isGuest,
@@ -1591,6 +1592,7 @@ async function addPerson(
           ...getLivePersonStatusPayload(
             person
           ),
+          statisticsId:person.statisticsId,
 
           drinks: {
             ...(person.drinks || {})

@@ -2020,6 +2020,16 @@ async function generateStrafenPDF(snapshot) {
     for(const entry of extra.lines){const lines=doc.splitTextToSize(getPlainText(entry),pageWidth-margin*2);for(const line of lines){ensurePageSpace(5);doc.text(line,margin,currentY+4);currentY+=5;}currentY+=2;}
     currentY+=5;
   }
+  if(snapshot.statisticsSnapshot){
+    const fields=window.KCPeriodStats.fields,rows=snapshot.statisticsSnapshot.rows.filter(r=>r.values.present);
+    doc.addPage();currentY=margin+8;
+    const heading=()=>{doc.setFont('helvetica','bold');doc.setFontSize(15);doc.text('Persönliche Wurfstatistik',margin,currentY);currentY+=10;
+      doc.setFontSize(9);doc.text('Spieler',margin,currentY);fields.forEach(([k,label],i)=>doc.text(label.replace(' (selbst)',''),margin+67+i*(pageWidth-2*margin-67)/6,currentY,{align:'center'}));currentY+=7;};
+    heading();doc.setFont('helvetica','normal');
+    for(const r of rows){if(currentY>pageHeight-margin-15){doc.addPage();currentY=margin+8;heading();doc.setFont('helvetica','normal');}
+      doc.text(getPlainText(r.name),margin,currentY);fields.forEach(([k],i)=>doc.text(String(r.values[k]??'–'),margin+67+i*(pageWidth-2*margin-67)/6,currentY,{align:'center'}));currentY+=7;}
+    ensurePageSpace(18);doc.setFontSize(9);doc.text(doc.splitTextToSize('Es werden ausschließlich Würfe berücksichtigt, die eindeutig einem Spieler zugeordnet werden konnten.',pageWidth-2*margin),margin,currentY+5);
+  }
   return doc;
 }
 
@@ -2032,6 +2042,6 @@ async function archiveStrafenEvent(snapshot,context) {
   return window.firestoreApi.saveStrafenClosure(getClubFirestoreId(context.club),context.archiveId,{
     ...snapshot,status:'closed',category:'strafen',club:context.club,
     eveningStartedAt:context.archiveStartedAt||context.startedAt||snapshot.date,
-    closedAt:new Date().toISOString()
+    closedAt:snapshot.statisticsSnapshot?.closedAt||new Date().toISOString()
   },context.revision);
 }
