@@ -9,7 +9,8 @@ function gameSetupDraft(key){
  if(!gameSetupDrafts.has(stamp))gameSetupDrafts.set(stamp,{names,editing:false,teams:null,roster:names.slice().sort().join('\u0000'),fox:''});
  const d=gameSetupDrafts.get(stamp),roster=names.slice().sort().join('\u0000');
  if(d.roster!==roster){d.teams=null;d.roster=roster;}
- d.names=d.editing?[...d.names.filter(n=>names.includes(n)),...names.filter(n=>!d.names.includes(n))]:names;
+ const available=key==='lasvegas'?names.filter(n=>!(d.excluded||[]).includes(n)):names;
+ d.names=d.editing?[...d.names.filter(n=>available.includes(n)),...available.filter(n=>!d.names.includes(n))]:available;
  return d;
 }
 function gameSetupNames(key){return gameSetupDraft(key).names.slice();}
@@ -46,6 +47,7 @@ function gameSetupRefresh(key){
  else if(['siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas'].includes(key)&&typeof renderIndividualGame==='function')renderIndividualGame(key);
  else{if(typeof renderAll==='function')renderAll();else renderCommonGameSetups();}
 }
+function gameSetupVegasPlayer(index,checked){if(gameSetupLocked('lasvegas'))return;const name=gameSetupBaseOrder()[index];if(!name)return;const d=gameSetupDraft('lasvegas'),excluded=new Set(d.excluded||[]);if(checked)excluded.delete(name);else excluded.add(name);d.excluded=[...excluded];d.teams=null;gameSetupRefresh('lasvegas');}
 function gameSetupToggle(key,checked){if(gameSetupLocked(key))return;const d=gameSetupDraft(key);d.editing=!!checked;if(!checked){d.names=gameSetupBaseOrder();d.teams=null;}gameSetupRefresh(key);}
 function gameSetupMove(key,index,delta){
  if(gameSetupLocked(key))return;const d=gameSetupDraft(key),next=index+delta;if(!d.editing||next<0||next>=d.names.length)return;
@@ -64,7 +66,8 @@ function gameSetupMarkup(key,{busy=false}={}){
  if(gameSetupLocked(key))return '';
  const d=gameSetupDraft(key),names=d.names,locked=gameSetupLocked(key)||busy,mode=gameSetupMode(key),disabled=locked?'disabled':'';
  const chip=(n,i,controls=false)=>'<div class="gs-chip"><small class="gs-place">'+(i+1)+'</small>'+gameSetupAvatar(n)+'<span class="gs-name" title="'+gsEscape(n)+'">'+gsEscape(n)+'</span>'+(controls?'<span class="gs-moves"><button type="button" '+(locked||i===0?'disabled':'')+' aria-label="'+gsEscape(n)+' nach vorne" onclick="gameSetupMove(\''+key+'\','+i+',-1)">↑</button><button type="button" '+(locked||i===names.length-1?'disabled':'')+' aria-label="'+gsEscape(n)+' nach hinten" onclick="gameSetupMove(\''+key+'\','+i+',1)">↓</button></span>':'')+'</div>';
- let html='<section class="gs-setup" data-game-setup="'+key+'"><div class="gs-heading"><strong>🪑 Sitzreihenfolge</strong><small>Alle '+names.length+' aktiven Kegler spielen mit</small></div><label class="gs-edit"><input type="checkbox" '+(d.editing?'checked ':'')+disabled+' onchange="gameSetupToggle(\''+key+'\',this.checked)"> Reihenfolge ändern</label><div class="gs-order">'+names.map((n,i)=>chip(n,i,d.editing&&!locked)).join('')+'</div>';
+ let html='<section class="gs-setup" data-game-setup="'+key+'"><div class="gs-heading"><strong>🪑 Sitzreihenfolge</strong><small>'+(key==='lasvegas'?'':'Alle ')+names.length+' '+(key==='lasvegas'?'':'aktiven ')+'Kegler spielen mit</small></div><label class="gs-edit"><input type="checkbox" '+(d.editing?'checked ':'')+disabled+' onchange="gameSetupToggle(\''+key+'\',this.checked)"> Reihenfolge ändern</label><div class="gs-order">'+names.map((n,i)=>chip(n,i,d.editing&&!locked)).join('')+'</div>';
+ if(key==='lasvegas'){html+='<div class="stats-filter-card gs-vegas-players"><strong>Teilnehmer für Las Vegas</strong><div>'+gameSetupBaseOrder().map((n,i)=>'<label><input type="checkbox" '+(names.includes(n)?'checked ':'')+disabled+' onchange="gameSetupVegasPlayer('+i+',this.checked)"> '+gsEscape(n)+'</label>').join('')+'</div>'+(names.length%2?'<p class="gs-group-warning">Bitte einen Spieler abwählen, damit jedes Team aus zwei Spielern besteht.</p>':'')+'</div>';}
  if(mode!=='solo'){
   const s=gameSetupState(key),frozen=s?.participantTeams,teams=locked&&s?.teams&&['sechstage','gluecksspirale'].includes(key)?s.teams.map(t=>t.players):locked&&s?.teams&&['sichern','tor'].includes(key)?[s.teams.T1||[],s.teams.T2||[]]:locked&&frozen?[frozen.T1,frozen.T2]:gameSetupTeams(key);
   html+='<div class="gs-team-actions"><strong>'+(mode==='pairs'?'Zweierteams':'Gruppe 1 gegen Gruppe 2')+'</strong>'+(mode==='pairs'?'<button type="button" class="secondary-btn" '+(locked||names.length<2?'disabled':'')+' onclick="gameSetupDrawTeams(\''+key+'\')">🎲 Teams auslosen</button>':'<small>Einteilung aus „Gruppen“</small>')+'</div><div class="gs-teams">'+teams.map((team,i)=>'<div class="gs-team"><strong>'+(mode==='pairs'?'Team '+(i+1)+(team.length===1?' · Einzelteam':''):(typeof getGroupLabel==='function'?gsEscape(getGroupLabel(i===0?'T1':'T2')):'Team '+(i+1)))+'</strong><div class="gs-order">'+team.map(n=>chip(n,names.indexOf(n))).join('')+'</div></div>').join('')+'</div>';

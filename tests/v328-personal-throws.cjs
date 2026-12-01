@@ -53,14 +53,14 @@ test('darts closure and reopen preserve named throw exactly once',()=>{
  assert.equal(row(a,'A').nines,1);
  a=change(a,x=>{x.dartsState.history=[];x.dartsState.roundThrows=original;});assert.equal(row(a,'A').nines,1);
 });
-test('annual uses only archive snapshots, deduplicates, flags historic and partial evenings, and honors resets',()=>{
+test('annual uses only archive snapshots, deduplicates, omits historic and partial evenings, and honors resets',()=>{
  const day='2026-11-27T19:00:00Z',base={category:'strafen',status:'closed',members:[{name:'A',status:'present'}],eveningStartedAt:day,date:day,closedAt:'2026-11-27T22:00:00Z'};
  const recorded={...base,personalThrows:{schema:1,partial:false,rows:[{name:'A',gutters:1,nines:1,wreaths:1,throws:3,pins:17}]}};
  const historic={...base,eveningStartedAt:'2026-10-30T19:00:00Z',members:[{name:'A',status:'present'},{name:'B',status:'present'}]};
  const dup={...recorded,closedAt:'2026-11-27T21:00:00Z'};
  const annual=(settings,custom=false,from='',to='')=>copy(c.KCPersonalThrowsView.annual([recorded,historic,dup,{...base,category:'drinks'}],settings,custom,from,to,[]));
- let data=annual(null);const a=data.rows.find(r=>r.name==='A'),b=data.rows.find(r=>r.name==='B');assert.equal(a.pins,17);assert.equal(a.perThrow,17/3);assert.equal(a.best,17);assert.equal(a.perEvening,17);assert.equal(a.missing,1);assert.equal(b.pins,undefined);assert.equal(b.coverage,'Nicht erfasst');assert.equal(data.unknown,1);
- data=annual({mode:'date',startDate:'2026-11-01'});assert.equal(data.rows.length,1);assert.equal(data.unknown,0);
+ let data=annual(null);const a=data.rows.find(r=>r.name==='A'),b=data.rows.find(r=>r.name==='B');assert.equal(a.pins,17);assert.equal(a.perThrow,17/3);assert.equal(a.best,17);assert.equal(a.perEvening,17);assert.equal(b,undefined);assert.equal(data.rows.length,1);
+ data=annual({mode:'date',startDate:'2026-11-01'});assert.equal(data.rows.length,1);
  const baseline={schema:1,rows:[{name:'A',gutters:1,nines:1,wreaths:0,throws:2,pins:9}]};
  data=annual({mode:'now',startAt:'2026-11-27T20:00:00Z',baseline:{sessionKey:c.KCPenaltyStats.key(day,'2026-11-27'),personalThrows:baseline}});
  assert.equal(data.rows[0].pins,8);assert.equal(data.rows[0].throws,1);assert.equal(data.rows[0].wreaths,1);
