@@ -427,3 +427,8 @@
 [data-extra-game="hektik"] .hektik-table .hektik-tally{
  display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
 }
+
+/* A completed Schnapszahl stays identifiable until the next game or undo. */
+.haus-schnaps-name{color:#7a238b;background:#f6e3ff;border-radius:4px;padding:1px 3px;animation:haus-schnaps-name-blink 1.5s ease-in-out infinite}
+@keyframes haus-schnaps-name-blink{0%,100%{background:#f6e3ff;color:#7a238b}50%{background:#a82fc1;color:#fff}}
+@media(prefers-reduced-motion:reduce){.haus-schnaps-name{animation:none}}
