@@ -39,16 +39,16 @@ test('existing legacy note can be promoted without recreating it; offline contro
 });
 test('dashboard alerts subscribe without opening notes and update live while overlays open and close',()=>{
  const f=ui({dashboard:true}),dash=f.c.KCClubContentDashboard,d=f.document,alert=d.getElementById('club-notes-alert');
- dash.update({},'A');assert(alert.hidden);f.store.put('clubs/A/documents/notes',{items:[note('normal'),note('low','low'),note('done','high',true)],revision:1});assert(alert.hidden);
+ dash.update({},'A');assert(alert.hidden);f.store.put('clubs/A/documents/notes',{items:[note('normal'),note('low','low'),note('done','high',true)],revision:1});assert(!alert.hidden);assert.equal(alert.dataset.priority,'normal');
  f.store.put('clubs/A/documents/notes',{items:[note('high','high')],revision:2});assert(!alert.hidden);assert.equal(alert.textContent,'!');assert(d.getElementById('club-content-dashboard').hidden);
  dash.update({dashboardClubContent:{kind:'statutes',open:true,session:'content_test',turn:0}},'A');f.flush();dash.update({},'A');f.flush();assert(!alert.hidden);
- f.store.put('clubs/A/documents/notes',{items:[note('high','low')],revision:3});assert(alert.hidden);
+ f.store.put('clubs/A/documents/notes',{items:[note('high','low')],revision:3});assert(!alert.hidden);assert.equal(alert.dataset.priority,'low');
  f.store.put('clubs/A/documents/notes',{items:[note('high','high')],revision:4});assert(!alert.hidden);
  dash.update({},'B');assert(alert.hidden);f.store.put('clubs/A/documents/notes',{items:[note('another','high')],revision:5});assert(alert.hidden);dash.reset();assert(alert.hidden);
 });
 test('direct tablet alerts survive older cloud snapshots and clear on confirmed completion and deletion',()=>{
  const f=ui({dashboard:true}),dash=f.c.KCClubContentDashboard,alert=f.document.getElementById('club-notes-alert');
- const initial={items:[note('topic','normal')],revision:1};f.store.put('clubs/A/documents/notes',initial);dash.update({},'A');assert(alert.hidden);
+ const initial={items:[note('topic','normal')],revision:1};f.store.put('clubs/A/documents/notes',initial);dash.update({},'A');assert(!alert.hidden);assert.equal(alert.dataset.priority,'normal');
  const pending={items:[note('topic','high')],revision:2};dash.update({directClubDocuments:{notes:pending}},'A');assert(!alert.hidden);dash.update({},'A');assert(!alert.hidden);f.store.put('clubs/A/documents/notes',initial);assert(!alert.hidden);
  f.store.put('clubs/A/documents/notes',pending);assert(!alert.hidden);
  dash.update({directClubDocuments:{notes:{items:[note('topic','high',true)],revision:3}}},'A');assert(alert.hidden);f.store.put('clubs/A/documents/notes',pending);assert(alert.hidden);
@@ -85,4 +85,34 @@ test('open notes follow priority before creation date while completed notes foll
  assert.deepEqual(copy(model.notePages(items,()=>true)[0]).map(f=>f.note.id),expected);
  let state={items,revision:0};state=model.change('notes',state,req({action:'priority',id:low.id,priority:'high'}));assert.equal(state.items[0].id,low.id);
  state=model.change('notes',state,req({action:'done',id:low.id,done:true},state.revision),'2026-11-24T20:00:00Z');assert.equal(state.items.find(n=>n.done).id,low.id);
+});
+
+test('target date uses next bowling day inclusive, ignores other events, and displays only deferred priority dots',()=>{
+ const f=ui(),alert=f.document.getElementById('club-notes-alert'),events=[{type:'tour',date:'2026-12-03'},{type:'kegeln',date:'2026-11-27'},{type:'kegeln',date:'2026-12-18'}],date='2026-12-01';
+ const items=[{...note('later-high','high'),targetDate:'2026-12-19'},{...note('later-normal','normal'),targetDate:'2027-01-10'},{...note('later-low','low'),targetDate:'2026-12-20'},{...note('done','high',true),targetDate:'2027-02-01'}];
+ for(const dashboard of [false,true]){
+  model.noteAlert(alert,items,dashboard,events,date);assert(!alert.hidden);assert.equal(alert.dataset.priority,'clear');assert.equal(alert.textContent,'✓');
+  assert.deepEqual([...alert.querySelectorAll('.club-note-deferred-dot')].map(e=>e.className.split(' ').at(-1)),['priority-high','priority-normal','priority-low']);
+  model.noteAlert(alert,[...items,{...note('due','normal'),targetDate:'2026-12-18'}],dashboard,events,date);assert.equal(alert.dataset.priority,'normal');assert.equal(alert.querySelectorAll('.club-note-deferred-dot').length,3);
+  model.noteAlert(alert,[...items,{...note('due-high','high'),targetDate:'2026-12-01'}],dashboard,events,date);assert.equal(alert.dataset.priority,'high');
+  model.noteAlert(alert,items.map(n=>({...n,done:true})),dashboard,events,date);assert.equal(alert.querySelectorAll('.club-note-deferred-dot').length,0);assert.equal(alert.hidden,dashboard);
+ }
+ assert.equal(model.nextMeeting(events,date),'2026-12-18');assert.equal(model.nextMeeting([],date),date);
+});
+test('existing notes can be edited in place with date, priority and text while preserving completion and identity',async()=>{
+ const f=ui(),app=f.c.KCClubContentApp,d=f.document,original={...note('edit','high',true),completedAt:'2026-11-25T10:00:00Z',targetDate:'2026-12-18'};
+ f.store.put('clubs/A/documents/notes',{items:[original],revision:1});f.flush();
+ d.querySelector('[data-note-edit]').click();f.flush();assert.equal(d.getElementById('club-notes-target-date').value,'2026-12-18');
+ const input=d.getElementById('club-notes-text');assert.equal(input.value,original.text);input.value='Bearbeiteter Text';input.selectionStart=input.value.length;input.dispatchEvent(new f.window.Event('input',{bubbles:true}));
+ d.getElementById('club-notes-target-date').value='2027-01-15';select(d.getElementById('club-notes-priority'),'low');
+ assert(await app.save('notes'));f.flush();assert.deepEqual(copy(f.store.get('A','notes').items),[{...original,text:'Bearbeiteter Text',targetDate:'2027-01-15',priority:'low'}]);
+ assert(d.querySelector('.club-note-target').textContent.includes('15.01.2027'));
+ const before=f.store.get('A','notes');assert.throws(()=>model.change('notes',before,req({action:'edit',id:original.id,text:'x',targetDate:'2026-02-30'},before.revision)),/Zieldatum/);
+ assert.throws(()=>model.change('notes',before,req({action:'edit',id:original.id,text:'x'},1)),/Inzwischen/);
+});
+test('calendar change promotes deferred notes on dashboard without a note mutation',()=>{
+ const f=ui({dashboard:true}),dash=f.c.KCClubContentDashboard,alert=f.document.getElementById('club-notes-alert');
+ f.store.put('clubs/A/documents/notes',{items:[{...note('scheduled','high'),targetDate:'2099-12-20'}],revision:1});
+ dash.update({clubTermine:[{type:'kegeln',date:'2099-12-10'}]},'A');assert.equal(alert.dataset.priority,'clear');assert(alert.querySelector('.priority-high'));
+ dash.update({clubTermine:[{type:'kegeln',date:'2099-12-20'}]},'A');assert.equal(alert.dataset.priority,'high');assert.equal(alert.querySelectorAll('.club-note-deferred-dot').length,0);
 });

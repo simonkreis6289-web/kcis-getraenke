@@ -6,13 +6,24 @@
  const validId=id=>typeof id==='string'&&/^note_[a-zA-Z0-9_-]{1,100}$/.test(id);
  const priorities={high:'Hoch',normal:'Normal',low:'Niedrig'};
  const priority=note=>Object.hasOwn(priorities,note?.priority)?note.priority:'normal';
- function noteAlert(element,items,dashboard=false){
+ const today=()=>{const parts=new Intl.DateTimeFormat('de-DE',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');};
+ const validDate=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value))&&new Date(value).toISOString().slice(0,10)===value;
+ function nextMeeting(events,date=today()){
+  return (Array.isArray(events)?events:[]).filter(e=>e?.type==='kegeln'&&validDate(e.date)&&e.date>=date).map(e=>e.date).sort()[0]||date;
+ }
+ function noteAlert(element,items,dashboard=false,events=[],date=today()){
   if(!element)return;
-  const open=sort(items).filter(n=>!n.done),high=open.filter(n=>priority(n)==='high'),important=high.length>0;
-  const level=important?'high':open.some(n=>priority(n)==='normal')?'normal':open.length?'low':'clear';
-  element.hidden=dashboard&&!important;element.classList.toggle('is-important',important);element.dataset.priority=level;
+  const open=sort(items).filter(n=>!n.done),cutoff=nextMeeting(events,date);
+  const due=open.filter(n=>!validDate(n.targetDate)||n.targetDate<=cutoff),later=open.filter(n=>validDate(n.targetDate)&&n.targetDate>cutoff);
+  const high=due.filter(n=>priority(n)==='high'),important=high.length>0;
+  const level=important?'high':due.some(n=>priority(n)==='normal')?'normal':due.length?'low':'clear';
+  element.hidden=dashboard&&!open.length;element.classList.toggle('is-important',important);element.dataset.priority=level;
   element.textContent=element.hidden?'':({high:'!',normal:'!',low:'i',clear:'✓'})[level];
-  const label=important?high.length+' wichtige '+(high.length===1?'Notiz':'Notizen')+' zu besprechen':open.length?open.length+' offene '+(open.length===1?'Notiz':'Notizen')+' · Priorität '+priorities[level]:'Keine offenen Notizen';
+  for(const key of Object.keys(priorities)){
+   const count=later.filter(n=>priority(n)===key).length;
+   if(count&&!element.hidden){const dot=element.ownerDocument.createElement('span');dot.className='club-note-deferred-dot priority-'+key;dot.setAttribute('aria-hidden','true');dot.title=count+' spätere Notiz(en) · '+priorities[key];element.append(dot);}
+  }
+  const label=(due.length?due.length+' bis zum nächsten Kegeln zu besprechende Notiz(en) · '+priorities[level]:'Keine aktuell zu besprechenden Notizen')+(later.length?' · '+later.length+' spätere offene Notiz(en)':'');
   element.setAttribute('aria-label',label);element.title=label;
  }
  const completedAt=note=>Date.parse(note.completedAt)||Date.parse(note.createdAt);
@@ -26,11 +37,14 @@
   let result;
   if(kind==='notes'){
    let items=current.items;
-   if(request.action==='add'){
+   if(request.action==='add'||request.action==='edit'){
     if(!validId(request.id)||typeof request.text!=='string'||!request.text.trim()||request.text.length>10000)throw Error('Bitte eine Notiz mit 1 bis 10.000 Zeichen eingeben.');
-    if(items.some(n=>n.id===request.id))throw Error('Diese Notiz ist bereits gespeichert.');
+    if(request.action==='add'&&items.some(n=>n.id===request.id))throw Error('Diese Notiz ist bereits gespeichert.');
+    if(request.action==='edit'&&!items.some(n=>n.id===request.id))throw Error('Notiz nicht gefunden. Bitte die Liste aktualisieren.');
     if(request.priority!==undefined&&!Object.hasOwn(priorities,request.priority))throw Error('Bitte Hoch, Normal oder Niedrig als Priorität wählen.');
-    items=[...items,{id:request.id,text:request.text.trim(),done:false,createdAt:now,priority:request.priority||'normal'}];
+    if(request.targetDate!==undefined&&request.targetDate!==''&&!validDate(request.targetDate))throw Error('Bitte ein gültiges Zieldatum eingeben.');
+    if(request.action==='edit')items=items.map(n=>n.id===request.id?{...n,text:request.text.trim(),priority:request.priority??priority(n),targetDate:request.targetDate??n.targetDate??''}:n);
+    else items=[...items,{id:request.id,text:request.text.trim(),done:false,createdAt:now,priority:request.priority||'normal',targetDate:request.targetDate||''}];
    }else if(request.action==='priority'){
     if(!validId(request.id)||!items.some(n=>n.id===request.id))throw Error('Notiz nicht gefunden. Bitte die Liste aktualisieren.');
     if(!Object.hasOwn(priorities,request.priority))throw Error('Bitte Hoch, Normal oder Niedrig als Priorität wählen.');
@@ -57,7 +71,7 @@
  }
  function noteMarkup(note,text,continued=false,controls=true){
   const prio=priority(note),choice=controls?'<label class="club-note-priority">Priorität <select data-note-priority="'+esc(note.id)+'" aria-label="Priorität der Notiz">'+Object.entries(priorities).map(([key,label])=>'<option value="'+key+'" '+(key===prio?'selected':'')+'>'+label+'</option>').join('')+'</select></label>':'<span class="club-note-priority-badge">'+(prio==='high'?'❗ ':'')+priorities[prio]+'</span>';
-  return '<article class="club-note priority-'+prio+(note.done?' is-done':'')+'"><div class="club-note-heading">'+(controls?'<label class="club-note-check"><input type="checkbox" data-note-done="'+esc(note.id)+'" '+(note.done?'checked':'')+' aria-label="Notiz '+(note.done?'wieder öffnen':'abhaken')+'"><span>'+(note.done?'Erledigt':'Offen')+'</span></label>':'<strong>'+(note.done?'✓ Erledigt':'○ Offen')+'</strong>')+choice+'<time datetime="'+esc(note.createdAt)+'">'+esc(new Date(note.createdAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'}))+(continued?' · Fortsetzung':'')+'</time>'+(controls?'<button type="button" class="club-note-delete" data-note-delete="'+esc(note.id)+'" aria-label="Notiz löschen">Löschen</button>':'')+'</div><div class="club-note-text">'+esc(text)+'</div></article>';
+  return '<article class="club-note priority-'+prio+(note.done?' is-done':'')+'"><div class="club-note-heading">'+(controls?'<label class="club-note-check"><input type="checkbox" data-note-done="'+esc(note.id)+'" '+(note.done?'checked':'')+' aria-label="Notiz '+(note.done?'wieder öffnen':'abhaken')+'"><span>'+(note.done?'Erledigt':'Offen')+'</span></label>':'<strong>'+(note.done?'✓ Erledigt':'○ Offen')+'</strong>')+choice+(validDate(note.targetDate)?'<span class="club-note-target">Zieldatum: '+esc(note.targetDate.split('-').reverse().join('.'))+'</span>':'')+'<time datetime="'+esc(note.createdAt)+'">'+esc(new Date(note.createdAt).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'}))+(continued?' · Fortsetzung':'')+'</time>'+(controls?'<button type="button" class="club-note-edit" data-note-edit="'+esc(note.id)+'">Bearbeiten</button><button type="button" class="club-note-delete" data-note-delete="'+esc(note.id)+'" aria-label="Notiz löschen">Löschen</button>':'')+'</div><div class="club-note-text">'+esc(text)+'</div></article>';
  }
  // Wortgrenzen bevorzugen, sämtliche Zeichen erhalten (auch Leerzeilen und Emoji).
  function take(text,fits){
@@ -136,5 +150,5 @@
   return {text:value,start:a,end:a+replacement.length};
  }
 
- window.KCClubContent=Object.freeze({placeholder,penaltiesPlaceholder,esc,priorities,priority,noteAlert,sort,value,change,view,noteMarkup,take,textPages,notePages,statuteLine,statutesMarkup,statutesPages,editStatutes});
+ window.KCClubContent=Object.freeze({placeholder,penaltiesPlaceholder,esc,priorities,priority,today,validDate,nextMeeting,noteAlert,sort,value,change,view,noteMarkup,take,textPages,notePages,statuteLine,statutesMarkup,statutesPages,editStatutes});
 })();

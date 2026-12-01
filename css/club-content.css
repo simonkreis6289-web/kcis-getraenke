@@ -61,3 +61,16 @@ body.club-statutes-is-editing{overflow:hidden}
  #club-content-dashboard:is([data-content-kind=statutes],[data-content-kind=penalties]){padding:14px}
  #club-content-dashboard:is([data-content-kind=statutes],[data-content-kind=penalties]) .club-content-page-body,#club-content-dashboard:is([data-content-kind=statutes],[data-content-kind=penalties]) .club-content-measure{padding:14px}
 }
+
+/* Additional priorities for notes that are not due by the next bowling evening. */
+.club-notes-alert{position:relative}
+.club-note-deferred-dot{position:absolute;width:10px;height:10px;border:1.5px solid #fff;border-radius:50%;box-sizing:border-box;box-shadow:0 0 0 1px #26384b55;pointer-events:none}
+.club-note-deferred-dot.priority-high{top:1px;right:1px;background:#e43131}
+.club-note-deferred-dot.priority-normal{bottom:1px;left:1px;background:#fbc02d}
+.club-note-deferred-dot.priority-low{bottom:1px;right:1px;background:#2986e9}
+.dashboard-header .club-note-deferred-dot{width:8px;height:8px}
+.club-note-target{font-weight:600;white-space:nowrap}
+.club-note-date-new{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
+.club-note-date-new input{min-height:34px;padding:4px 8px;border:1px solid #a7b9d5;border-radius:7px;background:#fff;color:#20304d}
+.club-note-date-new small{color:#65758e}
+.club-content-stage .club-note-edit{min-height:30px;padding:4px 9px;font-size:11px}

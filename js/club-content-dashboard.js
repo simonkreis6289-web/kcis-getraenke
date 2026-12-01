@@ -1,13 +1,14 @@
 /* Clubunterlagen belegen die ganze Dashboard-Fläche, mit lokalem und fernbedientem Blättern. */
 (() => {
  let club='',kind='',session='',turn=0,epoch=0,off=null,pager=null,current=null,directStamp='';
- let notesClub='',notesEpoch=0,notesOff=null,notesCloud=null,notesDirect=null;
+ let notesClub='',notesEpoch=0,notesOff=null,notesCloud=null,notesDirect=null,notesCalendar=[];
  const revision=value=>Number(value?.revision)||0;
- function paintNotesAlert(){window.KCClubContent.noteAlert(document.getElementById('club-notes-alert'),(notesDirect||notesCloud)?.items,true);}
- function resetNotesAlert(){notesEpoch++;notesOff?.();notesOff=null;notesClub='';notesCloud=null;notesDirect=null;paintNotesAlert();}
+ function paintNotesAlert(){window.KCClubContent.noteAlert(document.getElementById('club-notes-alert'),(notesDirect||notesCloud)?.items,true,notesCalendar);}
+ function resetNotesAlert(){notesEpoch++;notesOff?.();notesOff=null;notesClub='';notesCloud=null;notesDirect=null;notesCalendar=[];paintNotesAlert();}
  function updateNotesAlert(state,clubId){
   if(!clubId){resetNotesAlert();return;}
   if(notesClub!==clubId){resetNotesAlert();notesClub=clubId;}
+  notesCalendar=state?.clubCalendarData?.clubTermine||state?.clubTermine||notesCalendar;
   // Notes remain subscribed while games, tables or another club document are on screen.
   if(!notesOff&&window.firestoreApi?.subscribeClubContent){const token=notesEpoch;notesOff=window.firestoreApi.subscribeClubContent(clubId,'notes',value=>{if(token!==notesEpoch)return;notesCloud=value;if(notesDirect&&revision(value)>=revision(notesDirect))notesDirect=null;paintNotesAlert();},()=>{});}
   const documents=state?.directClubDocuments;
@@ -50,5 +51,6 @@
   }
   box.hidden=false;if(Number(view.turn)!==turn){turn=Number(view.turn)||0;pager?.turn(view.delta===-1?-1:1);}inert();
  }
+ if(typeof setInterval==='function')setInterval(paintNotesAlert,60000)?.unref?.();
  window.KCClubContentDashboard=Object.freeze({update,reset});
 })();
