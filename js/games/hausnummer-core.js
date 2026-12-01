@@ -117,9 +117,10 @@ async function undoHausThrow(mode) {
     renderHausGame(mode);persistState();
   }finally{s.busy=false;}
 }
-function hausIsSchnapszahl(row) {
-  return Array.isArray(row)&&row.length===3&&row.every(Boolean)&&
-    row.every(x=>Number(x.kranzValue??x.value)===Number(row[0].kranzValue??row[0].value)&&!!x.isGosse===!!row[0].isGosse);
+function hausIsSchnapszahl(mode,row) {
+  if(!Array.isArray(row)||row.length!==3||!row.every(Boolean))return false;
+  const values=row.map(t=>hausThrowValue(mode,t));
+  return values.every(v=>Number.isFinite(v)&&v===values[0]);
 }
 async function finishHausGame(mode) {
   const s=ensureHausState(mode);
@@ -128,7 +129,7 @@ async function finishHausGame(mode) {
   s.finishing=true;
   try{
     const results=s.playerOrder.map(name=>({
-      name,number:hausNumber(mode,s.rows[name]),schnapszahl:hausIsSchnapszahl(s.rows[name])
+      name,number:hausNumber(mode,s.rows[name]),schnapszahl:hausIsSchnapszahl(mode,s.rows[name])
     })).sort((a,b)=>mode==='hoch'?b.number-a.number:a.number-b.number);
     // Gleichstand: dichte Rangfolge, wie bei Mensch ärgere dich nicht.
     // Alle Spieler mit dem besten Wert gewinnen; sie erhalten keine Verlierer-Strafe.
@@ -237,8 +238,9 @@ function renderHausGame(mode) {
       const filled=!!r[i],value=filled?String(hausThrowValue(mode,r[i])):'–';
       return `<td class="haus-cell"><button type="button" class="haus-slot ${filled?'haus-slot-filled':active?'haus-slot-active':''}" ${!filled&&active?`onclick="hausOpenThrowModal('${mode}',${playerIndex},${i})"`:'disabled'}>${esc(value)}</button></td>`;
     }).join('');
-    const pulse=hausIsSchnapszahl(r)?' data-player-pulse="'+esc(r.map(t=>String(t.kranzValue??t.value)+(t.isGosse?'g':'p')).join(':'))+'"':'';
-    return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+'"><td class="haus-player">'+esc(name)+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
+    const schnaps=hausIsSchnapszahl(mode,r);
+    const pulse=schnaps?' data-player-pulse="'+esc(r.map(t=>String(hausThrowValue(mode,t))).join(':'))+'"':'';
+    return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+'"><td class="haus-player">'+(schnaps?'<span class="haus-schnaps-name" title="Schnapszahl">'+esc(name)+'</span>':esc(name))+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
   }).join('');
   board.innerHTML='<div class="haus-game-header"><strong>'+label+'</strong><span>'+(s.active?'Am Wurf: '+esc(current):s.finished?'🏁 Beendet':'Spiel starten, um Würfe einzutragen')+'</span>'+(s.undoStack.length?'<button type="button" class="secondary-btn" onclick="undoHausThrow(\''+mode+'\')">↩ Rückgängig</button>':'')+'</div>'+
   '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody'+(window.KCPlayerRows?.group(id,s,{turn:s.undoStack.length})||'')+(s.finished?' data-player-static':'')+'>'+rows+'</tbody></table></div>'+

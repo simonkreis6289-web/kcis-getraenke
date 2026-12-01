@@ -56,3 +56,18 @@ for(const mode of ['hoch','tief']){
   f.s.rows.A[2]=null;f.s.undoStack.pop();f.s.currentPlayerIndex=0;f.render();f.reduced(true);f.roll('A',2,2);parents=f.render();for(const body of parents)assert(!body.querySelector('.player-row-pulse'));
  });
 }
+
+test('mixed physical throws are Schnapszahlen by game value in app and TV, including after finish and reload',()=>{
+ for(const mode of ['hoch','tief']){
+  const f=fixture(mode),value=mode==='hoch'?0:9;
+  const gosse={value:0,isGosse:true,physicalThrow:{kind:'gosse',pins:0},gameValue:value};
+  const normal={value,isGosse:false,physicalThrow:{kind:mode==='hoch'?'durchgeworfen':'9er',pins:value},gameValue:value};
+  f.s.rows.A=[gosse,normal,gosse];f.s.rows.B=[normal,normal,{value:3,gameValue:3}];f.s.rows.C=[normal,normal,null];
+  assert(f.c.hausIsSchnapszahl(mode,f.s.rows.A));assert(!f.c.hausIsSchnapszahl(mode,f.s.rows.B));assert(!f.c.hausIsSchnapszahl(mode,f.s.rows.C));
+  function check(){for(const body of f.render()){assert.equal(body.querySelectorAll('.haus-schnaps-name').length,1);assert.equal(body.querySelector('.haus-schnaps-name').textContent,'A');assert.equal(body.querySelector('[data-player-row="A"]').dataset.playerPulse,[value,value,value].join(':'));}}
+  check();f.s.finished=true;f.s.active=false;check();f.reset();check();
+  f.s.rows.A[2]=null;f.s.finished=false;f.s.active=true;for(const body of f.render())assert(!body.querySelector('.haus-schnaps-name'));
+  f.s.rows.A=[null,null,null];for(const body of f.render())assert(!body.querySelector('.haus-schnaps-name'));
+ }
+ const css=read('css/extra-games.css');assert.match(css,/animation:haus-schnaps-name-blink 1.5s ease-in-out infinite/);
+});
