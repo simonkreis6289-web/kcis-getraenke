@@ -1,13 +1,14 @@
 /* Game rules and replayable events for Abschreibung, Lottokönig, Tageskurs and Swinger Club. */
 (() => {
- const titles={abschreibung:'Abschreibung',lottokoenig:'Lottokönig',tageskurs:'Tageskurs',swingerclub:'Swinger Club',hektik:'Nur keine Hektik',boesesieben:'Böse Sieben',lasvegas:'Las Vegas'};
- const icons={abschreibung:'📉',lottokoenig:'🍀',tageskurs:'💶',swingerclub:'🤝',hektik:'🎳',boesesieben:'7️⃣',lasvegas:'🎰'};
+ const titles={abschreibung:'Abschreibung',lottokoenig:'Lottokönig',tageskurs:'Tageskurs',swingerclub:'Swinger Club',hektik:'Nur keine Hektik',boesesieben:'Böse Sieben',lasvegas:'Las Vegas',duell:'Mannschafts-Duell'};
+ const icons={abschreibung:'📉',lottokoenig:'🍀',tageskurs:'💶',swingerclub:'🤝',hektik:'🎳',boesesieben:'7️⃣',lasvegas:'🎰',duell:'🃏'};
  const keys=Object.keys(titles),pins=Array.from({length:9},(_,i)=>i+1);
- const physical=key=>key==='tageskurs'||key==='swingerclub'||key==='hektik';
+ const physical=key=>key==='tageskurs'||key==='swingerclub'||key==='hektik'||key==='duell';
  const int=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
  const selfPins=c=>c.selfPins??[6];
  const defaults=key=>{
-  if(key==='hektik')return {rounds:4,pinTie:false};
+  if(key==='duell')return {rounds:1,redraw:false,clearStrikes:3,valuation:'rank',strichCents:10,bothTeams:false,roundUp:false};
+  if(key==='hektik')return {rounds:4,pinTie:false,valuation:'rank',strichCents:10};
   if(key==='boesesieben')return {kranzMode:'fixed',kranzValue:8,valuation:'rank',pointCents:10};
   if(key==='lasvegas')return {rounds:6,kranzMode:'fixed',kranzValue:8};
   if(key==='abschreibung')return {startPoints:100,lastPlace:4,valuation:'place',placeCents:50,pinCents:10,divisor:1,woodRequired:false,selfPins:[6],kranzMode:'choose',kranzValue:8};
@@ -18,7 +19,8 @@
  function validSettings(key,c){
   if(!c)return false;
   const kranz=['choose','fixed'].includes(c.kranzMode)&&int(c.kranzValue,1,12);
-  if(key==='hektik')return int(c.rounds,1,12)&&typeof c.pinTie==='boolean';
+  if(key==='duell')return int(c.rounds,1,12)&&typeof c.redraw==='boolean'&&int(c.clearStrikes,0,20)&&['rank','drinks','strikes'].includes(c.valuation)&&int(c.strichCents,0,10000)&&typeof c.bothTeams==='boolean'&&typeof c.roundUp==='boolean';
+  if(key==='hektik')return int(c.rounds,1,12)&&typeof c.pinTie==='boolean'&&(c.valuation===undefined||['rank','strikes'].includes(c.valuation))&&(c.strichCents===undefined?c.valuation!=='strikes':int(c.strichCents,0,10000));
   if(key==='boesesieben')return kranz&&['rank','difference'].includes(c.valuation)&&int(c.pointCents,0,10000);
   if(key==='lasvegas')return kranz&&int(c.rounds,1,12);
   if(key==='abschreibung')return kranz&&int(c.startPoints,1,300)&&int(c.lastPlace,2,16)&&int(c.placeCents,0,10000)&&typeof c.woodRequired==='boolean'&&
@@ -42,14 +44,33 @@
   if(new Set(names).size!==s.players.length||s.players.some(n=>!names.includes(n)))throw Error('Jeden Kegler genau einmal zuordnen.');
   return teams.map(t=>({names:t.names.slice(),points:0}));
  }
+ const duelCards=['A','K','D','B','10','9','8','7'];
+ function duelRandom(seed){let n=2166136261;for(const c of String(seed))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
+ function duelLineup(s,source,round){
+  const random=duelRandom(s.id+'|'+round),names=s.players.slice();
+  if(!source){for(let i=names.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[names[i],names[j]]=[names[j],names[i]];}source=Array.from({length:Math.ceil(names.length/2)},(_,i)=>({names:names.slice(i*2,i*2+2)}));}
+  const lineup=pairs(s,source);
+  // A singleton gets one extra duel against a randomly selected black player.
+  const singleton=lineup.find(t=>t.names.length===1),full=lineup.filter(t=>t.names.length===2);
+  const teams={red:full.map(t=>t.names[0]),black:full.map(t=>t.names[1])};
+  if(singleton)teams.red.push(singleton.names[0]);
+  const duels=full.map((t,i)=>({id:round+'-'+i,card:duelCards[i],red:t.names[0],black:t.names[1],strikes:{red:0,black:0},done:false}));
+  if(singleton){const opponent=teams.black[Math.floor(random()*teams.black.length)];duels.push({id:round+'-'+duels.length,card:duelCards[duels.length],red:singleton.names[0],black:opponent,strikes:{red:0,black:0},done:false,extra:true});}
+  return {round,teams,duels,totals:{red:0,black:0}};
+ }
+ function duelTurn(s){return s.duelRounds?.[s.round-1]?.duels?.[s.index];}
+ function duelReset(s){s.standing=pins.slice();s.duelSide=s.index%2?'red':'black';s.duelLast=false;}
  function setup(s,req){
   switch(s.gameKey){
+   case 'duell':
+    s.startPairs=req.pairs?req.pairs.map(t=>({names:t.names.slice()})):null;
+    s.duelRounds=[duelLineup(s,s.startPairs,1)];s.duelTotals={red:0,black:0};s.duelDrinkLosers=[];duelReset(s);break;
    case 'hektik':
     s.standing=pins.slice();s.hektikThrows=0;s.pinTotals=Object.fromEntries(s.players.map(n=>[n,0]));s.hektikRounds=Object.fromEntries(s.players.map(n=>[n,[]]));break;
    case 'boesesieben':break;
    case 'lasvegas':
-    if(s.players.length<2||s.players.length%2)throw Error('Bitte vollständige Zweierteams bilden.');
-    s.startPairs=pairs(s,req.pairs||Array.from({length:s.players.length/2},(_,i)=>({names:s.players.slice(i*2,i*2+2)}))).map(t=>({names:t.names}));
+    if(s.players.length<2)throw Error('Mindestens zwei Spieler erforderlich.');
+    s.startPairs=pairs(s,req.pairs||Array.from({length:Math.ceil(s.players.length/2)},(_,i)=>({names:s.players.slice(i*2,i*2+2)}))).map(t=>({names:t.names}));
     s.pairs=s.startPairs.map((t,i)=>({names:t.names,points:0,id:'pair'+i,rounds:[],wurfOffset:0}));
     s.series=[];s.roundValue=0;s.calculation=[];break;
    case 'abschreibung':
@@ -67,7 +88,8 @@
   }
  }
  function current(s){
-  if(s.gameKey==='lasvegas'){const t=s.pairs?.[s.index];return t?.names[t.wurfOffset%2]||'';}
+  if(s.gameKey==='duell')return duelTurn(s)?.[s.duelSide]||'';
+  if(s.gameKey==='lasvegas'){const t=s.pairs?.[s.index];return t?.names[t.wurfOffset%t.names.length]||'';}
   if(s.gameKey==='swingerclub'){
    const names=s.pairs?.[s.index]?.names;
    return s.phase==='pairs'||!names?'':names[(s.pairThrows+s.throwerOffset)%names.length];
@@ -102,14 +124,14 @@
   }
   if(s.phase==='numbers'||s.phase==='pairs')throw Error('Zuerst die Vorbereitung abschließen.');
   if(s.gameKey==='lasvegas'&&req.action==='secure'){if(s.series.length<2)throw Error('Zwei Pflichtwürfe erforderlich.');return {};}
-  if(req.action==='next'){if(['hektik','boesesieben','lasvegas'].includes(s.gameKey))throw Error('Die Wurfreihenfolge wird automatisch geführt.');return {};}
+  if(req.action==='next'){if(['hektik','boesesieben','lasvegas','duell'].includes(s.gameKey))throw Error('Die Wurfreihenfolge wird automatisch geführt.');return {};}
   if(req.action!=='throw')throw Error('Ungültige Spielaktion.');
   if(!physical(s.gameKey))return null;
-  const board=['swingerclub','hektik'].includes(s.gameKey)?s.standing:pins;
-  if(s.gameKey==='hektik'&&req.kind==='vorbei')return {kind:'vorbei',pins:0,knocked:[]};
+  const board=['swingerclub','hektik','duell'].includes(s.gameKey)?s.standing:pins;
+  if(['hektik','duell'].includes(s.gameKey)&&req.kind==='vorbei')return {kind:'vorbei',pins:0,knocked:[]};
   if(req.kind==='miss')return {kind:'miss',pins:0,knocked:[]};
   if(req.kind==='gosse')return {kind:'gosse',pins:0,knocked:[]};
-  if(['swingerclub','hektik'].includes(s.gameKey)&&req.kind==='kranz'){if(board.length!==9)throw Error('Kranz ist nur ins volle Bild möglich.');return {kind:'kranz',pins:8,knocked:board.filter(n=>n!==5)};}
+  if(['swingerclub','hektik','duell'].includes(s.gameKey)&&req.kind==='kranz'){if(board.length!==9)throw Error('Kranz ist nur ins volle Bild möglich.');return {kind:'kranz',pins:8,knocked:board.filter(n=>n!==5)};}
   if(s.gameKey==='tageskurs'&&req.kind==='kranz')return {kind:'kranz',pins:pins.length,knocked:pins.slice()};
   if(req.kind!=='pins'||!Array.isArray(req.knocked)||!req.knocked.length||
      new Set(req.knocked).size!==req.knocked.length||req.knocked.some(n=>!board.includes(n)))throw Error('Bitte die gefallenen Kegel markieren oder Gosse wählen.');
@@ -241,6 +263,40 @@
   const ranked=s.pairs.slice().sort((a,b)=>a.points-b.points);
   s.splitPairs=[ranked[0],ranked.at(-1)];s.phase='pairs';s.round++;
  }
+ function duelSettle(s){
+  const groups=s.config.redraw?s.duelRounds:[{round:0,teams:s.duelRounds[0].teams,totals:s.duelTotals}];
+  const winners=new Set();
+  for(const entry of groups){
+   const {red,black}=entry.totals,loser=red===black?'':red>black?'red':'black',winner=loser==='red'?'black':loser==='black'?'red':'';
+   if(winner)entry.teams[winner].forEach(n=>winners.add(n));
+   if(loser&&s.config.valuation==='rank')s.loserGroups.push({rank:1,names:entry.teams[loser].slice(),round:entry.round,team:loser});
+   if(loser&&s.config.valuation==='drinks')s.duelDrinkLosers.push({round:entry.round,side:loser,names:entry.teams[loser].slice()});
+   if(s.config.valuation==='strikes')for(const side of ['red','black'])if(s.config.bothTeams||side===loser){
+    let amount=entry.totals[side]*s.config.strichCents;if(s.config.roundUp)amount=Math.ceil(amount/100)*100;
+    for(const n of entry.teams[side])charge(s,n,amount,entry.totals[side]+' Striche · '+(side==='red'?'Rot':'Schwarz')+(entry.round?' · Durchgang '+entry.round:''),'_r'+entry.round);
+   }
+  }
+  s.winners=[...winners];finish(s);
+ }
+ function duell(s,e){
+  const round=s.duelRounds[s.round-1],duel=duelTurn(s),side=s.duelSide,other=side==='red'?'black':'red';
+  const penalize=(target,count)=>{duel.strikes[target]+=count;round.totals[target]+=count;s.duelTotals[target]+=count;e.strikeSide=target;e.strikeCount=count;for(const name of round.teams[target])s.scores[name]+=count;};
+  e.duelId=duel.id;e.side=side;e.lastThrow=s.duelLast;
+  s.rows[e.name].push({round:s.round,duelId:duel.id,pins:e.pins,kind:e.kind});
+  s.standing=s.standing.filter(n=>!e.knocked.includes(n));
+  let done=false;
+  if(!s.standing.length){penalize(other,s.config.clearStrikes);done=true;}
+  else if(s.duelLast)done=true;
+  else if(!e.pins){penalize(side,s.standing.length);s.duelLast=true;}
+  if(!done){s.duelSide=other;return;}
+  duel.done=true;
+  if(++s.index<round.duels.length){duelReset(s);return;}
+  if(s.round===s.config.rounds){duelSettle(s);return;}
+  s.round++;s.index=0;
+  if(s.config.redraw)s.duelRounds.push(duelLineup(s,null,s.round));
+  else s.duelRounds.push({round:s.round,teams:JSON.parse(JSON.stringify(round.teams)),totals:{red:0,black:0},duels:round.duels.map((d,i)=>({...d,id:s.round+'-'+i,done:false,strikes:{red:0,black:0}}))});
+  duelReset(s);
+ }
  function hektik(s,e){
   s.hektikThrows++;s.pinTotals[e.name]+=e.pins;
   s.rows[e.name].push({round:s.round,pins:e.pins,kind:e.kind,knocked:e.knocked});
@@ -249,7 +305,7 @@
   if(e.pins>0&&s.hektikThrows<4)return;
   const strikes=e.pins===0?5-s.hektikThrows:0;s.scores[e.name]+=strikes;
   s.hektikRounds[e.name].push(strikes);s.hektikThrows=0;s.standing=pins.slice();
-  advance(s);if(s.round>s.config.rounds){s.round=s.config.rounds;settleRanks(s,n=>-s.scores[n]*1000-(s.config.pinTie?s.pinTotals[n]:0),()=>true);}
+  advance(s);if(s.round>s.config.rounds){s.round=s.config.rounds;settleRanks(s,n=>-s.scores[n]*1000-(s.config.pinTie?s.pinTotals[n]:0),()=>true);if(s.config.valuation==='strikes'){s.loserGroups=[];for(const n of s.players)charge(s,n,s.scores[n]*s.config.strichCents,s.scores[n]+' Striche × '+s.config.strichCents+' Cent');}}
  }
  const sevenForbidden=value=>Number.isInteger(value)&&value<70&&(String(value).includes('7')||value%7===0);
  function sevenPath(value){
@@ -286,13 +342,14 @@
  }
  function play(s,e){
   if(e.action==='next')next(s);
-  else ({abschreibung,lottokoenig,tageskurs,swingerclub,hektik,boesesieben,lasvegas})[s.gameKey](s,e);
+  else ({abschreibung,lottokoenig,tageskurs,swingerclub,hektik,boesesieben,lasvegas,duell})[s.gameKey](s,e);
   s.history.push(e);
  }
  function summary(key,c){
-  if(key==='hektik')return c.rounds+' Runden auf Abräumen · maximal vier Würfe · '+(c.pinTie?'Pins bei Gleichstand':'nur Strafstriche');
+  if(key==='duell')return c.rounds+' Durchgänge · Rot gegen Schwarz · '+c.clearStrikes+' Striche beim Abräumen · '+(c.valuation==='rank'?'Verliererwertung':c.valuation==='drinks'?'Getränkestrafe':(c.strichCents/100).toFixed(2)+' € pro Strich');
+  if(key==='hektik')return c.rounds+' Runden auf Abräumen · maximal vier Würfe · '+(c.pinTie?'Pins bei Gleichstand':'nur Strafstriche')+' · '+(c.valuation==='strikes'?(c.strichCents/100).toFixed(2).replace('.',',')+' € je Strich':'klassische Verliererwertung');
   if(key==='boesesieben')return 'Ziel 70 · Zahlen mit 7 oder durch 7 teilbar: −8 · '+(c.valuation==='difference'?c.pointCents+' Cent je Differenzpunkt':'Verliererwertung');
-  if(key==='lasvegas')return c.rounds+' Runden · feste Zweierteams · zwei bis zehn Würfe · danach sichern';
+  if(key==='lasvegas')return c.rounds+' Runden · Zweierteams (bei ungerader Anzahl ein Einzelteam) · zwei bis zehn Würfe · danach sichern';
   if(key==='abschreibung'){
    const valuation=c.valuation==='pins'?'Höchste Restpunkte × '+c.pinCents+' Cent ÷ '+c.divisor:c.placeCents+' Cent × Platz';
    return c.startPoints+' Startpunkte · '+valuation+' · '+(c.playToLast===true?'bis nur ein Kegler übrig ist':'bis Platz '+c.lastPlace)+' · '+(c.woodRequired?'mit Holzpflicht':'ohne Holzpflicht');
@@ -302,5 +359,5 @@
   if(key==='tageskurs')return ((c.rounds??1)===1?'1 Runde':c.rounds+' Runden')+' · 1 Wurf pro Person und Runde · Summe der stehenden Kegel ÷ '+c.divisor;
   return c.rounds+' Runden · '+c.throws+' Würfe auf Abräumen je Zweierteam · Partnerwechsel nach jeder Runde';
  }
- window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,abschreibungOrder,lottoQualified,lottoDone,sevenPath,sevenForbidden});
+ window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,abschreibungOrder,lottoQualified,lottoDone,sevenPath,sevenForbidden,duelCards,duelTurn});
 })();

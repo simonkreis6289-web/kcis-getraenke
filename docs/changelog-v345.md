@@ -1,0 +1,5 @@
+# V345 – Nur keine Hektik, Las Vegas, Mannschafts-Duell und Statistikdesign
+- Hektik: Vollhöhe und größere Kegel auf dem TV; kompakte mittig ausgerichtete Tabelle; wahlweise klassische Verliererwertung oder Strafstriche × Eurobetrag, ohne Doppelbuchung.
+- Las Vegas: ein Einzelteam bei ungerader Anzahl, kompakte App-Tabelle, große laufende Rundensumme und Rechenweg über dem TV-Spielstand; große Zahlen umbrechen nicht intern.
+- Mannschafts-Duell: Kartenpaare Rot/Schwarz, manuelle oder zufällige Zuordnung, wechselnde Starter, gemeinsames Abräumbild, Strafstriche, letzter Wurf nach Fehlwurf, Undo und Durchgänge. Bei fester Besetzung zählt das Gesamtergebnis; bei Neuauslosung wird die Abrechnung je Durchgang gespeichert. Getränke werden über die vorhandene Teamspiel-Verloren-Funktion mit den tatsächlichen Getränkemengen verbucht. Optionale Rundung auf volle Euro.
+- Statistik: gestylte Auswahlkarten mit Avataren und Symbolen, Datumsfelder, Auswahlstatus und Dashboard-Anzeigestatus; bestehende Filter- und Archivlogik unverändert.

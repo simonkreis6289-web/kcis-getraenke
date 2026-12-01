@@ -22,3 +22,7 @@ test('new snapshots use Firestore-compatible column objects and still read old c
  const s=M.snapshot(data(),people,draft);assert.deepEqual(JSON.parse(JSON.stringify(s.columns)),[{key:'fine:nine',label:'Strafe: 9er'}]);
  for(const columns of [s.columns,[['fine:nine','Strafe: 9er']]]){const m=M.model([{category:'strafen',date,statisticsSnapshot:{...s,columns}}],people,{});assert(m.columns.some(c=>c[0]==='fine:nine'));assert.equal(m.evenings,1);}
 });
+test('period selectors are styled accessible inputs and dashboard open status is reflected',()=>{
+ const {parseHTML}=require('linkedom'),{document}=parseHTML(fs.readFileSync('getraenke-abrechnung.html','utf8')),ctx={document,ACTIVE_CLUB:'Club',cashHistoryClub:'club',getClubFirestoreId:()=> 'club',cashHistoryEntries:[],persons:people,KCBirthdays:{today:()=>date},KCPeriodStats:M,KCSharedSync:{server:{dashboardCashView:{open:true,mode:'period'}}},getFirestoreState:()=>({})};ctx.window=ctx;
+ vm.createContext(ctx);vm.runInContext(fs.readFileSync('js/period-statistics-app.js','utf8'),ctx);ctx.KCPeriodApp.tab('period');assert.equal(document.getElementById('period-dashboard-button').getAttribute('aria-pressed'),'true');assert.equal(document.querySelectorAll('#period-players .stats-choice').length,2);assert(document.querySelector('#period-players .stats-choice-avatar'));assert(document.querySelector('#period-categories .stats-choice-icon'));assert(document.querySelector('#period-players input').checked);
+});

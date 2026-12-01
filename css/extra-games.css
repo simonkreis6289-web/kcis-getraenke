@@ -312,3 +312,71 @@
 .boese-hazard.is-past{opacity:.42}
 #game-body .boese-table .new-game-person{display:flex;align-items:center;gap:5px}
 #game-body .boese-table .new-game-score{font-size:clamp(20px,3vw,42px)}
+
+/* Nur keine Hektik: full-height TV rack and centered compact result table. */
+.hektik-table th,.hektik-table td{text-align:center!important;vertical-align:middle}
+.hektik-table .new-game-person{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+.hektik-table .new-game-person span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-hektik .hektik-table th,#tab-hektik .hektik-table td{padding:3px 6px;line-height:1.15;height:auto}
+#tab-hektik .hektik-table th:first-child{width:26%}
+#tab-hektik .hektik-table .new-game-person{padding:2px 6px;min-height:32px;font-size:14px}
+#tab-hektik .hektik-table .kc-avatar-image{width:30px;height:30px;flex:0 0 30px;margin:0;font-size:14px}
+#tab-hektik .hektik-tally i{height:17px}
+#game-body .hektik-tv-fit-board{display:flex;flex-direction:column;overflow:hidden}
+#game-body .hektik-tv-fit-board [data-extra-game="hektik"]{height:100%;display:flex;flex-direction:column;min-height:0;gap:6px;box-sizing:border-box}
+#game-body .hektik-tv-fit-board .hektik-layout{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,39fr) minmax(0,61fr);gap:10px;align-items:stretch}
+#game-body .hektik-tv-fit-board .hektik-rack-panel{min-height:0;display:flex;flex-direction:column;justify-content:space-evenly;align-items:center;padding:8px;box-sizing:border-box}
+#game-body .hektik-tv-fit-board .hektik-rack-panel>strong,#game-body .hektik-tv-fit-board .hektik-rack-panel>b{font-size:clamp(16px,1.8vw,32px)}
+#game-body .hektik-tv-fit-board .club-game-rack{width:auto;max-width:100%;grid-template-columns:repeat(5,var(--hektik-pin-size,55px));grid-template-rows:repeat(5,var(--hektik-pin-size,55px));gap:4px;margin:0 auto}
+#game-body .hektik-tv-fit-board .club-game-pin{min-height:0;height:100%;width:100%;border-radius:20%;font-size:clamp(15px,2.1vw,38px)}
+#game-body .hektik-tv-fit-board .ind-table-scroll{height:100%;min-height:0;overflow:hidden}
+#game-body .hektik-tv-fit-board .hektik-table{height:100%;width:100%;table-layout:fixed}
+#game-body .hektik-tv-fit-board .hektik-table th:first-child{width:25%}
+#game-body .hektik-tv-fit-board .hektik-table th,#game-body .hektik-tv-fit-board .hektik-table td{font-size:var(--hektik-font,16px);padding:2px 4px;line-height:1.15}
+#game-body .hektik-tv-fit-board .hektik-table thead th{height:32px}
+#game-body .hektik-tv-fit-board .hektik-table .new-game-person{font-size:inherit;padding:1px 3px}
+#game-body .hektik-tv-fit-board .hektik-table .seat-avatar{height:var(--hektik-avatar,24px);width:var(--hektik-avatar,24px);flex:0 0 var(--hektik-avatar,24px);margin:0}
+#game-body .hektik-tv-fit-board .hektik-tally i{height:var(--hektik-strike,20px)}
+#game-body .hektik-tv-fit-board .ind-help{flex:none;margin:0}
+
+/* Compact Las Vegas operator table; keep the larger TV presentation. */
+#tab-lasvegas .vegas-table th,#tab-lasvegas .vegas-table td{padding:3px 6px;line-height:1.15;height:auto;text-align:center;vertical-align:middle}
+#tab-lasvegas .vegas-table th:first-child{width:36%}
+#tab-lasvegas .vegas-table .vegas-team-members{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;min-width:0}
+#tab-lasvegas .vegas-table .new-game-person{display:flex;align-items:center;gap:5px;padding:2px 4px;min-width:0;font-size:13px;white-space:nowrap}
+#tab-lasvegas .vegas-table .kc-avatar-image{width:27px;height:27px;flex:0 0 27px;margin:0;font-size:13px}
+#tab-lasvegas .vegas-table .new-game-score{font-size:clamp(17px,1.5vw,25px);line-height:1}
+#tab-lasvegas .club-game-impact{margin-top:5px;padding:5px 8px;font-size:13px}
+/* Las Vegas: current round on TV, large values stay together. */
+.vegas-table td,.vegas-table th{text-align:center!important}
+.vegas-number{display:inline-block;white-space:nowrap!important;overflow-wrap:normal!important;word-break:normal!important;font-variant-numeric:tabular-nums;max-width:100%;font-size:clamp(10px,calc(9vw / max(4,var(--vegas-digits,4))),30px)}
+#game-body .vegas-table .new-game-score{font-size:clamp(11px,calc(11vw / max(4,var(--vegas-digits,4))),36px)}
+#tab-lasvegas .vegas-table .new-game-score{font-size:clamp(11px,calc(8vw / max(4,var(--vegas-digits,4))),24px)}
+.vegas-table th:first-child{width:26%}
+.vegas-table th:nth-last-child(2){width:18%}
+.vegas-table th:last-child{width:8%}
+.vegas-live{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:center;margin:0 0 8px}
+.vegas-live-score,.vegas-live-calculation{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;min-width:0}
+.vegas-live-score strong{font-size:clamp(28px,5vw,84px);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.vegas-live-calculation strong{font-size:clamp(18px,2.4vw,48px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.vegas-live-calculation span{font-size:clamp(11px,1vw,18px);overflow-wrap:normal}
+#tab-lasvegas .vegas-live-score strong{font-size:24px}#tab-lasvegas .vegas-live-calculation strong{font-size:17px}
+.duel-card{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:4px 5px;border:1px solid #9aacc3;border-radius:5px;background:#fff;color:#152435;font-weight:850;font-variant-numeric:tabular-nums}
+.duel-card.red{color:#bb2438}.duel-card.black{color:#182a42}
+.duel-card.duel-drawn{animation:duel-reveal .45s ease-out both}@keyframes duel-reveal{from{transform:rotateY(90deg);opacity:.2}to{transform:rotateY(0);opacity:1}}@media(prefers-reduced-motion:reduce){.duel-card.duel-drawn{animation:none}}
+.duel-scorebar{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin-bottom:8px;align-items:stretch}
+.duel-side,.duel-active{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px;border-radius:10px;background:#edf3fa;color:#17233d}
+.duel-side.red{background:#ffdfdf;color:#8e1826}.duel-side.black{background:#233449;color:#fff}
+.duel-side strong{font-size:clamp(24px,3vw,52px)}.duel-active .new-game-person{display:flex;align-items:center;gap:5px}
+.duel-marks{flex-wrap:wrap;gap:6px;max-width:100%}.duel-five{display:inline-flex;gap:3px;position:relative}.duel-five .cross{position:absolute;left:45%;top:0;transform:rotate(50deg);width:3px}
+#tab-duell .duel-table th,#tab-duell .duel-table td{padding:3px 4px;font-size:13px;text-align:center}#tab-duell .duel-table .new-game-person{font-size:13px;padding:2px;display:flex;align-items:center;gap:4px}
+#tab-duell .duel-table .kc-avatar-image,#tab-duell .duel-active .kc-avatar-image{width:24px;height:24px;flex:0 0 24px;margin:0}
+#game-body .hektik-tv-fit-board [data-extra-game="duell"]{height:100%;display:flex;flex-direction:column;gap:5px;min-height:0}
+#game-body .hektik-tv-fit-board .duel-layout{grid-template-columns:minmax(0,35fr) minmax(0,65fr)}
+#game-body .hektik-tv-fit-board .duel-table th:first-child,#game-body .hektik-tv-fit-board .duel-table th:nth-child(4){width:23%}
+.duel-round-history{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;font-size:12px}.duel-round-history span{background:#edf3fa;color:#17233d;border-radius:4px;padding:3px 6px}
+.vegas-number{font-size:calc(22px - var(--vegas-digits,4)*1px)}
+#tab-lasvegas .vegas-table .new-game-score{font-size:calc(26px - var(--vegas-digits,4)*1px)}
+#game-body .vegas-table .new-game-score{font-size:calc(34px - var(--vegas-digits,4)*1px)}
+@media(max-width:620px){#tab-lasvegas .vegas-live{grid-template-columns:1fr}#tab-lasvegas .vegas-live-calculation strong{white-space:normal;overflow-wrap:normal;word-break:normal}}
+#game-body .hektik-tv-fit-board .duel-scorebar,#game-body .hektik-tv-fit-board .duel-round-history{flex:none}
