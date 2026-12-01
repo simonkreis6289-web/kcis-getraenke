@@ -251,8 +251,9 @@
   s.hektikRounds[e.name].push(strikes);s.hektikThrows=0;s.standing=pins.slice();
   advance(s);if(s.round>s.config.rounds){s.round=s.config.rounds;settleRanks(s,n=>-s.scores[n]*1000-(s.config.pinTie?s.pinTotals[n]:0),()=>true);}
  }
+ const sevenForbidden=value=>Number.isInteger(value)&&value<70&&(String(value).includes('7')||value%7===0);
  function sevenPath(value){
-  const path=[value];while(value<70&&(String(value).includes('7')||value%7===0)){value-=8;path.push(value);}return path;
+  const path=[value];while(sevenForbidden(value)){value-=8;path.push(value);}return path;
  }
  function boesesieben(s,e){
   const original=s.scores[e.name],path=sevenPath(original+e.pins);e.beforePoints=original;e.path=path;s.scores[e.name]=path.at(-1);
@@ -301,5 +302,5 @@
   if(key==='tageskurs')return ((c.rounds??1)===1?'1 Runde':c.rounds+' Runden')+' · 1 Wurf pro Person und Runde · Summe der stehenden Kegel ÷ '+c.divisor;
   return c.rounds+' Runden · '+c.throws+' Würfe auf Abräumen je Zweierteam · Partnerwechsel nach jeder Runde';
  }
- window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,abschreibungOrder,lottoQualified,lottoDone,sevenPath});
+ window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,abschreibungOrder,lottoQualified,lottoDone,sevenPath,sevenForbidden});
 })();

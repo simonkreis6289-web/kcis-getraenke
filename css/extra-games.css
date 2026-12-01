@@ -287,3 +287,28 @@
 .tv-board .new-club-game .ind-table th,.tv-board .new-club-game .ind-table td{padding:3px 5px}
 .tv-board .new-club-game .new-game-person{font-size:clamp(10px,1vw,22px);padding:2px 4px}
 .new-game-person.is-thrower{background:#d6e8fa;font-weight:800;border-radius:4px}
+
+/* Böse Sieben: dense operator table; television keeps a legible scoreboard. */
+#tab-boesesieben .boese-table th,#tab-boesesieben .boese-table td{padding:3px 8px;line-height:1.15;height:auto}
+#tab-boesesieben .boese-table th:first-child{width:37%}
+#tab-boesesieben .boese-table th:nth-child(2){width:43%}
+#tab-boesesieben .boese-table th:nth-child(3){width:14%}
+#tab-boesesieben .boese-table th:nth-child(4){width:6%}
+#tab-boesesieben .new-game-person{display:flex;align-items:center;gap:8px;min-width:0;padding:2px 6px;font-size:14px;min-height:32px}
+#tab-boesesieben .new-game-person .kc-avatar-image{width:30px;height:30px;flex:0 0 30px;margin:0;font-size:14px}
+#tab-boesesieben .new-game-person span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tab-boesesieben .new-game-score{font-size:clamp(17px,1.5vw,25px);line-height:1;font-variant-numeric:tabular-nums}
+#tab-boesesieben .boese-table progress{height:7px;max-width:100%;margin:0;vertical-align:middle}
+#tab-boesesieben .club-game-impact{margin-top:5px;padding:5px 8px;font-size:12px}
+.boese-hazards{background:#f4f7fb;border:1px solid #c9d6e5;border-radius:10px;padding:7px 9px;margin-bottom:8px;color:#183951}
+.boese-hazards header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:clamp(12px,1.2vw,20px)}
+.boese-hazards header span,.boese-hazards small{font-size:clamp(9px,.8vw,14px)}
+.boese-hazard-grid{display:grid;grid-template-columns:repeat(var(--boese-targets),minmax(0,1fr));gap:3px;margin:6px 0}
+.boese-hazard{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;border-radius:6px;background:#e8eff7;padding:3px 1px}
+.boese-hazard .pfaelzer-ball{width:clamp(18px,2.4vw,36px);height:clamp(18px,2.4vw,36px);font-size:clamp(10px,1.3vw,20px)}
+.boese-hazard strong{font-size:clamp(10px,1.3vw,19px);font-variant-numeric:tabular-nums}
+.boese-hazard.is-reachable{background:#ffdfdf;color:#8a1515;box-shadow:inset 0 0 0 1px #de7777}
+.boese-hazard.is-reachable .pfaelzer-ball{background:radial-gradient(circle at 31% 23%,#eb8279,#ac2727 62%,#7d1414)}
+.boese-hazard.is-past{opacity:.42}
+#game-body .boese-table .new-game-person{display:flex;align-items:center;gap:5px}
+#game-body .boese-table .new-game-score{font-size:clamp(20px,3vw,42px)}

@@ -289,6 +289,26 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
 }
 
 
+/* The hazard strip is a projection of the same penalty predicate as scoring. */
+function boeseSiebenHazards(s,current){
+ const game=window.KCClubGames,score=s.scores[current];
+ if(!Number.isInteger(score))return [];
+ const rule=s.kranzRule||{mode:s.config.kranzMode,value:s.config.kranzValue};
+ const allowed=new Set(Array.from({length:10},(_,i)=>i));
+ if(rule.mode==='choose')for(const v of window.KCKranzPolicy?.values?.('boesesieben')||[1,2,3,4,5,6,7,8,9,12])allowed.add(v);
+ else if(Number.isInteger(rule.value))allowed.add(rule.value);
+ const targets=[];
+ // Always show the standard positive danger numbers. Zero and negative numbers
+ // are included only when relevant to the currently negative/zero score.
+ for(let n=Math.min(1,score);n<Math.min(1,score+Math.max(...allowed)+1);n++)if(game.sevenForbidden(n))targets.push(n);
+ if(score<=0&&score+Math.max(...allowed)>=0&&!targets.includes(0))targets.push(0);
+ for(let n=1;n<70;n++)if(game.sevenForbidden(n))targets.push(n);
+ return targets.map(n=>({target:n,delta:n-score,reachable:allowed.has(n-score),past:n<score}));
+}
+function boeseSiebenHazardBoard(s,current){
+ const targets=boeseSiebenHazards(s,current);if(!targets.length)return '';
+ return '<section class="boese-hazards" aria-label="Gefährliche Punktestände"><header><strong>⚠ Böse Zahlen</strong><span>'+clubGameEscape(current)+' · '+s.scores[current]+' Punkte · Rot = mit dem nächsten Wurf erreichbar</span></header><div class="boese-hazard-grid" style="--boese-targets:'+targets.length+'">'+targets.map(t=>'<div class="boese-hazard'+(t.reachable?' is-reachable':t.past?' is-past':'')+'" aria-label="'+t.target+' Punkte, '+(t.past?'bereits überschritten':t.delta===0?'kein Holz':'Abstand '+t.delta)+'"><span class="pfaelzer-ball">'+t.target+'</span><strong>'+(t.past?'–':'+'+t.delta)+'</strong></div>').join('')+'</div><small>Oben: gefährlicher Punktestand · unten: Abstand zum eigenen Stand</small></section>';
+}
 function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar}={}){
  const g=window.KCClubGames,key=s.gameKey,current=g.current(s),esc=clubGameEscape,last=s.history.at(-1),rank=n=>s.winners.includes(n)?'🏆':s.loserGroups.find(x=>x.names.includes(n))?.rank?String(s.loserGroups.find(x=>x.names.includes(n)).rank)+'. V':'';
  const color=n=>{const c=playerColor?.(n);return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#4674a4';};
@@ -304,8 +324,8 @@ function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar}={
   board='<div class="'+(dashboard||!s.active?'club-game-score-layout':'hektik-app-score')+'">'+(dashboard||!s.active?'<aside class="club-game-visual"><strong>'+esc(s.active?current:'Kegelbild')+'</strong>'+clubGameRack({standing:s.standing})+'<b>'+s.standing.length+' Kegel stehen</b></aside>':'')+'<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Spieler</th>'+Array.from({length:s.config.rounds},(_,i)=>'<th>R'+(i+1)+'</th>').join('')+'<th>Σ</th>'+(s.config.pinTie?'<th>Pins</th>':'')+'<th>Rang</th></tr></thead><tbody'+group+'>'+names.map(n=>'<tr'+rowData(n)+' class="'+rowClass(n)+'"><th>'+person(n)+'</th>'+Array.from({length:s.config.rounds},(_,i)=>'<td>'+(s.hektikRounds[n][i]===undefined?'—':s.hektikRounds[n][i]===0?'✓':tally(s.hektikRounds[n][i]))+'</td>').join('')+'<td><b>'+s.scores[n]+'</b></td>'+(s.config.pinTie?'<td>'+s.pinTotals[n]+'</td>':'')+'<td>'+rank(n)+'</td></tr>').join('')+'</tbody></table></div></div>';
  }else if(key==='boesesieben'){
   phase='Runde '+s.round+' · Ziel 70 Punkte';
-  const names=s.finished?s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]):s.players;
-  board='<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Spieler</th><th>Fortschritt</th><th>Punkte</th><th>Rang</th></tr></thead><tbody'+group+'>'+names.map(n=>'<tr'+rowData(n)+' class="'+rowClass(n)+'"><th>'+person(n)+'</th><td><progress max="70" value="'+Math.max(0,Math.min(70,s.scores[n]))+'"></progress></td><td><strong class="new-game-score"'+(window.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td><td>'+rank(n)+'</td></tr>').join('')+'</tbody></table></div>';
+  const names=s.finished?s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]):window.KCPlayerRows?.order(s.players,current,{running:s.active})||[...s.players.slice(s.index),...s.players.slice(0,s.index)];
+  board=(dashboard&&s.active?boeseSiebenHazardBoard(s,current):'')+'<div class="ind-table-scroll"><table class="ind-table boese-table"><thead><tr><th>Spieler</th><th>Fortschritt</th><th>Punkte</th>'+(s.finished?'<th>Rang</th>':'')+'</tr></thead><tbody'+group+'>'+names.map(n=>'<tr'+rowData(n)+' class="'+rowClass(n)+'"><th>'+person(n)+'</th><td><progress max="70" value="'+Math.max(0,Math.min(70,s.scores[n]))+'"></progress></td><td><strong class="new-game-score"'+(window.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td>'+(s.finished?'<td>'+rank(n)+'</td>':'')+'</tr>').join('')+'</tbody></table></div>';
   if(last?.path)board+=clubGameImpact(last,esc(last.name),last.beforePoints,last.path.at(-1),last.path.length>1?'Böse Sieben · '+last.path.join(' → '):'Punkte addiert');
  }else{
   phase='Runde '+s.round+' / '+s.config.rounds+' · '+s.series.length+' / 10 Würfe';
