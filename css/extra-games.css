@@ -415,3 +415,15 @@
 #tab-lasvegas .vegas-table .vegas-number{font-size:clamp(10px,calc(19px - var(--vegas-digits,4)*.7px),17px)}
 #tab-lasvegas .vegas-table .new-game-score{font-size:clamp(11px,calc(25px - var(--vegas-digits,4)*.8px),24px)}
 @media(max-width:620px){#tab-lasvegas [data-extra-game="lasvegas"] .club-game-impact.vegas-live{grid-template-columns:1fr}}
+
+/* V347: explicit Hektik alignment also overrides automatic text-cell detection. */
+:root #game-body [data-extra-game="hektik"] .hektik-table td,
+:root #tab-hektik [data-extra-game="hektik"] .hektik-table td{
+ text-align:center!important;vertical-align:middle;
+}
+#game-body [data-extra-game="hektik"] .hektik-table th[data-dashboard-player]::before{
+ display:none!important;content:none;
+}
+[data-extra-game="hektik"] .hektik-table .hektik-tally{
+ display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
+}
