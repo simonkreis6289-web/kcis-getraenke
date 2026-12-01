@@ -1,18 +1,18 @@
 /* Notizen und Satzung: separate Club-Dokumente, Live-Abgleich und seitenweiser Editor. */
 (() => {
  const model=window.KCClubContent,$=id=>document.getElementById(id);
- let club='',epoch=0,unsubs=[],data={},ready={},view=null,viewReady=false,busy=false,message='',frame=0;
+ let club='',epoch=0,unsubs=[],data={},ready={},view=null,viewReady=false,busy=false,message='',frame=0,calendar=null;
  const readers={},editors={},drafts={},pending=new Map();
  const id=prefix=>prefix+(crypto.randomUUID?.()||Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));
  function cache(){try{localStorage.setItem('kcis_club_content_'+club,JSON.stringify(data));}catch(e){/* Ein voller lokaler Cache verändert keine Cloud-Daten. */}}
- function stop(){epoch++;for(const off of unsubs)off?.();unsubs=[];club='';data={};ready={};view=null;viewReady=false;busy=false;message='';pending.clear();for(const key of ['notes','statutes','penalties']){delete drafts[key];readers[key]?.reset();}renderPanels();}
+ function stop(){epoch++;for(const off of unsubs)off?.();unsubs=[];club='';calendar=null;data={};ready={};view=null;viewReady=false;busy=false;message='';pending.clear();for(const key of ['notes','statutes','penalties']){delete drafts[key];readers[key]?.reset();}renderPanels();}
  function connect(){
   const target=typeof ACTIVE_CLUB!=='undefined'&&ACTIVE_CLUB?getClubFirestoreId(ACTIVE_CLUB):'';
   if(target===club&&(unsubs.length||!window.firestoreApi?.subscribeClubContent))return;if(club)stop();if(!target)return;club=target;const token=epoch;
   try{data=JSON.parse(localStorage.getItem('kcis_club_content_'+club)||'{}');}catch(e){data={};}
   if(!window.firestoreApi?.subscribeClubContent||!window.firestoreApi?.subscribeToClubState){message='Clubunterlagen werden verbunden. Bei Bedarf die App aktualisieren.';return;}
   for(const kind of ['notes','statutes','penalties'])unsubs.push(window.firestoreApi.subscribeClubContent(club,kind,value=>{if(token!==epoch||club!==target)return;data[kind]=value||null;ready[kind]=true;cache();renderPanels();},()=>{if(token!==epoch||club!==target)return;ready[kind]=false;message='Verbindung zu den Clubunterlagen unterbrochen. Gespeicherte Inhalte bleiben sichtbar.';renderPanels();}));
-  unsubs.push(window.firestoreApi.subscribeToClubState(club,state=>{if(token!==epoch||club!==target)return;view=state?.dashboardClubContent||null;viewReady=true;renderPanels();},()=>{if(token!==epoch||club!==target)return;viewReady=false;renderPanels();}));
+  unsubs.push(window.firestoreApi.subscribeToClubState(club,state=>{if(token!==epoch||club!==target)return;view=state?.dashboardClubContent||null;calendar=state?.clubCalendarData?.clubTermine||state?.clubTermine||calendar;viewReady=true;renderPanels();},()=>{if(token!==epoch||club!==target)return;viewReady=false;renderPanels();}));
  }
  function initialize(){
   for(const kind of ['notes','statutes','penalties']){
@@ -38,13 +38,14 @@
   if(save)save.disabled=busy||!ready[kind]||!navigator.onLine||length>limit||kind==='notes'&&!editors[kind]?.text.trim();
   const count=$('club-'+kind+'-characters');if(count)count.textContent=length.toLocaleString('de-DE')+' / '+limit.toLocaleString('de-DE')+' Zeichen';
   const start=$('club-'+kind+'-edit');if(start){start.disabled=busy||!ready[kind]||!navigator.onLine;start.hidden=!!drafts[kind];}
-  for(const control of $('club-'+kind+'-reader')?.querySelectorAll('[data-note-done],[data-note-delete],[data-note-priority]')||[])control.disabled=busy||!ready[kind]||!navigator.onLine;
+  for(const control of $('club-'+kind+'-reader')?.querySelectorAll('[data-note-done],[data-note-delete],[data-note-priority],[data-note-edit]')||[])control.disabled=busy||!ready[kind]||!navigator.onLine;
   editors[kind]?.setBusy(busy);
   if(kind==='notes'&&$('club-notes-priority'))$('club-notes-priority').disabled=busy;
+  if(kind==='notes'&&$('club-notes-target-date'))$('club-notes-target-date').disabled=busy;
   const cancel=$('club-'+kind+'-cancel');if(cancel)cancel.disabled=busy;
  }
  function renderPanels(){
-  model.noteAlert($('club-notes-alert'),data.notes?.items);
+  model.noteAlert($('club-notes-alert'),data.notes?.items,false,calendar??(typeof clubTermine!=='undefined'?clubTermine:[]));
   initialize();for(const kind of ['notes','statutes','penalties']){
    const root=$('club-'+kind+'-reader');if(!root)continue;const current=model.value(kind,data[kind]),editing=!!drafts[kind];
    if(kind!=='notes'){
@@ -68,10 +69,21 @@
   }catch(error){if(token===epoch&&target===club){message=error.message||'Speichern fehlgeschlagen. Bitte erneut versuchen.';if(/inzwischen/.test(message))pending.delete(key);}return false;}
   finally{if(token===epoch&&target===club){busy=false;renderPanels();}}
  }
- function edit(kind){if(busy||!ready[kind]||!navigator.onLine)return;const current=model.value(kind,data[kind]);drafts[kind]={revision:current.revision,id:kind==='notes'?id('note_'):null};message='';renderPanels();if(kind==='notes'&&$('club-notes-priority'))$('club-notes-priority').value='normal';editors[kind].open(kind==='notes'?'':kind==='penalties'&&window.KCPenaltyTable?current.table:current.text);renderButtons(kind);schedule();requestAnimationFrame(()=>editors[kind].focus());}
+ function edit(kind,noteId){
+  if(busy||!ready[kind]||!navigator.onLine||drafts[kind])return;
+  const current=model.value(kind,data[kind]),note=kind==='notes'&&noteId?current.items.find(n=>n.id===noteId):null;
+  if(noteId&&!note)return;
+  drafts[kind]={revision:current.revision,id:kind==='notes'?(note?.id||id('note_')):null,existing:!!note};message='';renderPanels();
+  if(kind==='notes'){
+   if($('club-notes-priority'))$('club-notes-priority').value=note?model.priority(note):'normal';
+   if($('club-notes-target-date'))$('club-notes-target-date').value=note?note.targetDate||'':model.today();
+   if($('club-notes-editor-label'))$('club-notes-editor-label').textContent=note?'Notiz bearbeiten':'Neue Notiz';
+  }
+  editors[kind].open(kind==='notes'?(note?.text||''):kind==='penalties'&&window.KCPenaltyTable?current.table:current.text);renderButtons(kind);schedule();requestAnimationFrame(()=>editors[kind].focus());
+ }
  function cancel(kind){if(busy)return;if(drafts[kind]?.changed&&!confirm('Ungespeicherten Entwurf verwerfen?'))return;delete drafts[kind];message='';renderPanels();}
- async function save(kind){const draft=drafts[kind];if(!draft||busy)return false;const fields=kind==='notes'?{action:'add',id:draft.id,text:editors[kind].text,priority:$('club-notes-priority')?.value||'normal'}:{action:'save',text:editors[kind].text,...(kind==='penalties'&&editors[kind].table?{table:editors[kind].table}:{})};
-  const target=club,token=epoch,ok=await request('updateClubContent',kind,fields,kind==='notes'?model.value('notes',data.notes).revision:draft.revision);if(ok&&target===club&&token===epoch){delete drafts[kind];message='Gespeichert.';if(kind==='notes')readers.notes.showNote(draft.id);renderPanels();}return ok;
+ async function save(kind){const draft=drafts[kind];if(!draft||busy)return false;const fields=kind==='notes'?{action:draft.existing?'edit':'add',id:draft.id,text:editors[kind].text,priority:$('club-notes-priority')?.value||'normal',targetDate:$('club-notes-target-date')?.value||''}:{action:'save',text:editors[kind].text,...(kind==='penalties'&&editors[kind].table?{table:editors[kind].table}:{})};
+  const target=club,token=epoch,ok=await request('updateClubContent',kind,fields,kind==='notes'&&!draft.existing?model.value('notes',data.notes).revision:draft.revision);if(ok&&target===club&&token===epoch){delete drafts[kind];message='Gespeichert.';if(kind==='notes')readers.notes.showNote(draft.id);renderPanels();}return ok;
  }
  async function done(noteId,checked){if(!ready.notes)return false;return request('updateClubContent','notes',{action:'done',id:noteId,done:checked},model.value('notes',data.notes).revision);}
  async function setPriority(noteId,priority){if(!ready.notes||busy)return false;return request('updateClubContent','notes',{action:'priority',id:noteId,priority},model.value('notes',data.notes).revision);}
@@ -80,8 +92,8 @@
  function turn(kind,delta){return request('setClubContentDashboard',kind,{action:'turn',delta},Number(dashboardControl().view?.revision)||0);}
  function infoTab(key){if(key==='dashboard'){showSideTab('verwaltung','dashboard');return;}const keys=['statutes','penalties'];if(!keys.includes(key))return;for(const value of keys){const panel=$('club-info-'+value);if(panel)panel.hidden=value!==key;}for(const b of document.querySelectorAll('[data-club-info]')){const selected=b.dataset.clubInfo===key;b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;}render();}
  document.addEventListener('keydown',event=>{if(!event.target.matches('[data-club-info]')||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const keys=['statutes','penalties'],index=keys.indexOf(event.target.dataset.clubInfo),key=keys[event.key==='Home'?0:event.key==='End'?1:1-index];infoTab(key);document.querySelector('[data-club-info='+key+']').focus();});
- document.addEventListener('change',event=>{if(event.target.matches('[data-note-priority]')){const input=event.target,next=input.value,note=model.value('notes',data.notes).items.find(n=>n.id===input.dataset.notePriority);input.value=model.priority(note);void setPriority(input.dataset.notePriority,next);}if(event.target.id==='club-notes-priority'&&drafts.notes)drafts.notes.changed=true;if(event.target.matches('[data-note-done]')){const input=event.target;input.checked=!input.checked;void done(input.dataset.noteDone,!input.checked);}});
- document.addEventListener('click',event=>{const button=event.target.closest('[data-note-delete]');if(button)void remove(button.dataset.noteDelete);});
+ document.addEventListener('change',event=>{if(event.target.matches('[data-note-priority]')){const input=event.target,next=input.value,note=model.value('notes',data.notes).items.find(n=>n.id===input.dataset.notePriority);input.value=model.priority(note);void setPriority(input.dataset.notePriority,next);}if(['club-notes-priority','club-notes-target-date'].includes(event.target.id)&&drafts.notes)drafts.notes.changed=true;if(event.target.matches('[data-note-done]')){const input=event.target;input.checked=!input.checked;void done(input.dataset.noteDone,!input.checked);}});
+ document.addEventListener('click',event=>{const button=event.target.closest('[data-note-delete]');if(button)void remove(button.dataset.noteDelete);const editButton=event.target.closest('[data-note-edit]');if(editButton)edit('notes',editButton.dataset.noteEdit);});
  document.addEventListener('keydown',event=>{
   const kind=['statutes','penalties'].find(key=>drafts[key]);if(!kind||event.defaultPrevented)return;
   if(event.key==='Escape'){event.preventDefault();cancel(kind);return;}
@@ -89,6 +101,7 @@
   const controls=[...$('club-'+kind+'-stage').querySelectorAll('button,textarea')].filter(el=>!el.disabled&&el.getClientRects().length),first=controls[0],last=controls.at(-1);
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
  });
+ if(typeof setInterval==='function')setInterval(()=>model.noteAlert($('club-notes-alert'),data.notes?.items,false,calendar??(typeof clubTermine!=='undefined'?clubTermine:[])),60000)?.unref?.();
  window.addEventListener('resize',schedule);window.visualViewport?.addEventListener('resize',schedule);window.addEventListener('online',render);window.addEventListener('offline',renderPanels);
  window.KCClubContentApp=Object.freeze({render,stop,edit,cancel,save,done,setPriority,remove,toggle,turn,infoTab,schedule,refreshDashboardControls});
 })();
