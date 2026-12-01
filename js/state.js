@@ -1,4 +1,4 @@
-const APP_VERSION = '20261130-339';
+const APP_VERSION = '20261201-340';
 const APPVersionSelf = 'V339 © SK';
 const APP_LAST_UPDATE = '30.11.2026, 10:21 Uhr';
 

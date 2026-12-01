@@ -63,9 +63,9 @@
    }
   }else decorate(box,event.root,event.title,event.detail,event.name);
   box.hidden=true;box.classList.remove('toast-visible','toast-leaving');
-  const show=()=>{box.hidden=false;void box.offsetHeight;
+  const show=()=>{const total=Math.max(0,Number(event.seconds)||0)*1000,transition=total*.12;box.style.transitionDuration=transition+'ms';box.hidden=false;void box.offsetHeight;
   requestAnimationFrame(()=>box.classList.add('toast-visible'));
-  activeTimer=setTimeout(()=>{box.classList.remove('toast-visible');box.classList.add('toast-leaving');exitTimer=setTimeout(()=>{box.hidden=true;window.KCToastStack?.release(box);exitTimer=null;next();},420);},Math.max(1,event.seconds)*1000);
+  activeTimer=setTimeout(()=>{box.classList.remove('toast-visible');box.classList.add('toast-leaving');exitTimer=setTimeout(()=>{box.hidden=true;window.KCToastStack?.release(box);exitTimer=null;next();},transition);},total*.88);
   };
   if(window.KCToastStack)window.KCToastStack.present(box,show);else show();
  }

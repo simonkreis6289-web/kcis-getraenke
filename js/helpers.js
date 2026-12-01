@@ -7,16 +7,12 @@ window.showToast = function showToast(msg, type = '') {
   if (!t) return;
 
   clearTimeout(window.toastTimer);
-
+  const total=(window.KCDashboardLayout?.penaltyBookings(typeof dashboardSettings==='undefined'?null:dashboardSettings?.penaltyBookings)?.appSeconds??2.6)*1000;
+  if(!total){t.className='';return;}
+  t.style.transition='opacity '+total*.12+'ms ease, transform '+total*.12+'ms ease';
   t.textContent = msg;
   t.className = type ? `show ${type}` : 'show';
-
-  window.toastTimer = setTimeout(() => {
-    t.className = '';
-    setTimeout(() => {
-      t.textContent = '';
-    }, 250);
-  }, 2600);
+  window.toastTimer = setTimeout(() => {t.className='';},total*.88);
 };
 
 window.escapeForJs = function escapeForJs(str) {

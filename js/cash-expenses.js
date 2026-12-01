@@ -50,6 +50,7 @@ async function submitStrafenClose(event){
   try{
     const snapshot={...getStrafenSnapshot(),laneCostCents:cents,laneExpenseExcluded:document.getElementById('close-lane-excluded').checked,
       laneElapsedSeconds:draft.seconds,laneHourlyRate:draft.rate,laneCalculatedCents:draft.calculatedCents};
+    snapshot.statisticsSnapshot=KCPeriodStats.snapshot(snapshot,persons,draft);
     const pdf=await generateStrafenPDF(snapshot);
     draft.revision=await archiveStrafenEvent(snapshot,draft);archived=true;
     pdf.save(draft.safeName+'_Strafenabrechnung_'+KCBirthdays.today()+'.pdf');
