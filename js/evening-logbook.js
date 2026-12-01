@@ -4,7 +4,7 @@
  const personName=p=>String(p?.name||''),amount=v=>Math.round(num(v)*100),short=v=>String(v??'').slice(0,300);
  const names=rows=>new Map((rows||[]).filter(r=>r&&typeof r==='object').map((r,i)=>[String(r.id||r.name||'position_'+i),r]));
  const gameName=key=>window.KCGameFinePolicy?.titles?.[key]||window.KCExtraGames?.titles?.[key]||key;
- const physical=stats=>stats.gutters?'Gosse':stats.wreaths?'Kranz':stats.nines?'9er':stats.pins?stats.pins+' Pins':'Durchgeworfen (0)';
+ const physical=stats=>stats.notThrough?'Vorbeigeworfen':stats.gutters?'Gosse':stats.wreaths?'Kranz':stats.nines?'9er':stats.pins?stats.pins+' Pins':'Durchgeworfen (0)';
  const catalog=(state,key)=>new Map((state[key]||[]).map(r=>[r.key,r.label]));
  function lines(before,after,documents=[]){
   const out=[],add=(kind,text,details={})=>out.push({kind,text:short(text),...details});

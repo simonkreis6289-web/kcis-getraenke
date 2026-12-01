@@ -64,6 +64,12 @@ function clubGameControls(key,s,disabled){
    '<button class="secondary-btn" type="button" data-club-ticket-random '+disabled+' onclick="clubGameRandomTicket()">Zufallszahlen</button>'+
    '<span data-club-ticket-status aria-live="polite">'+clubGameTicketStatus(d.selected)+'</span></div></div>';
  }
+ if(key==='hektik')return '<div class="club-game-choices"><strong>Gefallene Kegel markieren</strong>'+clubGameRack({standing:s.standing,selected:d.selected,buttons:true,disabled:!!disabled})+
+ '<div class="ind-actions"><button data-club-book-pins class="primary-btn" '+(disabled||!d.selected.length?'disabled':'')+' onclick="clubGameBookPins(\'hektik\')">Wurf buchen</button>'+
+ '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'vorbei\'})">Vorbeigeworfen</button>'+
+ '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'miss\'})">0 · Durchgeworfen</button>'+
+ '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'gosse\'})">Gosse</button>'+
+ '<button '+(disabled||s.standing.length!==9?'disabled':'')+' onclick="indRun(\'hektik\',\'throw\',{kind:\'kranz\'})">👑 Kranz (8)</button></div></div>';
  if(key==='swingerclub')return s.phase==='pairs'?swingerAppPairs(s,d,disabled):swingerAppTurn(s,d,disabled);
  if(g.physical(key)){
   const prices=s.config.pinCents;

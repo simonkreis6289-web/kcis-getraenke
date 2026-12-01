@@ -216,10 +216,11 @@ function clubLottoTurn(s,current,phase){
   '</b> Holz gesamt</span>'+goal+
   '</div></div></section>';
 }
-function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor}={}){
+function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor,avatar}={}){
  const g=window.KCClubGames,key=s.gameKey,current=g.current(key==='abschreibung'&&abschreibungFrame?.holding?abschreibungFrame.before:s),escape=clubGameEscape,money=clubGameMoney;
  const last=s.history.findLast(e=>e.action==='throw');
  let phase='',body='',visual='',impact='',turnDetail='',showTurn=true;
+ if(['hektik','boesesieben','lasvegas'].includes(key))return renderNewClubBoard(s,{controls,dashboard,playerColor,avatar});
  if(key==='abschreibung'){
   phase='Runde '+s.round;
   if(last){
@@ -285,4 +286,33 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
   !showTurn||key==='swingerclub'&&controls?'':'<div class="ind-turn extra-turn">'+(current?'🎳 '+escape(current)+' · ':'')+phase+turnDetail+'</div>':
   '<p class="club-game-highlight">Spiel beendet'+(key==='swingerclub'&&s.winners.length?' · 🏆 '+s.winners.map(escape).join(' · '):'')+'</p>')+
   controls+visual+body+impact+'<p class="ind-help">'+escape(g.summary(key,s.config))+'</p></section>';
+}
+
+
+function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar}={}){
+ const g=window.KCClubGames,key=s.gameKey,current=g.current(s),esc=clubGameEscape,last=s.history.at(-1),rank=n=>s.winners.includes(n)?'🏆':s.loserGroups.find(x=>x.names.includes(n))?.rank?String(s.loserGroups.find(x=>x.names.includes(n)).rank)+'. V':'';
+ const color=n=>{const c=playerColor?.(n);return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#4674a4';};
+ const person=n=>'<span class="new-game-person'+(s.active&&current===n?' is-thrower':'')+'" style="border-left:4px solid '+color(n)+'">'+(dashboard&&avatar?avatar(n).outerHTML+' '+esc(n):typeof sixAvatar==='function'&&!dashboard?sixAvatar(n):esc(n))+'</span>';
+ const rowData=n=>window.KCPlayerRows?.row?.(n)||'';
+ const group=window.KCPlayerRows?.group?.(key,s)||'';
+ const tally=n=>'<span class="hektik-tally" aria-label="'+n+' Strafstriche">'+Array.from({length:n},()=>'<i></i>').join('')+'</span>';
+ const rowClass=n=>s.active&&current===n?'club-game-active-row':'';
+ let board='',phase='';
+ if(key==='hektik'){
+  phase='Runde '+s.round+' / '+s.config.rounds+' · Wurf '+(s.hektikThrows+1)+' / 4';
+  const names=s.finished?s.players.slice().sort((a,b)=>s.scores[a]-s.scores[b]||(s.config.pinTie?s.pinTotals[a]-s.pinTotals[b]:0)):s.players;
+  board='<div class="'+(dashboard||!s.active?'club-game-score-layout':'hektik-app-score')+'">'+(dashboard||!s.active?'<aside class="club-game-visual"><strong>'+esc(s.active?current:'Kegelbild')+'</strong>'+clubGameRack({standing:s.standing})+'<b>'+s.standing.length+' Kegel stehen</b></aside>':'')+'<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Spieler</th>'+Array.from({length:s.config.rounds},(_,i)=>'<th>R'+(i+1)+'</th>').join('')+'<th>Σ</th>'+(s.config.pinTie?'<th>Pins</th>':'')+'<th>Rang</th></tr></thead><tbody'+group+'>'+names.map(n=>'<tr'+rowData(n)+' class="'+rowClass(n)+'"><th>'+person(n)+'</th>'+Array.from({length:s.config.rounds},(_,i)=>'<td>'+(s.hektikRounds[n][i]===undefined?'—':s.hektikRounds[n][i]===0?'✓':tally(s.hektikRounds[n][i]))+'</td>').join('')+'<td><b>'+s.scores[n]+'</b></td>'+(s.config.pinTie?'<td>'+s.pinTotals[n]+'</td>':'')+'<td>'+rank(n)+'</td></tr>').join('')+'</tbody></table></div></div>';
+ }else if(key==='boesesieben'){
+  phase='Runde '+s.round+' · Ziel 70 Punkte';
+  const names=s.finished?s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]):s.players;
+  board='<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Spieler</th><th>Fortschritt</th><th>Punkte</th><th>Rang</th></tr></thead><tbody'+group+'>'+names.map(n=>'<tr'+rowData(n)+' class="'+rowClass(n)+'"><th>'+person(n)+'</th><td><progress max="70" value="'+Math.max(0,Math.min(70,s.scores[n]))+'"></progress></td><td><strong class="new-game-score"'+(window.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td><td>'+rank(n)+'</td></tr>').join('')+'</tbody></table></div>';
+  if(last?.path)board+=clubGameImpact(last,esc(last.name),last.beforePoints,last.path.at(-1),last.path.length>1?'Böse Sieben · '+last.path.join(' → '):'Punkte addiert');
+ }else{
+  phase='Runde '+s.round+' / '+s.config.rounds+' · '+s.series.length+' / 10 Würfe';
+  const teams=s.finished?s.pairs.slice().sort((a,b)=>b.points-a.points):s.pairs;
+  board='<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Team</th>'+Array.from({length:s.config.rounds},(_,i)=>'<th>R'+(i+1)+'</th>').join('')+'<th>Gesamt</th><th>Rang</th></tr></thead><tbody'+group+'>'+teams.map(t=>'<tr'+rowData(t.id)+' class="'+(s.active&&s.pairs[s.index]===t?'club-game-active-row':'')+'"><th style="border-left:6px solid '+color(t.names[0])+'">'+t.names.map(person).join('')+'</th>'+Array.from({length:s.config.rounds},(_,i)=>{const r=t.rounds[i];return '<td>'+(r?r.failed?'½ → '+r.total:r.value:'—')+'</td>';}).join('')+'<td><strong class="new-game-score"'+(window.KCPlayerRows?.score?.(t.id)||'')+'>'+t.points+'</strong></td><td>'+rank(t.names[0])+'</td></tr>').join('')+'</tbody></table></div>';
+  if(s.active)board+='<aside class="club-game-impact"><strong>'+esc(current)+' · '+s.series.join(' · ')+'</strong><span>'+s.calculation.map(esc).join(' · ')+'</span><b>'+s.roundValue+' Punkte · '+(10-s.series.length)+' Würfe verbleiben</b><small>'+(s.series.length<2?'Pflichtwürfe':'Sichern oder Risiko eingehen')+'</small></aside>';
+  if(last?.roundOutcome){const r=last.roundOutcome;board+='<aside class="club-game-impact"><strong>'+(r.failed?'Runde verloren · Halbierung':'Runde gesichert')+'</strong><b>'+r.before+' → '+r.after+'</b><small>'+r.calculation.map(esc).join(' · ')+'</small></aside>';}
+ }
+ return '<section class="ind-board extra-board club-game-board new-club-game" data-extra-game="'+key+'"><div class="ind-turn extra-turn">'+(s.active?'🎳 '+esc(current)+' · '+phase:'Spiel beendet')+'</div>'+controls+board+'<p class="ind-help">'+esc(g.summary(key,s.config))+'</p></section>';
 }

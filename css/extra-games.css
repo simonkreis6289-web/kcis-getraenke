@@ -274,3 +274,16 @@
 #game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(5){width:14%}
 #game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(6){width:10%}
 #game-body .pfaelzer-tv-fit-board .pfaelzer-strikes{width:100%;min-width:0}
+.new-club-game .ind-table{width:100%;table-layout:fixed}
+.new-club-game .ind-table th,.new-club-game .ind-table td{white-space:normal;overflow-wrap:anywhere}
+.new-game-person{display:block;padding:4px 6px}
+.new-game-score{font-size:clamp(20px,3vw,48px)}
+.new-club-game progress{width:100%;accent-color:#2874a9}
+.hektik-tally{display:inline-flex;align-items:center;gap:4px;justify-content:center}
+.hektik-tally i{height:22px;width:3px;border-radius:2px;background:currentColor;display:inline-block}
+.new-game-person .seat-avatar{vertical-align:middle;margin-right:5px;width:28px;height:28px;display:inline-flex}
+.new-club-game .club-game-impact{overflow-wrap:anywhere;white-space:normal}
+.tv-board .new-club-game .ind-table-scroll{overflow:hidden;min-height:0}
+.tv-board .new-club-game .ind-table th,.tv-board .new-club-game .ind-table td{padding:3px 5px}
+.tv-board .new-club-game .new-game-person{font-size:clamp(10px,1vw,22px);padding:2px 4px}
+.new-game-person.is-thrower{background:#d6e8fa;font-weight:800;border-radius:4px}

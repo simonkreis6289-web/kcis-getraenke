@@ -6,7 +6,7 @@
   const active=p=>p&&p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly;
   if(game?.category==='pairs'){
    let lineups=state?.teams||[];
-   if(game.key==='swingerclub'&&state?.id){
+   if(['swingerclub','lasvegas'].includes(game.key)&&state?.id){
     // While new partners are being chosen, pairs still contains the previous round's teams.
     const round=state.phase==='pairs'?state.round-1:state.round;
     lineups=(state.pairs||[]).map((pair,index)=>({id:'r'+round+'-t'+(index+1),players:pair.names}));
