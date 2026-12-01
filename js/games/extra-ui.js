@@ -18,7 +18,7 @@ function extraDraft(key){const stamp=ACTIVE_CLUB+'|'+currentEveningStartedAt;ret
 function extraStart(key){
  const names=indDraft(key).names,d=extraDraft(key);if(key==='lasvegas'&&names.length<2){showToast('Bitte mindestens zwei Spieler auswählen.','error');return;}if(['ballermann','parteienspiel'].includes(key)&&typeof gameSetupCheckGroups==='function'&&!gameSetupCheckGroups(key))return;
  if(key==='parteienspiel'&&!['T1','T2'].includes(d.startTeam))return extraDraw(key);
- return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config:extraConfig(key),startTeam:d.startTeam,starter:names.includes(d.starter)?d.starter:names[0],...(['swingerclub','lasvegas','duell'].includes(key)?{pairs:gameSetupTeams(key).map(names=>({names}))}:{})});
+ return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config:extraConfig(key),startTeam:d.startTeam,starter:names.includes(d.starter)?d.starter:names[0],...(['swingerclub','lasvegas','duell'].includes(key)?{pairs:gameSetupPairPayload(key)}:{})});
 }
 function extraChooseTeam(team){if(!['T1','T2'].includes(team)||indBusy.ballermann)return;extraDraft('ballermann').startTeam=team;renderIndividualGame('ballermann');}
 function extraDraw(key){
