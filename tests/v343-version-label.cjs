@@ -12,3 +12,11 @@ test('one version source drives app, dashboard, cache and compatibility output',
  assert(read('dashboard-compat.html').includes('tv-compat/dashboard.js?v='+r.version));
  assert(read('tv-compat/dashboard.js').includes(r.version));
 });
+
+test('dashboard suppresses decorative player color dots globally without removing game-specific colors',()=>{
+ const css=fs.readFileSync('css/dashboard-layout.css','utf8');
+ assert.match(css,/#game-body \[data-dashboard-player\]::before\{content:none;display:none\}/);
+ assert.doesNotMatch(css,/#game-body \[data-dashboard-player\]::before\{[^}]*background:var\(--dashboard-player-color\)/);
+ const board=fs.readFileSync('dashboard.html','utf8');
+ assert.match(board,/setProperty\('--dashboard-player-color',playerColor\(/);
+});
