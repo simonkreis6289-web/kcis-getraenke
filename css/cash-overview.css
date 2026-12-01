@@ -108,3 +108,25 @@ table input[type="number"]{text-align:center}
 #legacy-statistics-controls>details{margin:0 0 12px}
 
 .gs-vegas-players>div{display:flex;flex-wrap:wrap;gap:8px 14px}.gs-vegas-players label{display:flex;align-items:center;gap:4px}
+/* Unified statistics controls, using current app theme tokens. */
+#tab-strafen-statistik .stats-filter-card{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:12px;border:1px solid var(--border,#becbe0);border-radius:12px;background:var(--surface2,#f4f7fc);margin:8px 0}
+#tab-strafen-statistik label{font-size:13px;font-weight:650;color:var(--text,#17233d)}
+#tab-strafen-statistik select,#tab-strafen-statistik input[type=date]{box-sizing:border-box;min-height:38px;border:1px solid var(--border,#9fb4cb);border-radius:8px;padding:7px 10px;background:var(--surface,#fff);color:var(--text,#17233d);font:inherit;max-width:100%;color-scheme:light dark}
+#tab-strafen-statistik select:focus,#tab-strafen-statistik input[type=date]:focus{outline:2px solid #3e86cf;outline-offset:1px}
+#tab-strafen-statistik input:disabled,#tab-strafen-statistik select:disabled{opacity:.55;cursor:not-allowed}
+#tab-strafen-statistik details{flex:1 1 330px;min-width:0;border:1px solid var(--border,#becbe0);border-radius:9px;padding:9px 10px;background:var(--surface,#fff)}
+#tab-strafen-statistik summary{font-weight:750;cursor:pointer;list-style:none;padding:4px 0;display:flex;justify-content:space-between;align-items:center;color:var(--text,#17233d)}
+#tab-strafen-statistik summary::-webkit-details-marker{display:none}#tab-strafen-statistik summary::after{content:'⌄';font-size:20px}#tab-strafen-statistik details[open] summary::after{transform:rotate(180deg)}
+#period-players,#period-categories{gap:6px;padding:6px 0}
+#period-players .stats-choice,#period-categories .stats-choice{display:inline-flex;position:relative;cursor:pointer;min-width:0}
+.stats-choice input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.stats-choice-content{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 9px;border:1px solid var(--border,#a9bbce);border-radius:8px;background:var(--surface2,#f1f5fa);color:var(--text,#17233d);box-sizing:border-box}
+.stats-choice input:checked+.stats-choice-content{background:#dcecff;color:#164778;border-color:#5289c4;box-shadow:inset 0 0 0 1px #5289c4}
+.stats-choice input:focus-visible+.stats-choice-content{outline:2px solid #367cc4;outline-offset:2px}
+.stats-choice-avatar{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;flex:0 0 24px}
+.stats-choice-avatar .person-avatar{width:24px;height:24px;min-width:24px;font-size:10px}
+.stats-choice-icon{font-size:15px}
+#tab-strafen-statistik .stats-select-button{padding:5px 12px;min-height:30px;margin:4px 4px 0 0}
+.period-dashboard-button[aria-pressed=true]{background:#176a49!important;color:#fff!important;border-color:#176a49!important}
+#tab-strafen-statistik .period-statistics{table-layout:auto;width:100%;min-width:0}
+#tab-strafen-statistik .period-statistics td,#tab-strafen-statistik .period-statistics th{white-space:normal;overflow-wrap:anywhere;min-width:0;padding:5px 6px}

@@ -64,12 +64,12 @@ function clubGameControls(key,s,disabled){
    '<button class="secondary-btn" type="button" data-club-ticket-random '+disabled+' onclick="clubGameRandomTicket()">Zufallszahlen</button>'+
    '<span data-club-ticket-status aria-live="polite">'+clubGameTicketStatus(d.selected)+'</span></div></div>';
  }
- if(key==='hektik')return '<div class="club-game-choices"><strong>Gefallene Kegel markieren</strong>'+clubGameRack({standing:s.standing,selected:d.selected,buttons:true,disabled:!!disabled})+
- '<div class="ind-actions"><button data-club-book-pins class="primary-btn" '+(disabled||!d.selected.length?'disabled':'')+' onclick="clubGameBookPins(\'hektik\')">Wurf buchen</button>'+
- '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'vorbei\'})">Vorbeigeworfen</button>'+
- '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'miss\'})">0 · Durchgeworfen</button>'+
- '<button '+disabled+' onclick="indRun(\'hektik\',\'throw\',{kind:\'gosse\'})">Gosse</button>'+
- '<button '+(disabled||s.standing.length!==9?'disabled':'')+' onclick="indRun(\'hektik\',\'throw\',{kind:\'kranz\'})">👑 Kranz (8)</button></div></div>';
+ if(['hektik','duell'].includes(key))return '<div class="club-game-choices"><strong>Gefallene Kegel markieren</strong>'+clubGameRack({standing:s.standing,selected:d.selected,buttons:true,disabled:!!disabled})+
+ '<div class="ind-actions"><button data-club-book-pins class="primary-btn" '+(disabled||!d.selected.length?'disabled':'')+' onclick="clubGameBookPins(\''+key+'\')">Wurf buchen</button>'+
+ '<button '+disabled+' onclick="indRun(\''+key+'\',\'throw\',{kind:\'vorbei\'})">Vorbeigeworfen</button>'+
+ '<button '+disabled+' onclick="indRun(\''+key+'\',\'throw\',{kind:\'miss\'})">0 · Durchgeworfen</button>'+
+ '<button '+disabled+' onclick="indRun(\''+key+'\',\'throw\',{kind:\'gosse\'})">Gosse</button>'+
+ '<button '+(disabled||s.standing.length!==9?'disabled':'')+' onclick="indRun(\''+key+'\',\'throw\',{kind:\'kranz\'})">👑 Kranz (8)</button></div></div>';
  if(key==='swingerclub')return s.phase==='pairs'?swingerAppPairs(s,d,disabled):swingerAppTurn(s,d,disabled);
  if(g.physical(key)){
   const prices=s.config.pinCents;
@@ -163,7 +163,7 @@ function renderClubGameSettings(){
   for(const el of panel.querySelectorAll('[data-abschreibung-self-pin]'))el.checked=g.selfPins(config).includes(Number(el.dataset.abschreibungSelfPin));
   for(const el of panel.querySelectorAll('[data-club-setting]')){
    const field=el.dataset.clubSetting,value=el.dataset.pinIndex===undefined?config[field]:config[field][Number(el.dataset.pinIndex)];
-   if(el.type==='checkbox')el.checked=value;else el.value=value;
+   if(el.type==='checkbox')el.checked=value;else el.value=el.hasAttribute('data-club-cents')?(Number(value)/100).toFixed(2):value;
   }
   if(key==='abschreibung'){
    const select=panel.querySelector('[data-club-setting="valuation"]');
@@ -177,7 +177,7 @@ async function saveClubGameSettings(key){
  for(const el of panel.querySelectorAll('[data-club-setting]')){
   const valuation=el.closest('[data-abschreibung-valuation]')?.dataset.abschreibungValuation;
   if(valuation&&valuation!==config.valuation)continue;
-  const field=el.dataset.clubSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:Number(el.value)):el.value;
+  const field=el.dataset.clubSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:el.hasAttribute('data-club-cents')?Math.round(Number(el.value)*100):Number(el.value)):el.value;
   if(el.dataset.pinIndex===undefined)config[field]=value;else config[field][Number(el.dataset.pinIndex)]=value;
  }
  if(key==='abschreibung')config.selfPins=[...panel.querySelectorAll('[data-abschreibung-self-pin]')]

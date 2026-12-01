@@ -4,6 +4,7 @@
  function list(catalog,custom=[]){const known=new Map(catalog.flatMap(g=>[[norm(g.title),g],[norm(g.key),g]])),out=catalog.filter(g=>window.KCGameOverview.category(g.key)!=='solo').map(g=>({...g,category:window.KCGameOverview.category(g.key)}));for(const name of custom)if(!known.has(norm(name))&&!out.some(g=>norm(g.title)===norm(name)))out.push({key:'custom_'+norm(name),title:name,category:'sides'});return out.sort((a,b)=>a.title.localeCompare(b.title,'de'));}
  function teams(game,state,people,label){
   const active=p=>p&&p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly;
+  if(game?.key==='duell'){return (state?.duelDrinkLosers||[]).map(t=>{const members=t.names.map(n=>people.find(p=>p.name===n)).filter(active);return {id:'duel:'+state.id+':'+t.round+':'+t.side,label:(t.side==='red'?'Rot':'Schwarz')+(t.round?' · Durchgang '+t.round:''),members,available:!!state.finished&&members.length===t.names.length,gameId:state.id,teamId:t.round+':'+t.side};});}
   if(game?.category==='pairs'){
    let lineups=state?.teams||[];
    if(['swingerclub','lasvegas'].includes(game.key)&&state?.id){
