@@ -71,3 +71,27 @@ test('mixed physical throws are Schnapszahlen by game value in app and TV, inclu
  }
  const css=read('css/extra-games.css');assert.match(css,/animation:haus-schnaps-row-blink 1.5s ease-in-out infinite/);
 });
+
+test('each house-number game saves its own color and both renderers use one animation for all marked rows',()=>{
+ for(const mode of ['hoch','tief']){
+  const f=fixture(mode),other=mode==='hoch'?'tief':'hoch';
+  for(const kind of ['hoch','tief']){
+   for(const [field,type,value] of [['kranz','number','8'],['schnaps-color','color','#2468ac']]){
+    const input=f.document.createElement('input');input.id='haus-'+kind+'-'+field;input.type=type;input.value=value;f.document.body.append(input);
+   }
+  }
+  f.c.hausnummerSettings={hoch:{schnapsColor:'#a82fc1',kranz:12},tief:{schnapsColor:'#a82fc1',kranz:0}};
+  let saves=0;f.c.persistState=()=>saves++;f.c.showToast=()=>{};
+  f.c.saveHausSettings(mode);
+  assert.equal(saves,1);
+  assert.equal(f.c.hausnummerSettings[mode].schnapsColor,'#2468ac');
+  assert.equal(f.c.hausnummerSettings[other].schnapsColor,'#a82fc1');
+  f.c.state.hausnummerSettings=f.c.hausnummerSettings;
+  for(const player of ['A','B'])f.s.rows[player]=[3,3,3].map(gameValue=>({gameValue}));
+  for(const parent of f.render()){
+   assert(parent.classList.contains('haus-schnaps-group'));
+   assert.equal(parent.style.getPropertyValue('--haus-schnaps-peak'),'#2468ac66');
+   assert.equal(parent.querySelectorAll('.haus-schnaps-row').length,2);
+  }
+ }
+});

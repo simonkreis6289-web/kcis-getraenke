@@ -237,10 +237,10 @@
 .haus-score-row.is-winner .haus-digit.filled{background:#ffe8a6;color:#624204}
 .haus-score-row.is-current .haus-digit.filled{background:#cde5fb;color:#194e74}
 /* Schnapszahl: a fresh completed house number pulses once before the turn moves. */
-[data-player-rows] .player-row-pulse{position:relative;z-index:2;transform-origin:center;animation:player-row-pulse .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}
+[data-player-rows] .player-row-pulse:not(.haus-schnaps-row){position:relative;z-index:2;transform-origin:center;animation:player-row-pulse .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}
 @keyframes player-row-pulse{0%,100%{scale:1;background-color:#f7e7ff;box-shadow:inset 0 0 0 2px #b84acb;color:#4b1c5b}50%{scale:1.012;background-color:#e8bdff;box-shadow:inset 0 0 0 3px #a82fc1,0 0 12px #bb60d966;color:#3c124c}}
-@supports not (scale:1){.player-row-pulse .haus-digit,.player-row-pulse .haus-score,.player-row-pulse .haus-player{animation:house-pulse-content .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}@keyframes house-pulse-content{50%{transform:scale(1.025)}}}
-@media(prefers-reduced-motion:reduce){[data-player-rows] .player-row-pulse,.player-row-pulse .haus-digit,.player-row-pulse .haus-score,.player-row-pulse .haus-player{animation:none}}
+@supports not (scale:1){.player-row-pulse:not(.haus-schnaps-row) .haus-digit,.player-row-pulse:not(.haus-schnaps-row) .haus-score,.player-row-pulse:not(.haus-schnaps-row) .haus-player{animation:house-pulse-content .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}@keyframes house-pulse-content{50%{transform:scale(1.025)}}}
+@media(prefers-reduced-motion:reduce){[data-player-rows] .player-row-pulse,.player-row-pulse:not(.haus-schnaps-row) .haus-digit,.player-row-pulse:not(.haus-schnaps-row) .haus-score,.player-row-pulse:not(.haus-schnaps-row) .haus-player{animation:none}}
 /* Let the Pfälzerspiel table fill the TV's available height. */
 #game-body .pfaelzer-tv-fit-board{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;padding:8px;overflow:hidden}
 #game-body .pfaelzer-tv-fit-board [data-extra-game="pfaelzer"]{box-sizing:border-box;flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:5px;margin:0;padding:0;border:0}
@@ -428,21 +428,26 @@
  display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
 }
 
-/* Keep the whole completed row marked until the next game or undo. */
-.haus-schnaps-row,
-.haus-schnaps-row > td,
-.haus-schnaps-row .haus-slot-filled,
-.haus-schnaps-row .haus-digit {
- background-color:#f6e3ff;
+/* One inherited color animation keeps all highlighted rows in phase during reordering. */
+.haus-schnaps-group {
+ color:var(--haus-schnaps-start,#a82fc120);
  animation:haus-schnaps-row-blink 1.5s ease-in-out infinite;
 }
+.haus-schnaps-group > .haus-schnaps-row.haus-score-row,
+.haus-table .haus-schnaps-group > .haus-schnaps-row {
+ color:inherit;
+ background-color:currentColor;
+}
+.haus-table .haus-schnaps-group > tr:not(.haus-schnaps-row),
+.haus-table .haus-schnaps-row > td { color:var(--text,#202b40); }
+.haus-sport-board .haus-schnaps-row > :not(.haus-position) { color:#193550; }
+.haus-schnaps-row > td,
+.haus-schnaps-row .haus-slot-filled,
+.haus-schnaps-group > .haus-schnaps-row .haus-digit.filled { background-color:transparent; }
 @keyframes haus-schnaps-row-blink {
- 0%,100% { background-color:#f6e3ff; }
- 50% { background-color:#d6a4ef; }
+ 0%,100% { color:var(--haus-schnaps-start,#a82fc120); }
+ 50% { color:var(--haus-schnaps-peak,#a82fc166); }
 }
 @media(prefers-reduced-motion:reduce){
- .haus-schnaps-row,
- .haus-schnaps-row > td,
- .haus-schnaps-row .haus-slot-filled,
- .haus-schnaps-row .haus-digit { animation:none; }
+ .haus-schnaps-group { animation:none; }
 }
