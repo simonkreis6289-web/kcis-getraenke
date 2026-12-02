@@ -156,15 +156,24 @@
   const stationLabel=element('label',undefined,'dashboard-popup-option'),station=element('input');
   station.type='checkbox';station.id='dashboard-event-toast-station';station.checked=draft.eventToasts.station;station.disabled=busy;
   station.onchange=()=>{draft.eventToasts.station=station.checked;draw();};
-  stationLabel.append(station,document.createTextNode('Buchungen am TV anzeigen'));
+  stationLabel.append(station,document.createTextNode('Buchungen in App und Dashboard anzeigen'));
   const stationDuration=element('label',undefined,'dashboard-popup-option');
   stationDuration.htmlFor='dashboard-station-seconds';
   stationDuration.append(document.createTextNode('Thekenbuchungen anzeigen für '),duration(stationDuration.htmlFor,draft.eventToasts.stationSeconds,0,30,v=>draft.eventToasts.stationSeconds=v),document.createTextNode(' Sekunden · 0 = aus'));
-  const stationColor=element('label',undefined,'dashboard-popup-option'),stationPicker=element('input');
-  stationPicker.id='dashboard-event-toast-color-station';stationPicker.type='color';stationPicker.value=draft.eventToasts.colors.station;stationPicker.disabled=busy||!station.checked;
-  stationPicker.oninput=()=>draft.eventToasts.colors.station=stationPicker.value;
-  stationColor.htmlFor=stationPicker.id;stationColor.append(document.createTextNode('Hintergrundfarbe der Buchungsanzeige '),stationPicker);
-  box.append(stationLabel,stationDuration,stationColor);
+  function stationColorPicker(id,title,value,onChange){
+   const label=element('label',undefined,'dashboard-popup-option'),picker=element('input');
+   picker.id=id;
+   picker.type='color';
+   picker.value=value;
+   picker.disabled=busy||!station.checked;
+   picker.oninput=()=>onChange(picker.value);
+   label.htmlFor=id;
+   label.append(document.createTextNode(title),picker);
+   return label;
+  }
+  box.append(stationLabel,stationDuration,
+   stationColorPicker('dashboard-event-toast-color-station','Farbverlauf · Startfarbe',draft.eventToasts.colors.station,value=>draft.eventToasts.colors.station=value),
+   stationColorPicker('dashboard-event-toast-color-station-end','Farbverlauf · Endfarbe',draft.eventToasts.stationGradientEnd,value=>draft.eventToasts.stationGradientEnd=value));
 
   box=section('milestones','Meilenstein-Toasts');
   box.append(element('p','Pin-Meilensteine werden je Kegelabend einmal ausgelöst. Vorladen und Reset lösen keine Meldung aus.'));

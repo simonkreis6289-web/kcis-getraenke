@@ -182,6 +182,6 @@
  window.addEventListener('kc-football-updated',()=>{if(lastTickerRoot)ticker(lastTickerRoot);});
  window.addEventListener('kc-football-clock',()=>{if(lastTickerRoot)ticker(lastTickerRoot);});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePopup();else rotate();});
- window.addEventListener('resize',()=>{positionPopup();resizeSeating();window.KCClubToasts?.positionStation?.();if(!resizeQueued){resizeQueued=true;requestAnimationFrame(tickerFit);}});
+ window.addEventListener('resize',()=>{positionPopup();resizeSeating();if(!resizeQueued){resizeQueued=true;requestAnimationFrame(tickerFit);}});
  window.KCDashboardLayoutTV=Object.freeze({apply,rotate,highlight,ticker,tickerFit,feed});
 })();
