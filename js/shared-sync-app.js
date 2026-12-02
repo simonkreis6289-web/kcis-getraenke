@@ -54,6 +54,7 @@
     server=C.clone(state);
     pending=[];
     project(server);
+    window.KCClubToasts?.feedApp(server,club);
     baseline=snapshot();
     if(old.length&&!changedEvening){
       try{

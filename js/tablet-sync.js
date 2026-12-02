@@ -176,7 +176,11 @@
       baseRevision:predecessor?.baseRevision??s.pending?.baseRevision??s.cloudRevision,
       baseOperation:predecessor?.opId??s.pending?.baseOperation,expectedEvening:predecessor?predecessor.state.currentEveningStartedAt||'':s.cloudEvening,state:C.clean(s.root),documents:[...merged.values()]};
     try{store(s);}catch(error){s.seq=previous.seq;s.pending=previous.pending;s.root=previous.root;throw Error('Tablet-Speicher voll. Buchung wurde nicht übernommen.');}
-    if(!clockOnly){s.ownsClock=true;window.KCPenaltyBookingToasts?.committed(previous.root,s.root);}
+    if(!clockOnly){
+      s.ownsClock=true;
+      window.KCPenaltyBookingToasts?.committed(previous.root,s.root);
+      window.KCClubToasts?.feedApp(s.root,s.club);
+    }
     server=s.root;publish(s);cache();status();clearTimeout(timer);
     timer=setTimeout(()=>{if(!s.retryStopped&&Date.now()>=(s.nextRetryAt||0))void drain(s);},40);return true;
   }
@@ -236,6 +240,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     return s.uploading;
   }
   function begin(club){
+    window.KCClubToasts?.feedApp(null,club);
     current?.link?.close();ready=false;connectionMeasurement=null;
     current=sessions.get(club)||{club,root:null,seq:0,pending:null,inflight:null,uploading:null,error:'',docCache:new Map()};
     current.directConflict=false;current.hasRecoveryArchive=!!localStorage.getItem(recoveryKey(club));
@@ -265,6 +270,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     s.error='';s.failureDiagnostic=null;s.retryFailures=0;s.nextRetryAt=0;s.retryStopped=false;s.eveningConflict=false;
     server=s.root;
     project(s.root,true);
+    window.KCClubToasts?.feedApp(s.root,s.club);
     publish(s);
     status();
   }
@@ -275,6 +281,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     s.link=window.KCDashboardLink?.create({role:'publisher',club:s.club,api:raw,getBase:()=>s.root,onStatus:value=>{s.linkStatus=value;if(current===s)status();}});
     publish(s);
     project(s.root,true);
+    window.KCClubToasts?.feedApp(s.root,s.club);
   }
   async function prepare(club,defaults){
     if(current?.club!==club)begin(club);

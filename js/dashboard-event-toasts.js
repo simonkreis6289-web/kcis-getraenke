@@ -29,7 +29,7 @@
   copy.append(headline,subtitle);if(person)row.append(avatar(root,person));row.append(copy);box.replaceChildren(row);
  }
  let scope='',initialized=false,snapshot=new Map(),historySeen=new Set(),stationSeen=new Set(),milestoneSeen=new Set(),queue=[],showing=false,activeTimer=null,exitTimer=null;
- const clear=()=>{queue=[];showing=false;if(activeTimer!==null)clearTimeout(activeTimer);if(exitTimer!==null)clearTimeout(exitTimer);activeTimer=null;exitTimer=null;const box=$('dashboard-club-event-toast');if(box){box.hidden=true;box.classList.remove('toast-visible','toast-leaving');window.KCToastStack?.release(box);}};
+ const clear=()=>{queue=[];showing=false;if(activeTimer!==null)clearTimeout(activeTimer);if(exitTimer!==null)clearTimeout(exitTimer);activeTimer=null;exitTimer=null;const box=$('dashboard-club-event-toast')||$('app-milestone-toast');if(box){box.hidden=true;box.classList.remove('toast-visible','toast-leaving');window.KCToastStack?.release(box);}};
  function toast(entry){if(queue.length<15)queue.push(entry);if(!showing)next();}
  const defaults={arrival:'#40cf88',departure:'#7ba3ed',round:'#f9ba3e',loser:'#df83e7',teamLoss:'#fc977d',station:'#76d5c2'};
  const colorFor=(kind,root)=>{
@@ -44,9 +44,10 @@
  };
  function next(){
   if(!queue.length){showing=false;return;}showing=true;
-  const event=queue.shift(),box=$('dashboard-club-event-toast')||document.createElement('div');
+  const event=queue.shift(),id=event.app?'app-milestone-toast':'dashboard-club-event-toast';
+  const box=$(id)||document.createElement('div');
   const grouped=Array.isArray(event.ranks)&&event.ranks.length>1;
-  box.id='dashboard-club-event-toast';box.className='dashboard-throw-popup kc-club-event-toast is-'+event.kind+(grouped?' kc-loser-toast-row':'');box.setAttribute('role','status');box.setAttribute('aria-live','polite');
+  box.id=id;box.className=(event.app?'app-milestone-toast':'dashboard-throw-popup kc-club-event-toast')+' is-'+event.kind+(grouped?' kc-loser-toast-row':'');box.setAttribute('role','status');box.setAttribute('aria-live','polite');
   const bg=event.color||colorFor(event.kind,event.root);box.style.background=bg;box.style.borderColor=bg;box.style.color=contrast(bg);
   if(!box.parentNode)document.body.append(box);
   box.style.left='50%';box.style.width='';box.style.removeProperty('grid-template-columns');
@@ -138,20 +139,34 @@
    result.set(norm(person.name),{name:String(person.name),present:!!person.present,left:!!person.left,rounds,fines:currentFineRanks(person,root)});
   }return result;
  }
- function feed(root,club,now=Date.now()){
+ function feed(root,club,now=Date.now(),app=false){
   const nextScope=String(club||'')+'|'+String(root?.currentEveningStartedAt||'');
   if(nextScope!==scope){scope=nextScope;initialized=false;snapshot.clear();historySeen.clear();stationSeen.clear();milestoneSeen.clear();clear();resetStation();}
   if(!root)return;
-  const nextSnapshot=makeSnapshot(root),history=Array.isArray(root.strafenHistory)?root.strafenHistory:[],settings=root.dashboardSettings?.eventToasts||{};
-  const seconds=Math.max(0,Math.min(30,Number(settings.seconds??4)||0));
+  const milestones=root.eveningMilestones?.events||[];
+  const firstSnapshot=!initialized;
+  if(firstSnapshot){
+   milestoneSeen=new Set(milestones.map(row=>row.id));
+   initialized=true;
+  }
+  for(const row of milestones){
+   if(milestoneSeen.has(row.id))continue;
+   milestoneSeen.add(row.id);
+   if(!document.hidden&&now-row.at<45000&&now-row.at>=-5000)toast({kind:'milestone',app,root,title:row.text,detail:(row.name?row.name+' · ':'')+Number(row.pins).toLocaleString('de-DE')+' Pins',name:row.name,color:row.color,seconds:row.seconds});
+  }
+  if(app)return;
+  const nextSnapshot=makeSnapshot(root),history=Array.isArray(root.strafenHistory)?root.strafenHistory:[];
   const station=(Array.isArray(root.stationEvents)?root.stationEvents:[]).filter(row=>row.evening===root.currentEveningStartedAt);
-  if(!initialized){snapshot=nextSnapshot;historySeen=new Set(history.map(identity));stationSeen=new Set(station.map(row=>row.id));milestoneSeen=new Set((root.eveningMilestones?.events||[]).map(row=>row.id));initialized=true;return;}
+  if(firstSnapshot){
+   snapshot=nextSnapshot;
+   historySeen=new Set(history.map(identity));
+   stationSeen=new Set(station.map(row=>row.id));
+   return;
+  }
+  const settings=root.dashboardSettings?.eventToasts||{};
+  const seconds=Math.max(0,Math.min(30,Number(settings.seconds??4)||0));
   const enabled=key=>settings[key]!==false&&seconds>0&&!document.hidden;
   const events=[],ranks=new Map();
-  for(const row of root.eveningMilestones?.events||[]){
-   if(milestoneSeen.has(row.id))continue;milestoneSeen.add(row.id);
-   if(!document.hidden&&now-row.at<45000&&now-row.at>=-5000)toast({kind:'milestone',root,title:row.text,detail:(row.name?row.name+' · ':'')+Number(row.pins).toLocaleString('de-DE')+' Pins',name:row.name,color:row.color,seconds:row.seconds});
-  }
   const stationSeconds=Math.max(0,Math.min(30,Number(settings.stationSeconds??settings.seconds??4)||0));
   for(const row of station){
    if(!row.id||stationSeen.has(row.id))continue;
@@ -202,5 +217,5 @@
   snapshot=nextSnapshot;
   for(const entry of events)toast({...entry,root,seconds});
  }
- window.KCClubToasts=Object.freeze({avatar,decorate,feed,positionStation,resetStation});
+ window.KCClubToasts=Object.freeze({avatar,decorate,feed,feedApp:(root,club,now)=>feed(root,club,now,true),positionStation,resetStation});
 })();

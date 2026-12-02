@@ -46,7 +46,7 @@
   for(const el of host.querySelectorAll('[data-booking-to]')){const n=Number(el.dataset.bookingFrom)+(Number(el.dataset.bookingTo)-Number(el.dataset.bookingFrom))*ease;el.textContent=el.dataset.bookingCount==='true'?String(Math.round(n)):money(Math.round(n));}if(progress<1)frame=requestAnimationFrame(tick);};
   if(card){card.style.opacity='0';card.style.transform='translateY(100%)';}
   frame=requestAnimationFrame(tick);timer=setTimeout(()=>{dismiss();active=false;showNext();},total);};
-  if(surface==='dashboard'&&window.KCToastStack)window.KCToastStack.present(host,start,{atBottom:true});else start();
+  if(window.KCToastStack)window.KCToastStack.present(host,start,{atBottom:true});else start();
  }
  function committed(before,after){
   try{

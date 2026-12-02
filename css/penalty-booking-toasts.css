@@ -1,4 +1,4 @@
-.penalty-booking-toasts{position:fixed;z-index:20000;bottom:16px;left:50%;transform:translateX(-50%);width:calc(100vw - 28px);max-width:none;max-height:65vh;color:#19334e;pointer-events:none;font-family:'DM Sans',sans-serif}
+.penalty-booking-toasts{position:fixed;z-index:20000;bottom:var(--toast-stack-bottom,16px);left:50%;transform:translateX(-50%);width:calc(100vw - 28px);max-width:none;max-height:65vh;color:#19334e;pointer-events:none;font-family:'DM Sans',sans-serif}
 .penalty-booking-toasts[hidden]{display:none}
 .penalty-booking-card{padding:3px;border:1px solid #a9bed2;border-radius:9px;background:#fafdff;box-shadow:0 6px 24px #20354f36;overflow:hidden;animation:none}
 .penalty-booking-table-wrap{max-height:calc(65vh - 8px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;pointer-events:auto;border-radius:6px}
@@ -29,7 +29,7 @@
 .penalty-booking-tv .penalty-booking-change b{font-size:clamp(12px,1vw,19px)}
 .penalty-booking-tv .penalty-booking-change small{font-size:clamp(9px,.72vw,14px)}
 .penalty-booking-tv .penalty-booking-person .person-avatar,.penalty-booking-tv .penalty-booking-person .seat-avatar{width:28px;height:28px;min-width:28px;flex-basis:28px}
-@media(max-width:600px){.penalty-booking-toasts{width:calc(100vw - 12px)}.penalty-booking-toasts:not(.penalty-booking-tv){bottom:8px}.penalty-booking-table .penalty-booking-name{width:104px}.penalty-booking-person{font-size:12px;gap:4px}.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:20px;height:20px;min-width:20px;flex-basis:20px}}
+@media(max-width:600px){.penalty-booking-toasts{width:calc(100vw - 12px)}.penalty-booking-toasts:not(.penalty-booking-tv){bottom:var(--toast-stack-bottom,8px)}.penalty-booking-table .penalty-booking-name{width:104px}.penalty-booking-person{font-size:12px;gap:4px}.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:20px;height:20px;min-width:20px;flex-basis:20px}}
 @keyframes penalty-booking-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes penalty-booking-glow{from{background:#f8cd5a}to{background:#fff0af}}
 @media(prefers-reduced-motion:reduce){.penalty-booking-card,.penalty-booking-table .is-changed{animation:none}}
@@ -52,4 +52,26 @@
  .penalty-booking-table tbody td::before{content:attr(data-booking-label);display:block;font-size:9px;line-height:1.15;color:#46617b;overflow-wrap:anywhere;margin-bottom:2px}
  .penalty-booking-table tbody b{font-size:12px}
  .penalty-booking-table tbody .penalty-booking-change small{display:block;margin:2px 0 0;font-size:9px}
+}
+
+.app-milestone-toast {
+ position:fixed; z-index:20001; left:50%; bottom:var(--toast-stack-bottom,16px);
+ box-sizing:border-box; width:min(440px,calc(100vw - 24px)); padding:12px 16px;
+ border:2px solid; border-radius:14px; box-shadow:0 6px 24px #20354f36;
+ pointer-events:none; opacity:0; transform:translate(-50%,16px);
+ transition:opacity var(--toast-phase-duration,420ms) ease, transform var(--toast-phase-duration,420ms) ease, bottom 320ms cubic-bezier(.2,.8,.2,1);
+}
+.app-milestone-toast[hidden] { display:none; }
+.app-milestone-toast.toast-visible { opacity:1; transform:translate(-50%,0); }
+.app-milestone-toast .kc-toast-person-layout { display:flex; align-items:center; justify-content:center; gap:12px; }
+.app-milestone-toast .kc-toast-person-text { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere; }
+.app-milestone-toast .kc-toast-person-text > strong { font-size:clamp(18px,3vw,24px); }
+.app-milestone-toast .kc-toast-avatar {
+ position:relative; display:grid; place-items:center; overflow:hidden;
+ flex:0 0 42px; height:42px; border-radius:50%; background:#fff; color:#183550; font-weight:800;
+}
+.app-milestone-toast .kc-toast-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.app-milestone-toast .kc-toast-avatar-initials[hidden] { display:none; }
+@media(prefers-reduced-motion:reduce) {
+ .app-milestone-toast { transition:none; transform:translate(-50%,0); }
 }
