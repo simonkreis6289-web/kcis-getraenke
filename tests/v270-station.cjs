@@ -24,6 +24,10 @@ test('tablet station commands share the normal drinks ledger, serialize parallel
  const drink=submit('drink',{person:'A',drinks:{beer:2}});
  await Promise.all([process(drink),app.c.changeDrink('A','beer',1)]);
  assert.equal(app.run("persons.find(p=>p.name==='A').drinks.beer"),3);
+ const bookingToast=app.document.getElementById('app-station-booking');
+ assert(bookingToast.classList.contains('station-booking-visible'));
+ assert.match(bookingToast.textContent,/KC Theke · Gebucht.*A.*2 × Bier/);
+
  assert.equal(receipt(drink).status,'queued','tablet must wait for real Firebase confirmation');
  db.lose();assert.equal(await app.c.KCTabletSync.waitForUpload(),false);
  assert(await app.c.KCTabletSync.reconnect());

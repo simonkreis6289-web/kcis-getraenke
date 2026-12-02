@@ -73,15 +73,78 @@
  const euro=new Intl.NumberFormat('de-DE',{style:'currency',currency:'EUR'});
  const stationQueue=[];
  let stationActive=null,stationTimer=null,stationBox=null;
- function stationBounds({left,top,width,height}){
-  Object.assign(stationBox.style,{left:left+'px',top:top+'px',width:width+'px',height:height+'px'});
- }
+ const stationMotionMs=360;
  function positionStation(){
-  if(!stationActive||!stationBox)return;
-  const footer=document.querySelector('main.dashboard .dashboard-footer');
-  const bottom=footer?.getBoundingClientRect().top||window.innerHeight;
-  const width=window.innerWidth*.15,height=Math.min(window.innerHeight/2,Math.max(0,bottom-16));
-  stationBounds({left:window.innerWidth-width-8,top:Math.max(8,bottom-height-8),width,height});
+  const active=stationActive;
+  if(!active||!stationBox)return;
+  const screenWidth=window.innerWidth||document.documentElement.clientWidth||800;
+  const screenHeight=window.innerHeight||document.documentElement.clientHeight||600;
+  const footer=active.app?null:document.querySelector('main.dashboard .dashboard-footer');
+  const footerTop=footer?.getBoundingClientRect().top;
+  const bottom=footerTop>24?Math.min(screenHeight,footerTop):screenHeight;
+  const preferred=active.app?Math.min(460,Math.max(300,screenWidth*.36)):
+   Math.max(screenWidth*.15,active.lines.length>=9?320:180);
+  const width=Math.min(screenWidth-16,preferred),height=bottom-16;
+  Object.assign(stationBox.style,{left:(screenWidth-width-8)+'px',top:'8px',width:width+'px',height:height+'px'});
+  const bounds=width+'|'+height;
+  if(active.bounds===bounds||active.leaving)return;
+  active.bounds=bounds;
+  const firstLine=active.pages?.[active.page]?.[0];
+  active.pages=stationPages(active);
+  active.page=Math.max(0,active.pages.findIndex(page=>page.includes(firstLine)));
+  showStationPage(active);
+ }
+ function stationPages({list,lines,pageLabel}){
+  if(!list)return [[]];
+  list.replaceChildren(...lines);
+  pageLabel.hidden=true;
+  const overflows=()=>list.scrollHeight>list.clientHeight+1;
+  if(!overflows())return [lines];
+
+  // Reserve the page counter while measuring, so the final layout fits as well.
+  pageLabel.hidden=false;
+  pageLabel.textContent='1 / '+lines.length;
+  list.replaceChildren();
+  const pages=[];
+  let page=[];
+  for(const line of lines){
+   list.append(line);
+   if(page.length&&overflows()){
+    pages.push(page);
+    list.replaceChildren(line);
+    page=[];
+   }
+   page.push(line);
+  }
+  pages.push(page);
+  return pages;
+ }
+ function showStationPage(active){
+  const {list,pageLabel,pages,page,seconds}=active;
+  if(list){
+   list.replaceChildren(...pages[page]);
+   pageLabel.hidden=pages.length===1;
+   pageLabel.textContent=(page+1)+' / '+pages.length;
+  }
+  clearTimeout(stationTimer);
+  const displayMs=pages.length===1?seconds*1000:Math.max(2000,seconds*1000/pages.length);
+  stationTimer=setTimeout(()=>{
+   if(page+1<pages.length){
+    active.page++;
+    showStationPage(active);
+    return;
+   }
+   active.leaving=true;
+   stationBox.classList.remove('station-booking-visible');
+   stationTimer=setTimeout(()=>{
+    stationBox.remove();
+    stationBox=null;
+    stationActive=null;
+    stationTimer=null;
+    showStation();
+   },active.motion);
+  },displayMs+active.entryMotion);
+  active.entryMotion=0;
  }
  function resetStation(){
   stationQueue.length=0;stationActive=null;
@@ -90,41 +153,73 @@
  }
  function showStation(){
   if(stationActive||!stationQueue.length)return;
-  stationActive=stationQueue.shift();
-  const {row,root,seconds}=stationActive;
+  const active=stationQueue.shift();
+  const {row,root,app}=active;
   const viewport=document.createElement('div'),card=document.createElement('article'),title=document.createElement('h2');
-  stationBox=viewport;viewport.id='dashboard-station-booking';viewport.className='station-booking-viewport';
-  card.className='station-booking-card';card.setAttribute('role','status');
-  const bg=colorFor('station',root);card.style.background=bg;card.style.color=contrast(bg);
+  stationActive=active;
+  stationBox=viewport;
+  viewport.id=app?'app-station-booking':'dashboard-station-booking';
+  viewport.className='station-booking-viewport'+(app?' station-booking-app':'');
+  card.className='station-booking-card';
+  card.setAttribute('role','status');
+  const start=colorFor('station',root);
+  const endValue=root?.dashboardSettings?.eventToasts?.stationGradientEnd;
+  const end=/^#[0-9a-f]{6}$/i.test(endValue||'')?endValue:start;
+  const mixedContrast=contrast(start)!==contrast(end);
+  card.style.background=start;
+  if(start!==end){
+   const gradient='linear-gradient(135deg, '+start+', '+end+')';
+   card.style.backgroundImage=mixedContrast?'linear-gradient(#0009, #0009), '+gradient:gradient;
+  }
+  card.style.color=mixedContrast?'#ffffff':contrast(start);
   title.textContent=row.kind==='undo'?'KC Theke · Storno':row.kind==='adjust'?'KC Theke · Korrektur':'KC Theke · Gebucht';
   card.append(title);
   if(row.detail){const detail=document.createElement('p');detail.className='station-booking-detail';detail.textContent=row.detail;card.append(detail);}
+  active.lines=[];
   if(Array.isArray(row.items)&&row.items.length){
-   const list=document.createElement('ul');list.className='station-booking-list';list.tabIndex=0;list.setAttribute('aria-label','Buchungspositionen');
+   const list=document.createElement('ul');
+   list.className='station-booking-list';
+   list.setAttribute('aria-label','Buchungspositionen');
    let total=0,previousName;
    for(const item of row.items){
     const line=document.createElement('li'),details=document.createElement('div'),drink=document.createElement('span'),price=document.createElement('strong');
-    if(item.name!==previousName){const name=document.createElement('b');name.textContent=item.name;details.append(name);previousName=item.name;}
+    const name=document.createElement('b');
+    name.textContent=item.name;
+    if(item.name===previousName)line.classList.add('station-booking-same-name');
+    details.append(name);
+    previousName=item.name;
     drink.textContent=item.quantity+' × '+item.drink;details.append(drink);
     price.textContent=euro.format(item.cents/100);total+=item.cents;
-    line.append(details,price);list.append(line);
+    line.append(details,price);
+    active.lines.push(line);
    }
    const sum=document.createElement('div'),label=document.createElement('span'),amount=document.createElement('strong');
+   const pageLabel=document.createElement('span');
    sum.className='station-booking-total';label.textContent='Gesamt';amount.textContent=euro.format(total/100);
-   sum.append(label,amount);card.append(list,sum);
+   pageLabel.className='station-booking-page';pageLabel.hidden=true;
+   sum.append(label,pageLabel,amount);card.append(list,sum);
+   Object.assign(active,{list,pageLabel});
   }else{
    const detail=document.createElement('p');detail.textContent=row.description;card.append(detail);
   }
+  active.motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches?0:stationMotionMs;
+  active.entryMotion=active.motion;
   viewport.append(card);document.body.append(viewport);
   positionStation();
-  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?0:360;
-  void card.offsetWidth;viewport.classList.add('station-booking-visible');
-  stationTimer=setTimeout(()=>{
-   viewport.classList.remove('station-booking-visible');
-   stationTimer=setTimeout(()=>{
-    viewport.remove();stationBox=null;stationActive=null;stationTimer=null;showStation();
-   },motion);
-  },seconds*1000+motion);
+  void card.offsetWidth;
+  viewport.classList.add('station-booking-visible');
+ }
+ function feedStation(root,now,app,firstSnapshot){
+  const settings=root.dashboardSettings?.eventToasts||{};
+  const stationSeconds=Math.max(0,Math.min(30,Number(settings.stationSeconds??settings.seconds??4)||0));
+  for(const row of Array.isArray(root.stationEvents)?root.stationEvents:[]){
+   if(!row.id||row.evening!==root.currentEveningStartedAt||stationSeen.has(row.id))continue;
+   stationSeen.add(row.id);
+   const at=Date.parse(row.at||'');
+   if(!firstSnapshot&&settings.station!==false&&stationSeconds>0&&!document.hidden&&row.description&&Number.isFinite(at)&&now-at<=45000&&now-at>=-5000)
+    stationQueue.push({row,root,app,seconds:stationSeconds});
+  }
+  showStation();
  }
  function rankLabel(label){const hit=String(label||'').match(/^\s*([123])\.?\s*verlierer/i);return hit?Number(hit[1]):/erster\s+verlierer/i.test(String(label||''))?1:0;}
  function currentFineRanks(person,root){
@@ -154,28 +249,18 @@
    milestoneSeen.add(row.id);
    if(!document.hidden&&now-row.at<45000&&now-row.at>=-5000)toast({kind:'milestone',app,root,title:row.text,detail:(row.name?row.name+' · ':'')+Number(row.pins).toLocaleString('de-DE')+' Pins',name:row.name,color:row.color,seconds:row.seconds});
   }
+  feedStation(root,now,app,firstSnapshot);
   if(app)return;
   const nextSnapshot=makeSnapshot(root),history=Array.isArray(root.strafenHistory)?root.strafenHistory:[];
-  const station=(Array.isArray(root.stationEvents)?root.stationEvents:[]).filter(row=>row.evening===root.currentEveningStartedAt);
   if(firstSnapshot){
    snapshot=nextSnapshot;
    historySeen=new Set(history.map(identity));
-   stationSeen=new Set(station.map(row=>row.id));
    return;
   }
   const settings=root.dashboardSettings?.eventToasts||{};
   const seconds=Math.max(0,Math.min(30,Number(settings.seconds??4)||0));
   const enabled=key=>settings[key]!==false&&seconds>0&&!document.hidden;
   const events=[],ranks=new Map();
-  const stationSeconds=Math.max(0,Math.min(30,Number(settings.stationSeconds??settings.seconds??4)||0));
-  for(const row of station){
-   if(!row.id||stationSeen.has(row.id))continue;
-   stationSeen.add(row.id);
-   const at=Date.parse(row.at||'');
-   if(settings.station!==false&&stationSeconds>0&&!document.hidden&&row.description&&Number.isFinite(at)&&now-at<=45000&&now-at>=-5000)
-    stationQueue.push({row,root,seconds:stationSeconds});
-  }
-  showStation();
   for(const person of people(root)){
    if(!person?.name)continue;
    const prev=snapshot.get(norm(person.name)),cur=nextSnapshot.get(norm(person.name));if(!prev||!cur)continue;
@@ -217,5 +302,6 @@
   snapshot=nextSnapshot;
   for(const entry of events)toast({...entry,root,seconds});
  }
+ window.addEventListener?.('resize',positionStation);
  window.KCClubToasts=Object.freeze({avatar,decorate,feed,feedApp:(root,club,now)=>feed(root,club,now,true),positionStation,resetStation});
 })();

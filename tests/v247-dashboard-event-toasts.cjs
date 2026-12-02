@@ -111,7 +111,7 @@ test('KC Theke always enters at bottom right at 15% screen width regardless of t
  const checkPosition=()=>{
   assert.equal(f.booking.style.width,f.context.innerWidth*.15+'px');
   assert.equal(f.booking.style.left,f.context.innerWidth*.85-8+'px');
-  assert.equal(f.booking.style.top,'342px');assert.equal(f.booking.style.height,'400px');
+  assert.equal(f.booking.style.top,'8px');assert.equal(f.booking.style.height,'734px');
   assert(!f.booking.classList.contains('station-from-left'));
  };
  f.tool.feed(root,'club',f.now);assert.equal(f.booking,null);
@@ -139,4 +139,44 @@ test('KC Theke always enters at bottom right at 15% screen width regardless of t
  root.dashboardSettings.eventToasts.station=false;root.stationEvents.push(event('station_disabled'));
  f.tool.feed(root,'club',f.now);assert.equal(f.booking,null);
  root.dashboardSettings.eventToasts.station=true;f.tool.feed(root,'club',f.now);assert.equal(f.booking,null);
+});
+
+test('KC Theke uses the same gradient and shows all eleven positions automatically in both surfaces',()=>{
+ for(const app of [false,true]){
+  const f=setup(),evening='evening-1';
+  const create=f.document.createElement.bind(f.document);
+  f.document.createElement=(tag,...args)=>{
+   const node=create(tag,...args);
+   if(tag==='ul'){
+    Object.defineProperty(node,'clientHeight',{get:()=>Math.min(160,node.children.length*40)});
+    Object.defineProperty(node,'scrollHeight',{get:()=>node.children.length*40});
+   }
+   return node;
+  };
+  const root={currentEveningStartedAt:evening,stationEvents:[],dashboardSettings:{eventToasts:{
+   station:true,stationSeconds:5,colors:{station:'#112233'},stationGradientEnd:'#331144'
+  }}};
+  const feed=()=>f.tool[app?'feedApp':'feed'](root,'club',f.now);
+  const popup=()=>f.document.getElementById(app?'app-station-booking':'dashboard-station-booking');
+  const booking={id:'station_11',evening,at:new Date(f.now).toISOString(),description:'11 Getränke',
+   items:Array.from({length:11},(_,i)=>({name:'A',drink:'Getränk '+(i+1),quantity:1,cents:100}))};
+  root.stationEvents.push({...booking,id:'station_old'});
+  feed();assert.equal(popup(),null);
+  root.stationEvents.push(booking);
+  feed();assert(popup().classList.contains('station-booking-visible'));
+  assert.equal(popup().firstChild.style.backgroundImage,'linear-gradient(135deg, #112233, #331144)');
+  const all=[];
+  for(const [index,count] of [4,4,3].entries()){
+   const lines=[...popup().querySelectorAll('li')];
+   assert.equal(lines.length,count);
+   assert.equal(popup().querySelector('.station-booking-page').textContent,(index+1)+' / 3');
+   assert.match(popup().querySelector('.station-booking-total').textContent,/11,00/);
+   all.push(...lines.map(node=>node.querySelector('span').textContent));
+   f.advance();
+  }
+  assert.deepEqual(all,booking.items.map(item=>'1 × '+item.drink));
+  assert(!popup().classList.contains('station-booking-visible'));
+  f.advance();assert.equal(popup(),null);
+  feed();assert.equal(popup(),null);
+ }
 });
