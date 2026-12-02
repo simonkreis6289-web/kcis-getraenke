@@ -240,7 +240,7 @@ function renderHausGame(mode) {
     }).join('');
     const schnaps=hausIsSchnapszahl(mode,r);
     const pulse=schnaps?' data-player-pulse="'+esc(r.map(t=>String(hausThrowValue(mode,t))).join(':'))+'"':'';
-    return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+'"><td class="haus-player">'+(schnaps?'<span class="haus-schnaps-name" title="Schnapszahl">'+esc(name)+'</span>':esc(name))+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
+    return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+(schnaps?' haus-schnaps-row':'')+'"><td class="haus-player"'+(schnaps?' title="Schnapszahl"':'')+'>'+esc(name)+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
   }).join('');
   board.innerHTML='<div class="haus-game-header"><strong>'+label+'</strong><span>'+(s.active?'Am Wurf: '+esc(current):s.finished?'🏁 Beendet':'Spiel starten, um Würfe einzutragen')+'</span>'+(s.undoStack.length?'<button type="button" class="secondary-btn" onclick="undoHausThrow(\''+mode+'\')">↩ Rückgängig</button>':'')+'</div>'+
   '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody'+(window.KCPlayerRows?.group(id,s,{turn:s.undoStack.length})||'')+(s.finished?' data-player-static':'')+'>'+rows+'</tbody></table></div>'+

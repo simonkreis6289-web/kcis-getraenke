@@ -428,7 +428,21 @@
  display:inline-flex;justify-content:center;align-items:center;vertical-align:middle;
 }
 
-/* A completed Schnapszahl stays identifiable until the next game or undo. */
-.haus-schnaps-name{color:#7a238b;background:#f6e3ff;border-radius:4px;padding:1px 3px;animation:haus-schnaps-name-blink 1.5s ease-in-out infinite}
-@keyframes haus-schnaps-name-blink{0%,100%{background:#f6e3ff;color:#7a238b}50%{background:#a82fc1;color:#fff}}
-@media(prefers-reduced-motion:reduce){.haus-schnaps-name{animation:none}}
+/* Keep the whole completed row marked until the next game or undo. */
+.haus-schnaps-row,
+.haus-schnaps-row > td,
+.haus-schnaps-row .haus-slot-filled,
+.haus-schnaps-row .haus-digit {
+ background-color:#f6e3ff;
+ animation:haus-schnaps-row-blink 1.5s ease-in-out infinite;
+}
+@keyframes haus-schnaps-row-blink {
+ 0%,100% { background-color:#f6e3ff; }
+ 50% { background-color:#d6a4ef; }
+}
+@media(prefers-reduced-motion:reduce){
+ .haus-schnaps-row,
+ .haus-schnaps-row > td,
+ .haus-schnaps-row .haus-slot-filled,
+ .haus-schnaps-row .haus-digit { animation:none; }
+}

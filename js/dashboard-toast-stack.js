@@ -1,4 +1,4 @@
-/* Gemeinsamer Platz für Dashboard-Meldungen: ältere unten, neue darüber. */
+/* Gemeinsamer Platz für Dashboard-Meldungen: Buchungen unten, übrige Meldungen nach Ankunft darüber. */
 (()=>{
  const active=[],waiting=[],gap=12;
  let draining=false;
@@ -8,11 +8,11 @@
   return Math.max(Math.max(58,Math.min(height*.09,125)),footer?.top>0&&footer.top<height?height-footer.top+12:0);
  }
  const height=box=>box.offsetHeight||box.getBoundingClientRect().height||100;
- function layout(){
+ function layout(pendingBox,pendingHeight){
   let offset=bottom();
   for(const {box} of active){
    box.style.setProperty('--toast-stack-bottom',offset+'px');
-   offset+=height(box)+gap;
+   offset+=(box===pendingBox?pendingHeight:height(box))+gap;
   }
   return offset;
  }
@@ -29,11 +29,14 @@
    while(waiting.length){
     const entry=waiting[0];
     if(!entry.box.isConnected){waiting.shift();continue;}
-    if(active.length&&layout()+measure(entry.box)>viewport()-12)break;
+    const size=measure(entry.box);
+    if(active.length&&layout()+size>viewport()-12)break;
     waiting.shift();
-    entry.box.style.setProperty('--toast-stack-bottom',layout()+'px');
-    active.push(entry);entry.box.hidden=false;
-    resize?.observe(entry.box);layout();entry.start();
+    if(entry.atBottom)active.unshift(entry);
+    else active.push(entry);
+    layout(entry.box,size);
+    entry.box.hidden=false;
+    resize?.observe(entry.box);entry.start();
    }
   }finally{draining=false;}
  }
@@ -44,9 +47,12 @@
   }
   resize?.unobserve(box);layout();drain();
  }
- function present(box,start){
+ function present(box,start,{atBottom=false}={}){
   release(box);box.classList.add('toast-stacked');box.hidden=true;
-  waiting.push({box,start});drain();
+  const entry={box,start,atBottom};
+  if(atBottom)waiting.unshift(entry);
+  else waiting.push(entry);
+  drain();
  }
  function reflow(){layout();drain();}
  const resize=typeof ResizeObserver==='function'?new ResizeObserver(reflow):null;

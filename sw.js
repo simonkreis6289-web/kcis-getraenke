@@ -1,22 +1,22 @@
-const CACHE_NAME = 'kcis-cache-v350';
+const CACHE_NAME = 'kcis-cache-v351';
 
 const ASSETS = [
   './',
   './manifest.json',
-  './js/release.js?v=20261201-v350',
+  './js/release.js?v=20261202-v351',
   './icon-192.png',
   './icon-512.png',
   './getraenkestation.html',
   './station.webmanifest',
   './station-icon-192.png',
   './station-icon-512.png',
-  './css/station.css?v=20261201-v350',
-  './js/station-entry.js?v=20261201-v350',
+  './css/station.css?v=20261202-v351',
+  './js/station-entry.js?v=20261202-v351',
   './js/station-client.js',
-  './js/drink-ledger.js?v=20261201-v350',
-  './js/evening-counters.js?v=20261201-v350',
-  './js/evening-counter-view.js?v=20261201-v350',
-  './css/evening-counters.css?v=20261201-v350',
+  './js/drink-ledger.js?v=20261202-v351',
+  './js/evening-counters.js?v=20261202-v351',
+  './js/evening-counter-view.js?v=20261202-v351',
+  './css/evening-counters.css?v=20261202-v351',
   './sounds/bowling-strike.mp3',
   './sounds/gutter-plop.mp3'
 ];

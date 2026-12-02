@@ -53,8 +53,8 @@ test('1st to 3rd loser ranks appear together in ordered columns and share one di
  const cards=[...f.box.querySelectorAll('.kc-loser-toast-card')];
  assert.deepEqual(cards.map(card=>card.dataset.loserRank),['1','2','3']);
  cards.forEach((card,index)=>{assert.match(card.textContent,new RegExp((index+1)+'\\. Verlierer'));assert(card.textContent.includes(['A','B','C'][index]));assert.equal(card.style.background,'#aa1133');assert(card.querySelector('.kc-toast-avatar'));});
- assert.equal(f.delay,6000);f.advance();assert(f.box.classList.contains('toast-leaving'));
- f.advance();assert(f.box.hidden);
+ assert.equal(f.delay,6000*.88);f.advance();assert(f.box.classList.contains('toast-leaving'));
+ assert.equal(f.delay,6000*.12);f.advance();assert(f.box.hidden);
  f.tool.feed(root,'club',f.now);assert(f.box.hidden,'unchanged ranks must not replay');
  root.persons[0].rounds=[{id:'round-after-ranks',createdAt:new Date(f.now).toISOString()}];f.tool.feed(root,'club',f.now);
  assert.match(f.box.textContent,/Prost/);assert(!f.box.classList.contains('kc-loser-toast-row'));
