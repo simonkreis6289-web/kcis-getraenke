@@ -41,21 +41,30 @@ function hausNumber(mode,row) {
 function hausDisplay(mode,row) {
   return row.map(x=>x ? String(hausThrowValue(mode,x)) : '–').join(' | ');
 }
+function hausSchnapsColor(settings) {
+  return /^#[0-9a-f]{6}$/i.test(settings?.schnapsColor||'')?settings.schnapsColor:'#a82fc1';
+}
 function renderHausSettings() {
-  for (const mode of ['hoch','tief']) for(const key of ['neun','kranz','gosse']){
-    const el=document.getElementById('haus-'+mode+'-'+key);
-    if(el){el.value=String(key==='neun'?9:key==='gosse'?(mode==='hoch'?0:9):hausnummerSettings?.[mode]?.[key]??HAUS_DEFAULTS[mode][key]);el.readOnly=key==='gosse'||key==='neun';}
+  for (const mode of ['hoch','tief']) {
+    const settings=hausnummerSettings?.[mode];
+    for(const key of ['neun','kranz','gosse']){
+      const el=document.getElementById('haus-'+mode+'-'+key);
+      if(el){el.value=String(key==='neun'?9:key==='gosse'?(mode==='hoch'?0:9):settings?.[key]??HAUS_DEFAULTS[mode][key]);el.readOnly=key==='gosse'||key==='neun';}
+    }
+    const picker=document.getElementById('haus-'+mode+'-schnaps-color');
+    if(picker)picker.value=hausSchnapsColor(settings);
   }
 }
-function saveHausSettings() {
-  for(const mode of ['hoch','tief']) for(const key of ['neun','kranz','gosse']){
-    const value=Number(document.getElementById('haus-'+mode+'-'+key)?.value);
-    if(!Number.isInteger(value)||value<0||value>12){showToast('Bitte Werte zwischen 0 und 12 verwenden','error');return;}
-    hausnummerSettings[mode][key]=key==='neun'?9:key==='gosse'?(mode==='hoch'?0:9):value;
-  }
+function saveHausSettings(mode) {
+  if(!['hoch','tief'].includes(mode))return;
+  const kranz=Number(document.getElementById('haus-'+mode+'-kranz')?.value);
+  if(!Number.isInteger(kranz)||kranz<0||kranz>12){showToast('Bitte Werte zwischen 0 und 12 verwenden','error');return;}
+  const picker=document.getElementById('haus-'+mode+'-schnaps-color');
+  hausnummerSettings[mode]={...hausnummerSettings[mode],neun:9,kranz,gosse:mode==='hoch'?0:9,
+    schnapsColor:hausSchnapsColor({schnapsColor:picker?.value})};
   persistState();
-  renderHausSettings();renderHausGame('hoch');renderHausGame('tief');
-  showToast('Hausnummer-Wertungen gespeichert','success');
+  renderHausSettings();renderHausGame(mode);
+  showToast('Hausnummer-Einstellungen gespeichert','success');
 }
 function startHausGame(mode) {
   const players=hausPlayers(mode);
@@ -230,6 +239,8 @@ function renderHausGame(mode) {
   const displayNames=window.KCPlayerRows?.order(names,current,{running:s.active&&!s.finished,unavailable:name=>(s.rows[name]||[]).length===3&&s.rows[name].every(Boolean)})||names;
   const label=mode==='hoch'?'🔢 Hohe Hausnummer':'🔽 Tiefe Hausnummer';
   const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const schnapsColor=hausSchnapsColor(typeof hausnummerSettings==='undefined'?null:hausnummerSettings?.[mode]);
+  let hasSchnapszahl=false;
   const rows=displayNames.map(name=>{
     const playerIndex=s.playerOrder.indexOf(name);
     const r=s.rows[name]||[null,null,null],num=hausNumber(mode,r);
@@ -239,11 +250,12 @@ function renderHausGame(mode) {
       return `<td class="haus-cell"><button type="button" class="haus-slot ${filled?'haus-slot-filled':active?'haus-slot-active':''}" ${!filled&&active?`onclick="hausOpenThrowModal('${mode}',${playerIndex},${i})"`:'disabled'}>${esc(value)}</button></td>`;
     }).join('');
     const schnaps=hausIsSchnapszahl(mode,r);
+    hasSchnapszahl ||= schnaps;
     const pulse=schnaps?' data-player-pulse="'+esc(r.map(t=>String(hausThrowValue(mode,t))).join(':'))+'"':'';
     return '<tr'+(window.KCPlayerRows?.row(name)||'')+pulse+' class="'+(active?'haus-current-row':'')+(schnaps?' haus-schnaps-row':'')+'"><td class="haus-player"'+(schnaps?' title="Schnapszahl"':'')+'>'+esc(name)+(active?' <span class="haus-turn-tag">🎳 Am Wurf</span>':'')+'</td>'+cells+'<td class="haus-score">'+(num===null?'–':num)+'</td></tr>';
   }).join('');
   board.innerHTML='<div class="haus-game-header"><strong>'+label+'</strong><span>'+(s.active?'Am Wurf: '+esc(current):s.finished?'🏁 Beendet':'Spiel starten, um Würfe einzutragen')+'</span>'+(s.undoStack.length?'<button type="button" class="secondary-btn" onclick="undoHausThrow(\''+mode+'\')">↩ Rückgängig</button>':'')+'</div>'+
-  '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody'+(window.KCPlayerRows?.group(id,s,{turn:s.undoStack.length})||'')+(s.finished?' data-player-static':'')+'>'+rows+'</tbody></table></div>'+
+  '<div class="haus-table-wrap"><table class="haus-table"><thead><tr><th>Spieler</th><th>Hunderter</th><th>Zehner</th><th>Einer</th><th>Hausnummer</th></tr></thead><tbody'+(hasSchnapszahl?' class="haus-schnaps-group" style="--haus-schnaps-start:'+schnapsColor+'20;--haus-schnaps-peak:'+schnapsColor+'66"':'')+(window.KCPlayerRows?.group(id,s,{turn:s.undoStack.length})||'')+(s.finished?' data-player-static':'')+'>'+rows+'</tbody></table></div>'+
   '<p class="haus-help">Tippe beim aktuellen Spieler auf ein freies Kästchen und wähle den Wurf. Gosse, Neuner und Kranz als Wurfart wählen. Bei tiefer Hausnummer bedeutet „9 · Gosse“ null tatsächlich gefallene Pins. Die Spielwertung wird automatisch berechnet.</p>'+
   (s.finished?'<div class="haus-winner">🏆 '+esc(s.history[0]?.winner||'')+' gewinnt!'+(s.history[0]?.assigned?.length?' · '+s.history[0].assigned.map(x=>esc(x.name)+' ('+x.rank+'. Verlierer)').join(', '):'')+'</div>':'')+
   (s.active&&s.playerOrder.length&&s.playerOrder.every(name=>hausNumber(mode,s.rows[name])!==null)?'<button type="button" class="secondary-btn" onclick="finishHausGame(\''+mode+'\')">🏁 Abschluss erneut buchen</button>':'');
