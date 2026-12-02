@@ -64,10 +64,10 @@ test('mixed physical throws are Schnapszahlen by game value in app and TV, inclu
   const normal={value,isGosse:false,physicalThrow:{kind:mode==='hoch'?'durchgeworfen':'9er',pins:value},gameValue:value};
   f.s.rows.A=[gosse,normal,gosse];f.s.rows.B=[normal,normal,{value:3,gameValue:3}];f.s.rows.C=[normal,normal,null];
   assert(f.c.hausIsSchnapszahl(mode,f.s.rows.A));assert(!f.c.hausIsSchnapszahl(mode,f.s.rows.B));assert(!f.c.hausIsSchnapszahl(mode,f.s.rows.C));
-  function check(){for(const body of f.render()){assert.equal(body.querySelectorAll('.haus-schnaps-name').length,1);assert.equal(body.querySelector('.haus-schnaps-name').textContent,'A');assert.equal(body.querySelector('[data-player-row="A"]').dataset.playerPulse,[value,value,value].join(':'));}}
+  function check(){for(const body of f.render()){assert.equal(body.querySelectorAll('.haus-schnaps-row').length,1);assert.equal(body.querySelector('.haus-schnaps-row').dataset.playerRow,'A');assert.equal(body.querySelector('[data-player-row="A"]').dataset.playerPulse,[value,value,value].join(':'));}}
   check();f.s.finished=true;f.s.active=false;check();f.reset();check();
-  f.s.rows.A[2]=null;f.s.finished=false;f.s.active=true;for(const body of f.render())assert(!body.querySelector('.haus-schnaps-name'));
-  f.s.rows.A=[null,null,null];for(const body of f.render())assert(!body.querySelector('.haus-schnaps-name'));
+  f.s.rows.A[2]=null;f.s.finished=false;f.s.active=true;for(const body of f.render())assert(!body.querySelector('.haus-schnaps-row'));
+  f.s.rows.A=[null,null,null];for(const body of f.render())assert(!body.querySelector('.haus-schnaps-row'));
  }
- const css=read('css/extra-games.css');assert.match(css,/animation:haus-schnaps-name-blink 1.5s ease-in-out infinite/);
+ const css=read('css/extra-games.css');assert.match(css,/animation:haus-schnaps-row-blink 1.5s ease-in-out infinite/);
 });

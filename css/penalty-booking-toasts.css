@@ -29,7 +29,7 @@
 .penalty-booking-tv .penalty-booking-change b{font-size:clamp(12px,1vw,19px)}
 .penalty-booking-tv .penalty-booking-change small{font-size:clamp(9px,.72vw,14px)}
 .penalty-booking-tv .penalty-booking-person .person-avatar,.penalty-booking-tv .penalty-booking-person .seat-avatar{width:28px;height:28px;min-width:28px;flex-basis:28px}
-@media(max-width:600px){.penalty-booking-toasts{bottom:8px;width:calc(100vw - 12px)}.penalty-booking-table .penalty-booking-name{width:104px}.penalty-booking-person{font-size:12px;gap:4px}.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:20px;height:20px;min-width:20px;flex-basis:20px}}
+@media(max-width:600px){.penalty-booking-toasts{width:calc(100vw - 12px)}.penalty-booking-toasts:not(.penalty-booking-tv){bottom:8px}.penalty-booking-table .penalty-booking-name{width:104px}.penalty-booking-person{font-size:12px;gap:4px}.penalty-booking-person .person-avatar,.penalty-booking-person .seat-avatar{width:20px;height:20px;min-width:20px;flex-basis:20px}}
 @keyframes penalty-booking-in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 @keyframes penalty-booking-glow{from{background:#f8cd5a}to{background:#fff0af}}
 @media(prefers-reduced-motion:reduce){.penalty-booking-card,.penalty-booking-table .is-changed{animation:none}}

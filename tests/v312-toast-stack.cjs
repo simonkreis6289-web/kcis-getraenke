@@ -42,3 +42,18 @@ test('resizing admits waiting cards and cancelling a waiting card prevents it fr
  assert.deepEqual(started,['next']);assert(cancelled.hidden);assert(!next.hidden);
  assert.equal(f.bottom(next),72+180+12);
 });
+
+test('booking stays below the throw in either arrival order and releases the floor on exit',()=>{
+ for(const bookingFirst of [true,false]){
+  const f=fixture(),booking=f.card(180),throwToast=f.card(110);
+  const showBooking=()=>f.stack.present(booking,()=>{},{atBottom:true});
+  const showThrow=()=>f.stack.present(throwToast,()=>{});
+  if(bookingFirst){showBooking();showThrow();}
+  else{showThrow();showBooking();}
+  assert.equal(f.bottom(booking),72);
+  assert.equal(f.bottom(throwToast),72+180+12);
+  booking.hidden=true;f.stack.release(booking);
+  assert.equal(f.bottom(throwToast),72);
+  assert.equal(throwToast.hidden,false);
+ }
+});
