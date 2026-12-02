@@ -182,3 +182,34 @@ test('all games can be aborted without an end result, keeping already recorded c
 test('successive document edits also use the tablet revision while the previous edit is still unconfirmed',async()=>{
  const {a,db}=await fixture();const one=await a.c.firestoreApi.updateClubContent('club',{kind:'statutes',action:'save',text:'Erste Fassung',expectedRevision:0,opId:'content_tablet_first'});assert.equal(one.revision,1);const two=await a.c.firestoreApi.updateClubContent('club',{kind:'statutes',action:'save',text:'Zweite Fassung',expectedRevision:1,opId:'content_tablet_second'});assert.equal(two.revision,2);assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.data.get('clubs/club/documents/statutes').text,'Zweite Fassung');assert.equal(db.data.get('clubs/club/documents/statutes').revision,2);
 });
+
+test('tablet shows configured pin milestones and repeated digits immediately, above fines, without replay on reload',async()=>{
+ const root={...initial(),eveningCounters:{gutters:0,nines:0,wreaths:0,throws:0,pins:102},dashboardSettings:{
+  milestoneToasts:{items:[{id:'110',pins:110,enabled:true,text:'110 geschafft!',color:'#f4c66a',seconds:6}],
+   repeated:{enabled:true,text:'Schnapszahl erreicht!',color:'#80d99c',seconds:9}}
+ }};
+ const db=database({[rootPath]:root}),app=fullApp(db);await app.select();
+ app.run('tiberiusState.targets=[12];tiberiusState.columnCount=1;tiberiusState.targetsGenerated=true');
+ await app.c.startTiberiusGameFinal('A');
+ assert.equal(app.document.getElementById('app-milestone-toast'),null);
+ app.c.navigator.onLine=false;
+ await app.c.handleTiberiusThrow(9);
+ const toast=app.document.getElementById('app-milestone-toast');
+ const fines=app.document.getElementById('penalty-booking-toasts');
+ assert.match(toast?.textContent||'',/110 geschafft!.*111 Pins/);
+ assert.equal(toast.style.background,'#f4c66a');
+ assert.equal(toast.style.getPropertyValue('--toast-phase-duration'),'720ms');
+ assert(parseInt(toast.style.getPropertyValue('--toast-stack-bottom'))>parseInt(fines.style.getPropertyValue('--toast-stack-bottom')));
+ assert.equal(db.root().eveningMilestones?.events?.length||0,0);
+ const consumeTimer=ms=>{const entry=[...app.timers].find(([,timer])=>timer.ms===ms);assert(entry,'missing timer '+ms);app.timers.delete(entry[0]);entry[1].fn();};
+ consumeTimer(6000*.88);consumeTimer(720);
+ assert.match(toast.textContent,/Schnapszahl erreicht!/);
+ assert.equal(toast.style.background,'#80d99c');
+ app.c.navigator.onLine=true;
+ assert(await app.c.KCSharedSync.waitForUpload());db.deliver();
+ consumeTimer(9000*.88);consumeTimer(1080);
+ assert(toast.hidden);
+ assert.equal(db.root().eveningMilestones.events.length,2);
+ const reloaded=fullApp(db);await reloaded.select();
+ assert.equal(reloaded.document.getElementById('app-milestone-toast'),null);
+});

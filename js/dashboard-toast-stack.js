@@ -4,6 +4,7 @@
  let draining=false;
  const viewport=()=>window.innerHeight||document.documentElement.clientHeight||720;
  function bottom(){
+  if(document.getElementById('toast'))return window.innerWidth<=600?8:16;
   const height=viewport(),footer=document.querySelector('.dashboard-footer')?.getBoundingClientRect();
   return Math.max(Math.max(58,Math.min(height*.09,125)),footer?.top>0&&footer.top<height?height-footer.top+12:0);
  }
@@ -45,7 +46,7 @@
    const index=list.findIndex(entry=>entry.box===box);
    if(index>=0)list.splice(index,1);
   }
-  resize?.unobserve(box);layout();drain();
+  resize?.unobserve?.(box);layout();drain();
  }
  function present(box,start,{atBottom=false}={}){
   release(box);box.classList.add('toast-stacked');box.hidden=true;
