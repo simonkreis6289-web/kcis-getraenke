@@ -4,10 +4,10 @@ test('real Chromium: all three boards use TV space without clipping at 7/16 play
  const c={};c.window=c;vm.createContext(c);for(const file of ['js/games/club-games-core.js','js/games/expansion-core.js','js/games/extra-core.js','js/games/expansion-view.js'])vm.runInContext(read(file),c);
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kc-exp-tv-'));try{
  const people=Array.from({length:16},(_,i)=>({name:'Kegler '+(i+1),present:true,tisch:i%2?'T2':'T1'})),states={},sections=[];
- for(const [w,h,count] of [[1260,820,7],[850,480,16],[480,410,16]])for(const key of c.KCExpansionGames.keys){
-  const context={people:people.slice(0,count),now:'2026-12-03T19:00:00Z',eveningStartedAt:'today'},s=c.KCExtraGames.command(null,{action:'start',gameKey:key,gameId:'indgame_layout',opId:'ind_start',expectedRevision:0,players:people.slice(0,count).map(p=>p.name),config:c.KCExpansionGames.defaults(key)},context).state;
+ for(const [w,h,count] of [[1260,820,7],[850,480,16],[480,410,16]])for(const key of c.KCExpansionGames.keys)for(const digits of key==='tresor'?[4,9]:[4]){
+  const context={people:people.slice(0,count),now:'2026-12-03T19:00:00Z',eveningStartedAt:'today'},s=c.KCExtraGames.command(null,{action:'start',gameKey:key,gameId:'indgame_layout',opId:'ind_start',expectedRevision:0,players:people.slice(0,count).map(p=>p.name),config:{...c.KCExpansionGames.defaults(key),...(key==='tresor'?{digits}:{})}},context).state;
   if(key==='boerse')for(const [i,n] of s.players.entries())s.scores[n]=123456789012.34/(i+1);
-  const id=key+'-'+w;states[id]=s;
+  const id=key+'-'+w+(digits===9?'-9':'');states[id]=s;
   sections.push('<section class="stage-body" data-sample="'+id+'" style="width:'+w+'px;height:'+h+'px;padding:12px;box-sizing:border-box"><div class="tv-board">'+c.renderExpansionGameBoard(s,{dashboard:true})+'</div></section>');
  }
  const html=read('dashboard.html'),base=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n'),links=[...html.matchAll(/<link[^>]+href="(css\/[^"?]+)[^"]*"[^>]*>/g)].map(m=>read(m[1])).join('\n');

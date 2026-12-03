@@ -18,3 +18,5 @@
 .exp-board .exp-safe header{padding:0;background:transparent;color:#18324b;border:0;border-radius:0;min-height:0;box-shadow:none}.exp-tv .exp-safe-door{flex-shrink:0;min-height:50px}.exp-tv .exp-safe footer{position:relative;flex-shrink:0}.exp-tv .exp-safe-members{flex-shrink:0}
 /* Samsung engines used by the compatibility build predate inset/clamp/flex-gap. */
 .exp-stone{top:2px;right:2px;bottom:2px;left:2px}.exp-connect-grid{grid-gap:7px}.exp-safe-grid{grid-gap:14px}.exp-code{grid-gap:5px}.exp-tv .exp-code{grid-gap:3px}
+
+.exp-tv .exp-code-many{grid-gap:1px;gap:1px}.exp-tv .exp-code-many small{font-size:.5em;overflow:hidden}.exp-tv .exp-code-many>div{padding:3px 0}
