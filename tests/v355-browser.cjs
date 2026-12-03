@@ -18,8 +18,8 @@ test('real Chromium: all three boards use TV space without clipping at 7/16 play
   const browser=await require(process.env.PLAYWRIGHT_MODULE).chromium.launch({executablePath:chromium,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote','--disable-gpu']});
   try{const page=await browser.newPage({viewport:{width:2000,height:1200}});await page.setContent(fixture);const errors=await page.getAttribute('body','data-layout-errors');assert.deepEqual(JSON.parse(errors),[]);if(process.env.KC_LAYOUT_SCREENSHOT_DIR)for(const key of ['boerse','viergewinnt','tresor'])await page.locator('[data-sample="'+key+'-850"]').screenshot({path:path.join(process.env.KC_LAYOUT_SCREENSHOT_DIR,'v355-'+key+'.png')});}finally{await browser.close();}
  }else{
-  const result=spawnSync(chromium,['--headless','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process','--no-zygote','--allow-file-access-from-files','--dump-dom','file://'+file],{encoding:'utf8',timeout:60000,maxBuffer:10e6});
-  assert.equal(result.status,0,result.stderr?.slice(-2000));const {parseHTML}=require('linkedom'),doc=parseHTML(result.stdout).document;assert(doc.body.hasAttribute('data-layout-errors'),'browser script executed');assert.deepEqual(JSON.parse(doc.body.dataset.layoutErrors),[]);
+  const result=spawnSync(chromium,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--window-size=2000,1200','--user-data-dir='+path.join(dir,'profile'),'--dump-dom','file://'+file],{encoding:'utf8',timeout:60000,maxBuffer:10e6});
+  assert.equal(result.status,0,result.stderr);const {parseHTML}=require('linkedom'),doc=parseHTML(result.stdout).document;assert(doc.body.hasAttribute('data-layout-errors'),'browser script executed');assert.deepEqual(JSON.parse(doc.body.dataset.layoutErrors),[]);
  }
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
