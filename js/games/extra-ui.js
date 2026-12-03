@@ -16,6 +16,7 @@ function extraRestore(data){extraGameStates=Object.fromEntries(KCExtraGames.keys
 function extraConfig(key){const config=KCExtraGames.settings(key,extraGameSettings[key]);return key==='abschreibung'?{...config,playToLast:true,lastPlace:2}:config;}
 function extraDraft(key){const stamp=ACTIVE_CLUB+'|'+currentEveningStartedAt;return extraSetup[key]?.stamp===stamp?extraSetup[key]:(extraSetup[key]={stamp,startTeam:key==='parteienspiel'?'':'T1',starter:''});}
 function extraStart(key){
+ if(window.KCExpansionGames?.keys.includes(key))return expansionStart(key);
  const names=indDraft(key).names,d=extraDraft(key);if(key==='lasvegas'&&names.length<2){showToast('Bitte mindestens zwei Spieler auswählen.','error');return;}if(['ballermann','parteienspiel'].includes(key)&&typeof gameSetupCheckGroups==='function'&&!gameSetupCheckGroups(key))return;
  if(key==='parteienspiel'&&!['T1','T2'].includes(d.startTeam))return extraDraw(key);
  return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config:extraConfig(key),startTeam:d.startTeam,starter:names.includes(d.starter)?d.starter:names[0],...(['swingerclub','lasvegas','duell'].includes(key)?{pairs:gameSetupPairPayload(key)}:{})});
@@ -42,6 +43,7 @@ function extraCancelKranz(){extraKranzPending=null;document.getElementById('extr
 function extraChooseKranz(value){const p=extraKranzPending;extraCancelKranz();if(!p)return;const s=indGet(p.key);if(ACTIVE_CLUB!==p.club||s.id!==p.id||s.revision!==p.revision){showToast('Spielstand geändert. Kranz erneut wählen.','error');return;}return indAction(p.key,'throw',{kind:'kranz',kranzValue:value});}
 let abschreibungAppPlayback=null,abschreibungAppCounters=null;
 function renderExtraGame(key){
+ if(window.KCExpansionGames?.keys.includes(key))return renderExpansionGame(key);
  const setup=document.getElementById(key+'-setup'),box=document.getElementById(key+'-board');if(!setup||!box)return;const g=KCExtraGames,s=indGet(key),busy=!!(indBusy[key]||indPending[key]),disabled=busy?'disabled':'',d=extraDraft(key),config=extraConfig(key),label=t=>typeof getGroupLabel==='function'?getGroupLabel(t):t;
  setup.classList.toggle('hidden',!!s.id);
  const club=window.KCClubGames?.keys.includes(key)?window.KCClubGames:null;
@@ -79,6 +81,7 @@ function renderExtraGame(key){
  if(key==='dreieuro'&&typeof animateEuroChart==='function')animateEuroChart(previousEuro,box.querySelector('.euro-chart'));
 }
 function renderExtraSettings(){
+ if(typeof renderExpansionSettings==='function')renderExpansionSettings();
  if(typeof renderRoundSettings==='function')renderRoundSettings();
  if(typeof renderClubGameSettings==='function')renderClubGameSettings();
  if(window.KCKranzUI)KCKranzUI.render();

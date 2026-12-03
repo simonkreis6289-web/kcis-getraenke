@@ -40,7 +40,7 @@
    if(started)add('game',label+' gestartet',{game:key});
    for(const e of b?.eliminated||[])if(!(a?.eliminated||[]).some(x=>x.name===e.name))add('game',e.name+' · '+label+' ausgeschieden · Platz '+e.place,{person:e.name,game:key});
    if(finished)for(const group of b.loserGroups||[])if(group.names?.length)add('penalty',group.rank+'. Verlierer · '+group.names.join(', '),{game:key});
-   if(finished)add('game',label+' abgeschlossen'+((b.winners||[]).length?' · Sieger: '+b.winners.join(', '):''),{game:key});
+   if(finished)add('game',label+' abgeschlossen'+((b.winners||[]).length?' · Sieger: '+(window.KCExpansionGames?.keys.includes(key)?b.winners.map(id=>b.teamNames?.[id]||id):b.winners).join(', '):''),{game:key});
    if(a?.finished&&b?.active&&!changed)add('correction',label+' wieder geöffnet',{game:key});
    if(session(a)&&!session(b))add('game',label+' zurückgesetzt',{game:key});
    const old=new Map((changed?[]:M.entries(key,a)).map(x=>[x[0],x])),next=new Map(M.entries(key,b).map(x=>[x[0],x]));let throws=0;
@@ -52,7 +52,9 @@
    if(!throws&&!started&&!finished&&b&&(num(a?.history?.length)!==num(b.history?.length)||['index','currentIndex','currentPlayerIndex','currentTeam','current','phase','round','turn'].some(k=>!same(a?.[k],b[k]))||!!a?.timer?.running!==!!b.timer?.running)){
     const event=b.history?.at(-1),action=num(a?.history?.length)!==num(b.history?.length)?event?.action||event?.type||'Spielstand angepasst':'Werfer / Spielstand angepasst';
     const captions={save:'Punkte gesichert',undo:'Aktion zurückgenommen',randomNumbers:'Zahlen ausgelost',setTicket:'Glückszahlen eingetragen',exchange:'Karten getauscht',finish:'Spiel abgeschlossen',start:'Spiel gestartet',timerStart:'Spielzeit gestartet',timerPause:'Spielzeit pausiert'};
-    add('game',label+' · '+(captions[action]||short(action)),{game:key});
+    const expansion=window.KCExpansionGames?.keys.includes(key),reversed=expansion&&num(b.history?.length)<num(a?.history?.length);
+    const caption=reversed?'Aktion zurückgenommen':expansion&&action==='stake'?'Einsatz '+event.stake+' Punkte bestätigt':expansion&&action==='place'?'Spielstein in Spalte '+(event.column+1)+' gesetzt':captions[action]||short(action);
+    add('game',label+' · '+caption,{game:key});
    }
   }
   const manualA=names((before.penaltyStatsLog||[]).filter(x=>x.eveningCounterManual)),manualB=names((after.penaltyStatsLog||[]).filter(x=>x.eveningCounterManual));

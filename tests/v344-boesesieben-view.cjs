@@ -20,7 +20,7 @@ test('app and dashboard rotate to current thrower without altering game state, t
 });
 test('Böse Sieben uses shared delayed row motion with the new booking showing before rotation',()=>{
  const {document}=parseHTML('<html><body><main></main></body></html>'),c=context(document),s=state(),clock=new Map(),animations=[];let serial=0;
- const update=c.KCPlayerRows.createMotion({schedule(fn,ms){clock.set(++serial,{fn,ms});return serial;},cancel:id=>clock.delete(id),timing:()=>({holdSeconds:1.5,moveSeconds:.8})});
+ const update=c.KCPlayerRows.createMotion({now:()=>0,schedule(fn,ms){clock.set(++serial,{fn,ms});return serial;},cancel:id=>clock.delete(id),timing:()=>({holdSeconds:1.5,moveSeconds:.8})});
  function render(){document.querySelector('main').innerHTML=c.renderNewClubBoard(s);const b=document.querySelector('tbody');b.getClientRects=()=>[{}];for(const row of b.children){row.getBoundingClientRect=()=>({left:0,top:[...b.children].indexOf(row)*40});row.animate=(frames,options)=>{animations.push(options);return {};};}update(b);return b;}
  render();s.scores.A=18;s.index=1;s.history.push({name:'A',kind:'pins',pins:6,beforePoints:12,path:[18]});const b=render();assert.deepEqual([...b.children].map(r=>r.dataset.playerRow),['A','B','C']);assert.equal(b.querySelector('.new-game-score').textContent,'18');const timer=[...clock.values()][0];assert.equal(timer.ms,1500);timer.fn();assert.deepEqual([...b.children].map(r=>r.dataset.playerRow),['B','C','A']);assert(animations.some(a=>a.duration===800));
 });
