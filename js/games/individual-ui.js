@@ -37,7 +37,7 @@ async function indRun(key,action,fields={}){
  finally{indBusy[key]=false;renderIndividualGame(key);}
  if(rejected)await indReload(key);
 }
-async function indAction(key,action,fields={}){if(indPending[key]||indBusy[key])return;if(action==='throw'&&fields.kind==='kranz'&&fields.kranzValue===undefined&&window.KCKranzUI){const value=await KCKranzUI.select(key);if(value===null)return;fields={...fields,kranzValue:value};}return indRun(key,action,fields);}
+async function indAction(key,action,fields={}){if(indPending[key]||indBusy[key])return;if(action==='throw'&&fields.kind==='kranz'&&fields.kranzValue===undefined&&!window.KCExpansionGames?.keys.includes(key)&&window.KCKranzUI){const value=await KCKranzUI.select(key);if(value===null)return;fields={...fields,kranzValue:value};}return indRun(key,action,fields);}
 function indStart(key,startPlayer=null){
  if(window.KCExtraGames?.keys.includes(key))return extraStart(key);
  const d=indDraft(key),names=d.names.slice();

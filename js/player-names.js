@@ -1,6 +1,6 @@
 /* Spielnamen sind reine Darstellung; IDs, Spielstände und Buchungen behalten den Mitgliedsnamen. */
 (()=>{
- const keys=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','sichern','fuchsjagd','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell'];
+ const keys=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','sichern','fuchsjagd','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor'];
  const selector=['#game-body','#dashboard-seating','#tab-sitzordnung','#seating-choice-modal','#solo-start-draw-modal','#coinflip-modal','#table-assignment-modal','#sechs-assignment-modal','#kranz-modal','#assign-modal','#dashboard-throw-popup','#dashboard-club-event-toast.is-loser','#dashboard-club-event-toast.is-team-loss','#tv-starter-draw','.mensch-knockout-popup',...keys.flatMap(key=>['#tab-'+key,'#'+key+'-throw-modal','#'+key+'-penalty-player-modal','#'+key+'-thrower-modal','#'+key+'-hit-modal'])].join(',');
  const originals=new WeakMap();
  let supplied=null;
