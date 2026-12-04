@@ -38,7 +38,8 @@ test('physical categories count independently, expose team through throws and su
  r=roll(r,'B','kranz');
  assert.equal(r.eveningCounters.pins,8);
  r=roll(r,'','durchgeworfen');
- assert.equal(r.eveningCounters.throughs,1);
+ assert.equal(r.personalThrows.throughs.total,1);
+ assert.deepEqual(Object.keys(r.eveningCounters).sort(),['gutters','nines','pins','throws','wreaths']);
  r=roll(r,'B','9er');
  assert.equal(r.eveningCounters.pins,17);
  assert.equal(events(r).filter(x=>x.category==='pins').length,1);
@@ -139,4 +140,14 @@ test('the same reserved space stays on every player row with the flag only on th
  screen.KCPlayerRows.markStarter(rows);
  assert.equal(rows.querySelectorAll('.player-start-marker').length,1);
  assert.equal(rows.querySelector('.player-start-marker').parentElement.textContent,'A');
+});
+test('the compatibility update carries the V358 total without extending the scoreboard snapshot',()=>{
+ let r=root([item('throughs',3)]);
+ r.eveningCounters.throughs=2;
+ r=roll(r,'','durchgeworfen');
+ assert.equal(r.personalThrows.throughs.total,3);
+ assert.equal(r.eveningCounters.throughs,undefined);
+ assert.equal(events(r).find(event=>event.category==='throughs').value,3);
+ r=update(r,after=>after.ansagenState.history.pop());
+ assert.equal(r.personalThrows.throughs.total,2);
 });

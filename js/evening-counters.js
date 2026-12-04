@@ -26,7 +26,7 @@
  const labels={gutters:'Gossen',nines:'9er',wreaths:'Kränze',throws:'Würfe',pins:'Pins'};
  const empty=()=>Object.fromEntries(keys.map(k=>[k,0]));
  const count=(value,k)=>Number.isSafeInteger(value?.[k])?Math.max(0,value[k]):0;
- const normalize=value=>Object.fromEntries([...keys,...(value?.throughs==null?[]:['throughs'])].map(k=>[k,count(value,k)]));
+ const normalize=value=>Object.fromEntries(keys.map(k=>[k,count(value,k)]));
  function roll(raw,kind){
   kind=String(kind||'').toLowerCase();
   if(raw==null&&!kind)return empty();
@@ -132,8 +132,9 @@
   return Number.isFinite(values[0])&&values.every(v=>v===values[0])?values.join(''):null;
  }
  function eveningTotals(root){
-  const personal=root.personalThrows?.throughs?.counts||{};
-  return {...normalize(root.eveningCounters),throughs:root.eveningCounters?.throughs??Object.values(personal).reduce((sum,n)=>sum+n,0)};
+  const personal=root.personalThrows?.throughs;
+  const throughs=personal?.total??root.eveningCounters?.throughs??Object.values(personal?.counts||{}).reduce((sum,n)=>sum+n,0);
+  return {...normalize(root.eveningCounters),throughs};
  }
  function milestones(before,after,gameKeys,result){
   const old=before.eveningMilestones||{},same=before.currentEveningStartedAt===after.currentEveningStartedAt;
@@ -218,7 +219,7 @@
  function transition(before,after,gameKeys){
   personalTransition(before,after,gameKeys);
   if(before.eveningResetOp!==after.eveningResetOp&&after.eveningResetOp){after.eveningCounterExcluded={};after.eveningMilestones={seen:before.currentEveningStartedAt===after.currentEveningStartedAt?before.eveningMilestones?.seen||[]:[],events:[],serial:before.eveningMilestones?.serial||0};return empty();}
-  const out=eveningTotals({...before,eveningCounters:after.eveningCounters??before.eveningCounters});
+  const out=normalize(after.eveningCounters??before.eveningCounters);
   const excluded=after.eveningCounterExcluded??before.eveningCounterExcluded??(!before.eveningCounters?exclude(before,gameKeys):{}),skip=Object.fromEntries(keys.map(k=>[k,new Set(excluded[k]||[])])),remaining=new Set();
   const throughEntries=new Map();
   const add=(rows,sign)=>{for(const [id,stats] of rows){
@@ -239,10 +240,12 @@
   add(manual(before),-1);add(newManual,1);
   for(const [id] of newManual)remaining.add(id);
   after.eveningCounterExcluded=Object.fromEntries(keys.filter(k=>skip[k].size).map(k=>[k,[...skip[k]].filter(id=>remaining.has(id))]).filter(([,ids])=>ids.length));
-  out.throughs+=[...throughEntries.values()].reduce((sum,n)=>sum+n,0);
+  const previous=before.currentEveningStartedAt===after.currentEveningStartedAt?eveningTotals(before).throughs:0;
+  const throughs=Math.max(0,previous+[...throughEntries.values()].reduce((sum,n)=>sum+n,0));
   const result=normalize(out);
-  milestones(before,after,gameKeys,result);
-  if(!result.throughs&&before.eveningCounters?.throughs==null)delete result.throughs;
+  // Keep the five original scoreboard counters compatible with prior readers.
+  if(throughs||before.personalThrows?.throughs?.total!=null||before.eveningCounters?.throughs!=null)after.personalThrows.throughs.total=throughs;
+  milestones(before,after,gameKeys,{...result,throughs});
   return result;
  }
  window.KCEveningCounters=Object.freeze({keys,labels,empty,normalize,roll,throws,entries,exclude,transition,milestoneSettings,categories,directions,toastStyle,crownLeaders,houseValue,needsThrower,personalArchive,isThrough});

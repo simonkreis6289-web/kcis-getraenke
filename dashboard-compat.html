@@ -221,14 +221,14 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
 #tv-announcement{position:fixed;top:120px;left:50%;transform:translate(-50%,-20px);z-index:1000;background:#202b40;color:white;border:3px solid #f2b54c;border-radius:18px;padding:18px 38px;font-size:clamp(24px,3vw,45px);font-weight:900;box-shadow:0 15px 45px #0007;text-align:center;max-width:90vw;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}#tv-announcement.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:4px;padding:3px 10px;min-width:115px}#tv-countdown .timer-time{font-size:29px}#tv-countdown .timer-label{font-size:9px}}
 </style>
-<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261204-v358">
-<link rel="stylesheet" href="css/dashboard-layout.css?v=20261204-v358">
-<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261204-v358">
-<link rel="stylesheet" href="css/cash-overview.css?v=20261204-v358">
-<link rel="stylesheet" href="css/club-content.css?v=20261204-v358">
-<link rel="stylesheet" href="css/extra-games.css?v=20261204-v358">
-<link rel="stylesheet" href="css/penalty-table.css?v=20261204-v358">
-<link rel="stylesheet" href="css/evening-counters.css?v=20261204-v358">
+<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261204-v359">
+<link rel="stylesheet" href="css/dashboard-layout.css?v=20261204-v359">
+<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261204-v359">
+<link rel="stylesheet" href="css/cash-overview.css?v=20261204-v359">
+<link rel="stylesheet" href="css/club-content.css?v=20261204-v359">
+<link rel="stylesheet" href="css/extra-games.css?v=20261204-v359">
+<link rel="stylesheet" href="css/penalty-table.css?v=20261204-v359">
+<link rel="stylesheet" href="css/evening-counters.css?v=20261204-v359">
 </head>
 <body>
 <section id="club-content-dashboard" role="dialog" aria-modal="true" aria-labelledby="club-content-dashboard-title" hidden><div><h2 id="club-content-dashboard-title">Clubunterlagen</h2><p id="club-content-dashboard-help"></p></div><p id="club-content-dashboard-status" class="club-content-status" role="status"></p><div id="club-content-dashboard-reader" class="club-content-reader"><div data-content-body class="club-content-page-body" role="region" aria-label="Satzung"></div><div data-content-measure class="club-content-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Seiten"><button type="button" data-content-prev>← Zurück</button><span data-content-page aria-live="polite">Seite 1 von 1</span><button type="button" data-content-next>Weiter →</button></nav></div></section>
@@ -247,7 +247,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
  <div id="tv-countdown" aria-live="off"><div class="timer-label">Countdown</div><div class="timer-time" id="tv-countdown-time">00:00</div></div>
  <div class="header-tools"><div class="dashboard-clock-status"><span id="club-notes-alert" class="club-notes-alert" hidden role="status" aria-live="polite"></span><div class="clock" id="clock" aria-label="Aktuelle Uhrzeit">--:--:--</div><span id="indicator" class="dot" role="img" aria-label="Verbindung wird vorbereitet" title="Verbindungsstatus"></span></div><div id="dashboard-lane" class="dashboard-lane" hidden></div></div>
  <nav class="dashboard-ribbon" aria-label="Dashboard bedienen"><label class="dashboard-ribbon-game">🎳 Spiel <select id="game-select" aria-label="Spiel für Anzeige auswählen"><option value="auto">Automatisch</option><option value="platteputzen">🍽️ Platte putzen</option><option value="kuhstall">🐄 Kühe melken</option><option value="ansagen">🎯 Ansagen</option><option value="boerse">📈 Kegel-Börse</option><option value="viergewinnt">🔴 Vier gewinnt</option><option value="tresor">🔐 Der Tresor</option><option value="tannenbaum">Tannenbaum</option><option value="darts">Darts</option><option value="lotterie">Lotterie</option><option value="tiberius">Tiberius</option><option value="mensch">Mensch ärgere dich nicht</option><option value="plusminus">+ − × ÷</option><option value="fuchsjagd">🦊 Fuchsjagd</option><option value="haushoch">🔢 Hohe Hausnummer</option><option value="haustief">🔽 Tiefe Hausnummer</option><option value="sichern">🔒 Sichern</option><option value="blackjack">🃏 17 + 4 / Blackjack</option><option value="gluecksspirale">🌀 Glücksspirale</option><option value="siebener">🎲 7er-Spiel</option><option value="hindernis">🏃 Hindernislauf</option><option value="sechstage">🏁 Sechs-Tage-Rennen</option><option value="tor">⚽ Tor</option><option value="bergundtal">🏔️ Berg und Tal</option><option value="ballermann">🏖️ Ballermann 6</option><option value="lattenzaun">🪵 Lattenzaun</option><option value="guterschnitt">✂️ Der gute Schnitt</option><option value="parteienspiel">⚖️ Parteienspiel</option><option value="dreieuro">💶 3-Euro-Spiel</option><option value="ebbeflut">🌊 Ebbe und Flut</option><option value="poker">Poker</option><option value="pfaelzer">Pfälzerspiel</option><option value="tausend">1000 in 9 Würfen</option><option value="hochsprung">🏅 Hochsprung</option></select></label><button id="dashboard-info-toggle" type="button" aria-controls="dashboard-info-panel" aria-expanded="false">ℹ Info &amp; Ton</button><button class="dashboard-sound-toggle" id="dashboard-sound-toggle" type="button" aria-pressed="false">Ton an</button><div id="tv-link-feedback" class="tv-link-feedback" role="status" aria-live="polite" aria-atomic="true"></div><button class="tv-link-check" id="tv-link-check" type="button">⇄ Verbindung prüfen</button><button class="fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Vollbild aktivieren" title="Vollbild aktivieren">⛶ Vollbild</button></nav>
- <section class="dashboard-ribbon-info" id="dashboard-info-panel" aria-label="Dashboard-Informationen" hidden><div id="connection" title="Verbindungsstatus">Verbindung wird vorbereitet …</div><div id="version">Dashboard V358 · Update 04.12.2026</div><div id="sync-time">Noch keine Daten empfangen</div><div id="club-name">Club wird gesucht …</div><div class="dashboard-audio-settings"><label for="dashboard-sound-volume">Tonlautstärke</label><input id="dashboard-sound-volume" type="range" min="0" max="100" step="5" value="45"><p id="dashboard-sound-status" role="status">Ton ausgeschaltet</p><div class="dashboard-sound-tests"><button type="button" data-dashboard-sound-test="nine">9er / Kranz testen</button><button type="button" data-dashboard-sound-test="gutter">Gosse testen</button><button type="button" data-dashboard-sound-test="finish">Countdown testen</button></div></div></section>
+ <section class="dashboard-ribbon-info" id="dashboard-info-panel" aria-label="Dashboard-Informationen" hidden><div id="connection" title="Verbindungsstatus">Verbindung wird vorbereitet …</div><div id="version">Dashboard V359 · Update 04.12.2026</div><div id="sync-time">Noch keine Daten empfangen</div><div id="club-name">Club wird gesucht …</div><div class="dashboard-audio-settings"><label for="dashboard-sound-volume">Tonlautstärke</label><input id="dashboard-sound-volume" type="range" min="0" max="100" step="5" value="45"><p id="dashboard-sound-status" role="status">Ton ausgeschaltet</p><div class="dashboard-sound-tests"><button type="button" data-dashboard-sound-test="nine">9er / Kranz testen</button><button type="button" data-dashboard-sound-test="gutter">Gosse testen</button><button type="button" data-dashboard-sound-test="finish">Countdown testen</button></div></div></section>
 </header>
 <div id="tv-starter-draw" hidden aria-live="off"><div class="tv-draw-card"><div id="tv-draw-title"></div><div id="tv-draw-value"></div><div id="tv-draw-status"></div></div></div>
 <div id="tv-announcement" role="status" aria-live="polite"></div>
@@ -257,11 +257,11 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 <footer class="dashboard-footer"><div class="dashboard-ticker-region" id="dashboard-ticker-region"><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-left"><div class="dashboard-ticker" id="dashboard-ticker" tabindex="0" aria-label="Clubtermine und Informationen · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-ticker-track"><div class="dashboard-ticker-copy"><span id="kc-next-birthdays"></span><span id="kc-next-tour"></span><span id="kc-next-kegeln">🎳 Nächstes Kegeln: –</span></div></div></div></div><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-right"><div class="dashboard-ticker" id="dashboard-football-ticker" tabindex="0" aria-label="Bundesliga-Ergebnisse · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-football-ticker-track"><div class="dashboard-ticker-copy"><span>⚽ Bundesliga-Live</span></div></div></div></div></div></footer>
 </main>
-<link rel="stylesheet" href="css/sechstage.css?v=20261204-v358">
-<link rel="stylesheet" href="css/table-games.css?v=20261204-v358">
-<link rel="stylesheet" href="css/individual-games.css?v=20261204-v358">
-<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261204-v358">
-<link rel="stylesheet" href="css/game-rules.css?v=20261204-v358">
+<link rel="stylesheet" href="css/sechstage.css?v=20261204-v359">
+<link rel="stylesheet" href="css/table-games.css?v=20261204-v359">
+<link rel="stylesheet" href="css/individual-games.css?v=20261204-v359">
+<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261204-v359">
+<link rel="stylesheet" href="css/game-rules.css?v=20261204-v359">
 
 
 
@@ -273,28 +273,17 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 
 
-<link rel="stylesheet" href="css/club-games.css?v=20261204-v358">
-<link rel="stylesheet" href="css/player-charts.css?v=20261204-v358">
+<link rel="stylesheet" href="css/club-games.css?v=20261204-v359">
+<link rel="stylesheet" href="css/player-charts.css?v=20261204-v359">
 
-<link rel="stylesheet" href="css/expansion-games.css?v=20261204-v358">
-
-
-
-
-
-
-<link rel="stylesheet" href="css/starter-draw.css?v=20261204-v358">
+<link rel="stylesheet" href="css/expansion-games.css?v=20261204-v359">
 
 
 
 
 
 
-
-
-
-
-<link rel="stylesheet" href="css/game-overview.css?v=20261204-v358">
+<link rel="stylesheet" href="css/starter-draw.css?v=20261204-v359">
 
 
 
@@ -305,13 +294,24 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 
 
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261204-v358">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261204-v358">
-
-<link rel="stylesheet" href="css/dashboard-light.css?v=20261204-v358">
+<link rel="stylesheet" href="css/game-overview.css?v=20261204-v359">
 
 
-<script src="tv-compat/polyfills.js?v=20261204-358"></script>
-<script src="tv-compat/firebase.js?v=20261204-358"></script>
-<script src="tv-compat/dashboard.js?v=20261204-358"></script>
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261204-v359">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261204-v359">
+
+<link rel="stylesheet" href="css/dashboard-light.css?v=20261204-v359">
+
+
+<script src="tv-compat/polyfills.js?v=20261204-359"></script>
+<script src="tv-compat/firebase.js?v=20261204-359"></script>
+<script src="tv-compat/dashboard.js?v=20261204-359"></script>
 </body></html>
