@@ -4749,7 +4749,7 @@ body.view-only #clubBackBtn {
 .seat-team-heading span{font-size:.64rem}
 .seat-map-caption{font-size:.68rem;color:var(--muted)}
 #tab-sitzordnung .seating-layout{grid-template-columns:minmax(0,1fr) 46px minmax(0,1fr);gap:5px}
-#tab-sitzordnung .seating-side{grid-template-rows:repeat(8,minmax(42px,1fr));gap:4px}
+#tab-sitzordnung .seating-side{grid-template-rows:none;grid-auto-rows:minmax(42px,auto);align-content:end;gap:4px}
 #tab-sitzordnung .seating-chair{display:grid;grid-template-columns:16px 1fr;gap:4px;align-items:center;text-align:left;min-height:42px;background:#f8fafc;color:#546e82;border:1px dashed #9fb6c6;border-radius:7px;padding:3px 5px}
 #tab-sitzordnung .seating-chair.occupied{grid-template-columns:16px 30px minmax(0,1fr);background:#fff;color:#203a4e;border:1px solid #8ba7ba}
 #tab-sitzordnung #seating-left .seating-chair.occupied{border-left:4px solid var(--t2b)}
@@ -4757,6 +4757,6 @@ body.view-only #clubBackBtn {
 #tab-sitzordnung .seating-chair strong{font-size:.71rem;text-align:center}
 #tab-sitzordnung .seating-chair .seat-plan-avatar .person-avatar{width:28px;height:28px;min-width:28px;min-height:28px}
 #tab-sitzordnung .seat-selected{outline:3px solid #1684c1;outline-offset:0;background:#dff2ff!important;color:#173c5a!important}
-#tab-sitzordnung .seating-table{min-height:0;background:linear-gradient(90deg,#283e4f,#496476,#283e4f);font-size:1.3rem;gap:8px}
+#tab-sitzordnung .seating-table{min-height:42px;background:linear-gradient(90deg,#283e4f,#496476,#283e4f);font-size:1.3rem;gap:8px}
 #tab-sitzordnung .seating-table small{writing-mode:vertical-rl;font-size:.58rem;letter-spacing:.17em;color:#d5e5ed}
 @media(max-width:760px){#tab-sitzordnung .seat-plan{grid-template-columns:minmax(0,1fr)}.seat-plan-pool{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}}

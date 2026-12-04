@@ -124,6 +124,72 @@
   if(/^[1-9]\d{0,2}(?:\s*\+\s*[1-9]\d?)?$/.test(minute))return minute.replace(/\s+/g,'')+'′';
   return estimate.startsWith('≈')?estimate:'';
  }
+ const clubColors=[
+  [/augsburg/,'#b52331','#fffefa','#247144'],
+  [/union berlin/,'#db1834','#fffefa','#f3cf36'],
+  [/werder|bremen/,'#087646','#ffffff'],
+  [/dortmund|bvb/,'#171717','#ffdc00'],
+  [/elversberg/,'#161616','#ffffff'],
+  [/eintracht frankfurt|frankfurt/,'#151515','#d3172e','#ffffff'],
+  [/freiburg/,'#bb1f32','#161616','#ffffff'],
+  [/hamburger sv|hsv|hamburg/,'#005aa9','#ffffff','#151515'],
+  [/hoffenheim/,'#1457a5','#ffffff'],
+  [/koln|cologne/,'#bc1830','#ffffff'],
+  [/leipzig/,'#be1239','#ffffff'],
+  [/leverkusen/,'#bc1634','#171717'],
+  [/mainz/,'#bc1730','#ffffff'],
+  [/monchengladbach|gladbach|bmg/,'#087d49','#151515','#ffffff'],
+  [/bayern|fcb/,'#c61936','#ffffff'],
+  [/paderborn/,'#09529c','#141723'],
+  [/schalke|s04/,'#005ca9','#ffffff'],
+  [/stuttgart|vfb/,'#c81834','#ffffff'],
+  [/wolfsburg/,'#478727','#ffffff'],
+  [/heidenheim/,'#b81f36','#153c79','#ffffff'],
+  [/st pauli|sankt pauli/,'#533627','#ffffff','#b72b35'],
+  [/hannover/,'#151515','#ffffff','#13724c'],
+  [/darmstadt/,'#15579e','#ffffff'],
+  [/kaiserslautern|fck/,'#b71931','#ffffff'],
+  [/hertha/,'#08539e','#ffffff'],
+  [/nurnberg|nuernberg/,'#831d2d','#171717','#ffffff'],
+  [/bochum/,'#134785','#ffffff'],
+  [/karlsruh|ksc/,'#1358a0','#ffffff'],
+  [/dresden/,'#fac519','#131313'],
+  [/kiel/,'#13509c','#ffffff','#bf2338'],
+  [/bielefeld/,'#1259a0','#171717','#ffffff'],
+  [/magdeburg/,'#12559b','#ffffff'],
+  [/braunschweig/,'#17529b','#f7ce23'],
+  [/furth|fuerth/,'#19754a','#ffffff'],
+  [/cottbus/,'#b41e31','#ffffff'],
+  [/osnabruck|osnabrueck/,'#562683','#ffffff'],
+  [/munster|muenster/,'#146445','#171717','#ffffff'],
+  [/dusseldorf|duesseldorf/,'#b91c34','#ffffff'],
+  [/regensburg/,'#c31f35','#ffffff'],
+  [/ulm/,'#161616','#ffffff'],
+  [/sandhausen/,'#151515','#ffffff'],
+  [/hansa|rostock/,'#1358a0','#ffffff','#c52b36'],
+  [/wehen|wiesbaden/,'#9f1831','#1a1a1a'],
+ ];
+ function goalPalette(team){
+  const name=[team?.teamName,team?.shortName].filter(Boolean).join(' ').toLowerCase().normalize('NFD')
+   .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ');
+  return clubColors.find(([pattern])=>pattern.test(name))?.slice(1)||['#334765','#c5d5e7'];
+ }
+ function creditedTeam(match,before,next){
+  if(next[0]>before[0]&&next[1]<=before[1])return match.team1;
+  if(next[1]>before[1]&&next[0]<=before[0])return match.team2;
+  for(const goal of match.goals||[]){
+   if(Number(goal.scoreTeam1)===next[0]-1&&Number(goal.scoreTeam2)===next[1])return match.team1;
+   if(Number(goal.scoreTeam2)===next[1]-1&&Number(goal.scoreTeam1)===next[0])return match.team2;
+  }
+ }
+ function paintGoal(box,league,team){
+  const [first,second,third]=goalPalette(team);
+  const css=window.KCEveningCounters?.toastStyle(first,{mode:'linear',direction:'to bottom right',second,third});
+  box.dataset.footballLeague=league;
+  box.style.setProperty('--football-toast-background',css?.background||'linear-gradient(135deg,#334765,#c5d5e7)');
+  box.style.setProperty('--football-toast-border',first);
+  box.style.setProperty('--football-toast-foreground',css?.foreground||'#ffffff');
+ }
  function paintToast(box,league){
   const background=settings.colors[league]||settings.colors.bl1;
   const rgb=background.match(/[a-f0-9]{2}/gi).map(value=>parseInt(value,16));
@@ -156,7 +222,7 @@
   if(!settings?.goalToastSeconds||!settings.events?.goal||document.hidden)return;
   const box=toastBox('dashboard-football-toast','dashboard-throw-popup is-nine dashboard-football-toast');
   let scoreTimer=null;
-  paintToast(box,league);
+  paintGoal(box,league,creditedTeam(m,old,next));
   box.style.left='50%';box.style.width='calc(100vw - 32px)';
   const goal=(m.goals||[]).slice().reverse().find(g=>Number(g.scoreTeam1)===next[0]&&Number(g.scoreTeam2)===next[1]);
   const minute=goalMinute(goal,estimatedMinute);
@@ -278,7 +344,7 @@
   const next={colors,bl1:value?.bl1===true,bl2:value?.bl2===true,goalToastSeconds:Math.max(0,Math.min(30,Number(value?.goalToastSeconds??5)||0)),events:value?.events||{goal:true,kickoff:true,halftime:true,fulltime:true}};
   const sourceChanged=!settings||settings.bl1!==next.bl1||settings.bl2!==next.bl2;
   settings=next;
-  for(const box of document.querySelectorAll?.('.dashboard-football-toast')||[]){
+  for(const box of document.querySelectorAll?.('.dashboard-football-status-toast')||[]){
    if(box?.dataset.footballLeague)paintToast(box,box.dataset.footballLeague);
   }
   if(!timer)timer=setInterval(refresh,30000);

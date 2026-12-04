@@ -176,32 +176,67 @@
    stationColorPicker('dashboard-event-toast-color-station-end','Farbverlauf · Endfarbe',draft.eventToasts.stationGradientEnd,value=>draft.eventToasts.stationGradientEnd=value));
 
   box=section('milestones','Meilenstein-Toasts');
-  box.append(element('p','Pin-Meilensteine werden je Kegelabend einmal ausgelöst. Vorladen und Reset lösen keine Meldung aus.'));
-  function milestoneFields(v,repeated){
+  const metrics=window.KCEveningCounters;
+  function milestoneFields(v,type){
+   const custom=type==='custom',crown=type==='crown';
    const row=element('fieldset',undefined,'dashboard-milestone-row');
-   row.append(element('legend',repeated?'Automatische Schnapszahlen':'Pin-Meilenstein'));
-   function field(title,input){const label=element('label',undefined,'dashboard-popup-option');label.append(document.createTextNode(title+' '),input);row.append(label);}
-   const enabled=element('input');enabled.type='checkbox';enabled.checked=v.enabled;enabled.disabled=busy;enabled.onchange=()=>v.enabled=enabled.checked;field('Aktiviert',enabled);
-   if(!repeated){
-    const pins=element('input');pins.type='number';pins.min='1';pins.value=v.pins;pins.disabled=busy;pins.oninput=()=>v.pins=pins.value;field('Pin-Anzahl',pins);
-    const mode=element('select');for(const [key,label] of [['exact','Genau getroffen'],['cross','Erreicht oder überschritten']]){const opt=element('option',label);opt.value=key;mode.append(opt);}mode.value=v.mode;mode.disabled=busy;mode.onchange=()=>v.mode=mode.value;field('Auslöselogik',mode);
+   row.append(element('legend',crown?'Gossenkrone':custom?'Meilenstein':'Automatische Schnapszahlen'));
+   function field(title,input){const label=element('label',undefined,'dashboard-popup-option');label.append(document.createTextNode(title+' '),input);row.append(label);return label;}
+   function select(title,options,value,onChange){
+    const input=element('select');
+    for(const [key,label] of Object.entries(options)){const opt=element('option',label);opt.value=key;input.append(opt);}
+    input.value=value;input.disabled=busy;input.onchange=()=>onChange(input.value);
+    return field(title,input);
    }
-   const message=element('input');message.type='text';message.maxLength=200;message.value=v.text;message.disabled=busy;message.oninput=()=>v.text=message.value;field('Toasttext',message);
-   const color=element('input');color.type='color';color.value=v.color;color.disabled=busy;color.oninput=()=>v.color=color.value;field('Toastfarbe',color);
-   field('Anzeigedauer (s)',duration('milestone-duration-'+(v.id||'repeated'),v.seconds,1,30,n=>v.seconds=n));
-   if(!repeated){const remove=element('button','Löschen','secondary-btn');remove.type='button';remove.disabled=busy;remove.onclick=()=>{draft.milestoneToasts.items=draft.milestoneToasts.items.filter(x=>x.id!==v.id);draw();};row.append(remove);}
+   const enabled=element('input');enabled.type='checkbox';enabled.checked=v.enabled;enabled.disabled=busy;enabled.onchange=()=>v.enabled=enabled.checked;field('Aktiviert',enabled);
+   if(custom){
+    select('Kategorie',metrics.categories,v.category,n=>v.category=n);
+    const target=element('input');target.type='number';target.min='1';target.value=v.target;target.disabled=busy;target.oninput=()=>v.target=target.value;field('Zielwert',target);
+    select('Auslöselogik',{exact:'Genau erreicht',cross:'Erreicht oder überschritten'},v.mode,n=>v.mode=n);
+   }
+   const preview=element('div',undefined,'dashboard-milestone-preview');
+   const refresh=()=>{
+    const style=metrics.toastStyle(v.color,v.gradient);
+    preview.style.background=style.background;preview.style.color=style.foreground;
+    preview.textContent=crown?v.templates.first.replace('{spieler}','Peter'):v.text;
+   };
+   const textField=(title,value,save)=>{
+    const message=element('input');message.type='text';message.maxLength=200;message.value=value;message.disabled=busy;message.oninput=()=>{save(message.value);refresh();};field(title,message);
+   };
+   if(crown){
+    row.append(element('p','{spieler} setzt die aktuellen Kronenträger ein, {vorher} die vorherigen.'));
+    for(const [key,label] of Object.entries({first:'Erste Krone',shared:'Geteilte Krone',change:'Kronenwechsel',sole:'Alleinige Führung nach Gleichstand'}))textField(label,v.templates[key],n=>v.templates[key]=n);
+   }else textField('Toasttext',v.text,n=>v.text=n);
+   select('Farbmodus',{solid:'Einfarbig',linear:'Linearer Farbverlauf',radial:'Radialer Farbverlauf'},v.gradient?.mode||'solid',mode=>{
+    v.gradient=mode==='solid'?null:{...v.gradient,mode,second:v.gradient?.second||'#ffffff',direction:Object.keys(metrics.directions[mode])[0]};draw();
+   });
+   function picker(title,value,save){
+    const color=element('input');color.type='color';color.value=value;color.disabled=busy;color.oninput=()=>{save(color.value);refresh();};field(title,color);
+   }
+   picker('Farbe 1',v.color,n=>v.color=n);
+   if(v.gradient){
+    const g=v.gradient;
+    select('Verlaufsrichtung',metrics.directions[g.mode],g.direction,n=>{g.direction=n;refresh();});
+    picker('Farbe 2',g.second,n=>g.second=n);
+    const third=element('input');third.type='checkbox';third.checked=!!g.third;third.disabled=busy;third.onchange=()=>{g.third=third.checked?'#a0bfe7':null;draw();};field('Dritte Farbe',third);
+    if(g.third)picker('Farbe 3',g.third,n=>g.third=n);
+   }
+   field('Anzeigedauer (s)',duration('milestone-duration-'+(v.id||type),v.seconds,1,30,n=>v.seconds=n));
+   refresh();row.append(preview);
+   if(custom){const remove=element('button','Löschen','secondary-btn');remove.type='button';remove.disabled=busy;remove.onclick=()=>{draft.milestoneToasts.items=draft.milestoneToasts.items.filter(x=>x.id!==v.id);draw();};row.append(remove);}
    box.append(row);
   }
-  for(const v of draft.milestoneToasts.items)milestoneFields(v,false);
-  const milestoneAdd=element('button','+ Meilenstein hinzufügen','secondary-btn');milestoneAdd.type='button';milestoneAdd.disabled=busy||draft.milestoneToasts.items.length>=100;milestoneAdd.onclick=()=>{draft.milestoneToasts.items.push({id:'pin-'+Date.now()+'-'+Math.random().toString(36).slice(2),pins:500,mode:'cross',enabled:true,text:'500 Kegel gefallen!',color:'#f4c66a',seconds:4});draw();};box.append(milestoneAdd);
-  milestoneFields(draft.milestoneToasts.repeated,true);
+  for(const v of draft.milestoneToasts.items)milestoneFields(v,'custom');
+  const milestoneAdd=element('button','+ Meilenstein hinzufügen','secondary-btn');milestoneAdd.type='button';milestoneAdd.disabled=busy;milestoneAdd.onclick=()=>{draft.milestoneToasts.items.push({id:'milestone-'+Date.now()+'-'+Math.random().toString(36).slice(2),category:'pins',target:500,mode:'cross',enabled:true,text:'500 Kegel gefallen!',color:'#f4c66a',seconds:4});draw();};box.append(milestoneAdd);
+  milestoneFields(draft.milestoneToasts.repeated,'repeated');
+  milestoneFields(draft.milestoneToasts.crown,'crown');
 
   box=section('football','Bundesliga');
   box.append(element('p','OpenLigaDB liefert Spielstände und bestätigte Ereignisse. Die angezeigte Spielminute ist eine Schätzung.'));
   for(const [key,name] of [['bl1','1. Bundesliga'],['bl2','2. Bundesliga']]){const label=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.checked=draft.football[key];check.disabled=busy;check.onchange=()=>draft.football[key]=check.checked;label.append(check,document.createTextNode(name+' im Laufband anzeigen'));box.append(label);}
   const goalLabel=element('label',undefined,'dashboard-popup-option');goalLabel.append(document.createTextNode('Ereignismeldungen anzeigen für '),duration('dashboard-goal-seconds',draft.football.goalToastSeconds,0,30,v=>draft.football.goalToastSeconds=v),document.createTextNode(' Sekunden · 0 = aus'));box.append(goalLabel);
-  box.append(element('h3','Bundesliga-Ereignisse'),element('p','Tor, Halbzeit und Abpfiff aus erkannten Datenänderungen; Anstoßzeit nach Spielplan, nicht als offiziell bestätigter Anpfiff. Karten benötigen eine zusätzliche Live-Ereignisquelle.'));
-  for(const [key,label,available] of [['goal','⚽ Tor',true],['kickoff','▶ Geplante Anstoßzeit erreicht',true],['halftime','⏸ Halbzeitstand eingetragen',true],['fulltime','■ Spielende bestätigt',true],['red','🟥 Rote Karte (Datenquelle fehlt)',false],['secondYellow','🟨🟥 Gelb-Rote Karte (Datenquelle fehlt)',false]]){
+  box.append(element('h3','Bundesliga-Ereignisse'),element('p','Tor, Halbzeit und Abpfiff aus erkannten Datenänderungen; Anstoßzeit nach Spielplan, nicht als offiziell bestätigter Anpfiff.'));
+  for(const [key,label,available] of [['goal','⚽ Tor',true],['kickoff','▶ Geplante Anstoßzeit erreicht',true],['halftime','⏸ Halbzeitstand eingetragen',true],['fulltime','■ Spielende bestätigt',true]]){
    const line=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.checked=!!draft.football.events[key];check.disabled=busy||!available;check.setAttribute('aria-label',label);check.onchange=()=>draft.football.events[key]=check.checked;line.append(check,document.createTextNode(label));box.append(line);
   }
   box=section('connection','Verbindungsdiagnose');

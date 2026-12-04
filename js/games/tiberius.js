@@ -837,7 +837,8 @@ function renderTiberius() {
 
     return `
       <tr class="${p.name===activeThrower?'tiberius-current-row':''}">
-        <td class="sticky-name">
+        <td class="sticky-name player-start-slot">
+          ${window.KCPlayerRows?.marker(p.name===tiberiusState.startPlayer)||''}
           <strong title="${p.name}">${tiberiusFunnyName(p.name)}</strong>
             <div class="game-name-amount">
               ${euros(live)}

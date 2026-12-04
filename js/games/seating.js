@@ -153,9 +153,16 @@ function renderSeatingOrder() {
   if(name)el.append(avatar(name),label(nameText(name)));else el.append(label('Frei'));
   el.onclick=()=>seatPlanPickPlace(n);return el;
  };
- left.replaceChildren(...Array.from({length:8},(_,i)=>button(8-i)));right.replaceChildren(...Array.from({length:8},(_,i)=>button(9+i)));
- pool.replaceChildren();
  const people=seatPlanPeople().slice().sort((a,b)=>a.name.localeCompare(b.name,'de'));
+ const complete=people.length>0&&people.every(p=>snapshot.seats.includes(p.name)||snapshot.teams.get(p.name));
+ const edit=document.getElementById('seat-plan-edit');
+ const expanded=edit?.getAttribute('aria-pressed')==='true';
+ const showFree=!complete||expanded||!!selected||!!selectedSeat;
+ const visible=n=>showFree||!!snapshot.seats[n-1];
+ left.replaceChildren(...Array.from({length:8},(_,i)=>8-i).filter(visible).map(button));
+ right.replaceChildren(...Array.from({length:8},(_,i)=>9+i).filter(visible).map(button));
+ if(edit){edit.hidden=!complete;edit.textContent=expanded?'Freie Plätze ausblenden':'Freie Plätze anzeigen';}
+ pool.replaceChildren();
  for(const person of people){
   const name=person.name,place=snapshot.seats.indexOf(name)+1,team=snapshot.teams.get(name),el=document.createElement('button');
   el.type='button';el.className='seat-pool-person'+(place?' is-seated':'')+(name===selected?' seat-selected':'')+(team?' team-'+team.toLowerCase():'');

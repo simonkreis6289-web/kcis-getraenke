@@ -12,7 +12,7 @@
   function starter(state){
     if(state.gameKey==='gluecksspirale')return state.teams?.[0]?.id||'';
     const first=state.partyAlternating?state.participantTeams?.[state.teamOrder?.[0]]?.[0]:null;
-    const player=first||state.startPlayer||state.starter||state.playerOrder?.[0]||state.order?.[0]||state.players?.[state.startIndex||0];
+    const player=first||state.startPlayer||state.starter||state.startTeams?.[0]?.names?.[0]||state.playerOrder?.[0]||state.order?.[0]||state.players?.[state.startIndex||0];
     return typeof player==='string'?player:player?.name||'';
   }
   function group(key,state,{motionOnly=false,simpleMotion=false,turn=state.history?.length}={}){
@@ -21,15 +21,21 @@
       (Number.isInteger(turn)?' data-player-turn="'+turn+'"':'')+(motionOnly?' data-player-motion-only':'')+
       (simpleMotion?' data-player-simple-motion':'');
   }
+  function marker(selected,label='Startspieler'){
+    return selected?'<span class="player-start-marker" title="'+escape(label)+'" aria-label="'+escape(label)+'"></span>':'';
+  }
   function markStarter(parent){
+    const starter=parent.dataset.playerStarter;
+    if(!starter||parent.hasAttribute('data-player-inline-starter'))return;
     for(const row of parent.children){
-      const selected=!!parent.dataset.playerStarter&&row.dataset.playerRow===parent.dataset.playerStarter;
-      const old=row.querySelector('.player-start-marker');
-      if(!selected){old?.remove();continue;}
-      if(old)continue;
-      const label=row.querySelector('.abschreibung-name strong,.haus-player strong,.extra-fence-name strong,.sichern-card-top>strong,.tg-spiral-team-top>strong')||row.querySelector('th,td')||row.firstElementChild;
+      if(!row.hasAttribute('data-player-row'))continue;
+      const label=row.querySelector('th,td')||row.querySelector('.abschreibung-name,.haus-player,.extra-fence-name,.sichern-card-top,.tg-spiral-team-top')||row.firstElementChild;
       if(!label)continue;
-      const badge=document.createElement('span');badge.className='player-start-marker';badge.title=parent.dataset.playerStartLabel||'Startspieler';badge.setAttribute('aria-label',badge.title);label.append(badge);
+      label.classList.add('player-start-slot');
+      const selected=row.dataset.playerRow===starter;
+      const old=label.querySelector('.player-start-marker');
+      if(!selected)old?.remove();
+      else if(!old)label.insertAdjacentHTML('afterbegin',marker(true,parent.dataset.playerStartLabel));
     }
   }
 
@@ -207,7 +213,7 @@
     };
   }
 
-  window.KCPlayerRows=Object.freeze({order,row,group,score,starter,markStarter,createMotion,createCounters,configure,timings});
+  window.KCPlayerRows=Object.freeze({order,row,group,score,starter,marker,markStarter,createMotion,createCounters,configure,timings});
   if(typeof document==='undefined'||!document.body||typeof MutationObserver!=='function')return;
   const selector='[data-player-rows]';
   const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;

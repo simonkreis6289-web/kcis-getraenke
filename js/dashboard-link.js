@@ -7,6 +7,7 @@
  function project(state){
   const out={};
   for(const key of fields)if(state[key]!==undefined)out[key]=lean(state[key]);
+  if(state.eveningMilestones)out.eveningMilestones={events:lean(state.eveningMilestones.events||[])};
   const log=Array.isArray(state.penaltyStatsLog)?state.penaltyStatsLog:[];
   // Quick bookings prepend entries, while some game transactions append them.
   const recent=log.map(event=>({event,at:Date.parse(event?.createdAt)||0})).sort((a,b)=>b.at-a.at).slice(0,64);
@@ -20,7 +21,7 @@
      !frame.operations?.includes(base.syncOperation))return base;
   const evening=String(base.currentEveningStartedAt||''),next=String(frame.state.currentEveningStartedAt||'');
   if(evening!==next&&(evening!==frame.baseEvening||Number(frame.state.eveningResetRevision||0)<=Number(base.eveningResetRevision||0)))return base;
-  const view={...base};for(const k of [...fields,'penaltyStatsLog'])if(Object.hasOwn(frame.state,k))view[k]=frame.state[k];return {...view,directClubDocuments:frame.content||{},tabletClock:{...frame.clock,sequence:frame.sequence}};
+  const view={...base};for(const k of [...fields,'penaltyStatsLog','eveningMilestones'])if(Object.hasOwn(frame.state,k))view[k]=frame.state[k];return {...view,directClubDocuments:frame.content||{},tabletClock:{...frame.clock,sequence:frame.sequence}};
  }
  // Host-only ICE: keep mDNS names and private/link-local addresses, including tablet hotspot interfaces.
  function localAddress(address){

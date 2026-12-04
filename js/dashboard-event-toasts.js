@@ -30,7 +30,7 @@
  }
  let scope='',initialized=false,snapshot=new Map(),historySeen=new Set(),stationSeen=new Set(),milestoneSeen=new Set(),queue=[],showing=false,activeTimer=null,exitTimer=null;
  const clear=()=>{queue=[];showing=false;if(activeTimer!==null)clearTimeout(activeTimer);if(exitTimer!==null)clearTimeout(exitTimer);activeTimer=null;exitTimer=null;const box=$('dashboard-club-event-toast')||$('app-milestone-toast');if(box){box.hidden=true;box.classList.remove('toast-visible','toast-leaving');window.KCToastStack?.release(box);}};
- function toast(entry){if(queue.length<15)queue.push(entry);if(!showing)next();}
+ function toast(entry){queue.push(entry);if(!showing)next();}
  const defaults={arrival:'#40cf88',departure:'#7ba3ed',round:'#f9ba3e',loser:'#df83e7',teamLoss:'#fc977d',station:'#76d5c2'};
  const colorFor=(kind,root)=>{
   const key=kind==='team-loss'?'teamLoss':kind;
@@ -48,7 +48,9 @@
   const box=$(id)||document.createElement('div');
   const grouped=Array.isArray(event.ranks)&&event.ranks.length>1;
   box.id=id;box.className=(event.app?'app-milestone-toast':'dashboard-throw-popup kc-club-event-toast')+' is-'+event.kind+(grouped?' kc-loser-toast-row':'');box.setAttribute('role','status');box.setAttribute('aria-live','polite');
-  const bg=event.color||colorFor(event.kind,event.root);box.style.background=bg;box.style.borderColor=bg;box.style.color=contrast(bg);
+  const bg=event.color||colorFor(event.kind,event.root);
+  const style=event.gradient&&window.KCEveningCounters?.toastStyle(bg,event.gradient);
+  box.style.background=style?.background||bg;box.style.borderColor=bg;box.style.color=style?.foreground||contrast(bg);
   if(!box.parentNode)document.body.append(box);
   box.style.left='50%';box.style.width='';box.style.removeProperty('grid-template-columns');
   const stage=document.querySelector('main.dashboard .stage'),bounds=stage?.getBoundingClientRect();
@@ -247,7 +249,12 @@
   for(const row of milestones){
    if(milestoneSeen.has(row.id))continue;
    milestoneSeen.add(row.id);
-   if(!document.hidden&&now-row.at<45000&&now-row.at>=-5000)toast({kind:'milestone',app,root,title:row.text,detail:(row.name?row.name+' · ':'')+Number(row.pins).toLocaleString('de-DE')+' Pins',name:row.name,color:row.color,seconds:row.seconds});
+   if(!document.hidden&&now-row.at<(Number(row.seconds)||4)*1000&&now-row.at>=-5000){
+    const value=row.value??row.pins;
+    const metric=window.KCEveningCounters?.categories[row.category]||'Pins';
+    const detail=row.detail??(value==null?'':Number(value).toLocaleString('de-DE')+' '+metric);
+    toast({kind:'milestone',app,root,title:row.text,detail:[row.name,detail].filter(Boolean).join(' · '),name:row.name,color:row.color,gradient:row.gradient,seconds:row.seconds});
+   }
   }
   feedStation(root,now,app,firstSnapshot);
   if(app)return;

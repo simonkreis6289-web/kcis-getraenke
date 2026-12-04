@@ -1213,7 +1213,8 @@ if (resetBtn) {
 
     return `
       <tr>
-        <td class="sticky-name">
+        <td class="sticky-name player-start-slot">
+          ${window.KCPlayerRows?.marker(p.name===lotterieState.startPlayer)||''}
           <strong>${p.name}</strong>
           <div class="game-name-amount">
             ${euros(live)}

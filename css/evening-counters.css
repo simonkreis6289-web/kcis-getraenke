@@ -147,3 +147,5 @@
 
 #dashboard-panel-personal .kc-personal-table thead th[data-personal-metric="throughs"]{white-space:normal;line-height:1.05}
 #dashboard-panel-personal .kc-personal-table thead th{height:var(--personal-header-height,var(--personal-edge-height,30px))}
+
+.dashboard-milestone-preview{padding:10px 12px;border-radius:8px;font-weight:750;overflow-wrap:anywhere;align-self:center}

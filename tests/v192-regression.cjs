@@ -120,7 +120,7 @@ function dashboardFixture() {
   return {c,document,api:c.window.testAPI};
 }
 
-test('dashboard seats replace place numbers with uploaded images and preserve seating order, names and teams', () => {
+test('dashboard seats show original place numbers alongside uploaded images and preserve seating order, names and teams', () => {
   const f=dashboardFixture(),order=Array(16).fill('');order[0]='Anna';order[7]='Bernd';order[8]='Gast';
   const people=[{name:'Anna',avatarData:'data:image/png;base64,AA==',tisch:'T2'},{name:'Bernd'},{name:'Gast',isGuest:true}];
   f.api.setState({persons:people,seatingOrder:order});f.api.renderDashboardSeating(people);
@@ -128,7 +128,7 @@ test('dashboard seats replace place numbers with uploaded images and preserve se
   assert.deepEqual(cells.map(cell=>cell.querySelector('.seat-name').textContent),['Bernd','Anna','Gast']);
   assert.equal(cells[1].querySelector('img').getAttribute('src'),'data:image/png;base64,AA==');
   assert.equal(cells[1].querySelector('.seat-avatar').getAttribute('aria-label'),'Bild von Anna');
-  assert.equal(cells[1].getAttribute('aria-label'),'Platz 1 · Anna');assert(!cells[1].querySelector('small'));
+  assert.equal(cells[1].getAttribute('aria-label'),'Platz 1 · Anna');assert.equal(cells[1].querySelector('.tv-seat-number').textContent,'1');
   assert(cells.every(cell=>cell.querySelector('.seat-team-dot')));
 });
 

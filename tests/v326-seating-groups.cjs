@@ -56,3 +56,20 @@ test('balancing odd groups reaches a one-player difference without losing seats 
 test('status bar counters each have their own background and high-contrast icon styles',()=>{
  const css=read('css/evening-counters.css');assert.match(css,/\.kc-counter-app \.kc-counter\{[^}]*background:#f2f7fc/);assert.match(css,/\.kc-counter-app \.kc-counter-gutters svg\{color:#bd3f39/);
 });
+test('the assigned view collapses gaps without changing seat numbers and restores all seats when editing',{timeout:60000},async()=>{
+ const db=fixture(),app=fullApp(db);await app.select();
+ const numbers=id=>Array.from(app.document.querySelectorAll('#'+id+' button strong'),node=>Number(node.textContent));
+ for(const [name,place] of [['A',1],['B',4],['C',9],['D',12],['E',13]]){
+  app.c.seatPlanPickPerson(name);app.c.seatPlanPickPlace(place);
+ }
+ assert.deepEqual(numbers('seating-left'),[4,1]);
+ assert.deepEqual(numbers('seating-right'),[9,12,13]);
+ app.c.seatPlanPickPerson('B');
+ assert.deepEqual(numbers('seating-left'),[8,7,6,5,4,3,2,1]);
+ assert.deepEqual(numbers('seating-right'),[9,10,11,12,13,14,15,16]);
+ app.c.seatPlanPickPlace(7);
+ assert.deepEqual(numbers('seating-left'),[7,1]);
+ assert(await app.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().seatingOrder[6],'B');
+ assert.equal(db.root().seatingOrder[3],'');
+});

@@ -13,7 +13,7 @@ function fixture(reduced=false){
   const task=[...timers].find(([,timer])=>timer.ms===ms);
   assert(task,'expected timer at '+ms+' ms');timers.delete(task[0]);task[1].fn();
  };
- ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('js/dashboard-toast-stack.js'),ctx);vm.runInContext(read('js/football-live.js'),ctx);
+ ctx.window=ctx;vm.createContext(ctx);vm.runInContext(read('js/dashboard-toast-stack.js'),ctx);vm.runInContext(read('js/evening-counters.js'),ctx);vm.runInContext(read('js/football-live.js'),ctx);
  const box=()=>[...document.querySelectorAll('[id^="dashboard-football-toast"]')].at(-1);
  const digits=()=>[...box().querySelectorAll('.football-goal-digit')];
  return {ctx,live:ctx.KCFootballLive,box,digits,points:()=>digits().map(d=>d.textContent),runTimer};
@@ -37,13 +37,15 @@ test('live toast shows both full names and crests, then increments and highlight
  assert.deepEqual([...box.querySelectorAll('.football-goal-club-name')].map(n=>n.textContent),[home.teamName,away.teamName]);
  assert.deepEqual([...box.querySelectorAll('img')].map(n=>n.src),[home.teamIconUrl,away.teamIconUrl]);
  assert.match(box.querySelector('.football-goal-heading').textContent,/12′/);
+ assert.match(box.style.getPropertyValue('--football-toast-background'),/#171717,#ffdc00/);
  assert.deepEqual(f.points(),['0','0']);
  f.runTimer(550);
  assert.deepEqual(f.points(),['1','0']);
  assert(f.digits()[0].classList.contains('football-goal-pop'));
  assert(!f.digits()[1].classList.contains('football-goal-pop'));
- goals.push({matchMinute:23,scoreTeam1:1,scoreTeam2:1});revision++;
+ goals.push({matchMinute:23,scoreTeam1:1,scoreTeam2:1,isOwnGoal:true});revision++;
  await f.live.refresh();
+ assert.match(f.box().style.getPropertyValue('--football-toast-background'),/#005ca9,#ffffff/);
  assert.deepEqual(f.points(),['1','0']);
  f.runTimer(550);
  assert.deepEqual(f.points(),['1','1']);
@@ -67,7 +69,7 @@ test('live goal uses its reported minute and scorer, including stoppage time and
  assert(!f.box().querySelector('.football-goal-pop'));
 });
 
-for(const league of ['bl1','bl2'])test(league+': goal and status toasts share the configured ticker color and follow live color edits',async()=>{
+for(const league of ['bl1','bl2'])test(league+': goal toasts keep club colors while status toasts follow ticker color edits',async()=>{
  const f=fixture();
  const colors={bl1:'#123456',bl2:'#fef3c7'};
  let goals=[],matchResults=[],finished=false,revision=0;
@@ -75,8 +77,8 @@ for(const league of ['bl1','bl2'])test(league+': goal and status toasts share th
  f.ctx.fetch=async url=>({ok:true,json:async()=>url.includes('getcurrentgroup')?{groupOrderID:10}:url.includes('getlastchangedate')?revision:[{...match,goals,matchResults,matchIsFinished:finished}]});
  f.live.configure({[league]:true},colors);await new Promise(resolve=>setImmediate(resolve));
  goals=[{matchMinute:12,scoreTeam1:1,scoreTeam2:0}];revision++;await f.live.refresh();
- assert.equal(f.box().style.getPropertyValue('--football-toast-background'),colors[league]);
- assert.equal(f.box().style.getPropertyValue('--football-toast-foreground'),league==='bl1'?'#ffffff':'#102239');
+ const goalColor=f.box().style.getPropertyValue('--football-toast-background');
+ assert.match(goalColor,/#171717,#ffdc00/);
  matchResults=[{resultTypeID:1,pointsTeam1:1,pointsTeam2:0}];revision++;await f.live.refresh();
  let status=f.ctx.document.getElementById('dashboard-football-status-toast');
  assert.match(status.textContent,/Halbzeit/);
@@ -86,10 +88,9 @@ for(const league of ['bl1','bl2'])test(league+': goal and status toasts share th
  assert.match(status.textContent,/Abpfiff/);
  assert.equal(status.style.getPropertyValue('--football-toast-background'),colors[league]);
  f.live.configure({[league]:true},{...colors,[league]:'#ffffff'});
- for(const box of [f.box(),status]){
-  assert.equal(box.style.getPropertyValue('--football-toast-background'),'#ffffff');
-  assert.equal(box.style.getPropertyValue('--football-toast-foreground'),'#102239');
- }
+ assert.equal(f.box().style.getPropertyValue('--football-toast-background'),goalColor);
+ assert.equal(status.style.getPropertyValue('--football-toast-background'),'#ffffff');
+ assert.equal(status.style.getPropertyValue('--football-toast-foreground'),'#102239');
 });
 
 test('simultaneous goals from both leagues remain separate, animate independently and release their own stack position',async()=>{
@@ -114,12 +115,12 @@ test('simultaneous goals from both leagues remain separate, animate independentl
  assert(!boxes[1].isConnected);
 });
 
-test('both dashboards omit the main app link and retain their footer controls',()=>{
+test('both dashboards omit the main app link and retain their ribbon controls',()=>{
  for(const file of ['dashboard.html','dashboard-compat.html']){
   const {document}=parseHTML(read(file));
-  const footer=document.querySelector('.dashboard-footer .header-actions');
-  assert(footer);
+  const ribbon=document.querySelector('.dashboard-header .dashboard-ribbon');
+  assert(ribbon);
   assert.equal(document.querySelector('a[href="getraenke-abrechnung.html"]'),null);
-  for(const id of ['dashboard-sound-toggle','tv-link-check','fullscreen-btn'])assert(footer.querySelector('#'+id));
+  for(const id of ['dashboard-sound-toggle','tv-link-check','fullscreen-btn'])assert(ribbon.querySelector('#'+id));
  }
 });

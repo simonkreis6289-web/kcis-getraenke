@@ -142,10 +142,17 @@
 .exp-plate-table td small{display:block;color:#365771;font-size:.72em}
 .exp-plate-table .exp-plate-disc{text-align:left;overflow-wrap:anywhere;line-height:1.04}
 .exp-plate-table .exp-card-title .exp-person{gap:.22em;padding:.1em .2em}
-.exp-tv .exp-plate-table .exp-game-chip{font-size:1em;padding:.1em .2em;margin:.07em}
+.exp-tv .exp-plate-table .exp-game-chip{font-size:var(--exp-plate-number,1.4em);line-height:1.05;padding:.08em .12em;margin:0;box-shadow:none;background:#fff;border:1px solid #afc8df}
+.exp-tv .exp-plate-table .exp-plate-disc{display:flex;align-items:center;gap:2px;flex-wrap:wrap;background:#e7f0f9;border-radius:6px;min-height:1.5em}
+.exp-tv .exp-plate-table .exp-person[aria-current=true]{outline:1px solid #4587c6;background:#cbe5fd}
+.exp-tv .exp-plate-table .exp-card-title{flex-wrap:nowrap}
+.exp-tv .exp-plate-table{overflow:hidden}
 .exp-tv .exp-plate-table .exp-plate-disc{padding:.14em .3em}
 .exp-tv .exp-plate-table td,.exp-tv .exp-plate-table th{padding:.14em .25em}
 .exp-platteputzen:not(.exp-tv) .exp-plate-table,.exp-ansagen:not(.exp-tv) .exp-forecast-table{overflow:visible}
 .exp-platteputzen:not(.exp-tv) .exp-plate-table table,.exp-ansagen:not(.exp-tv) .exp-forecast-table table{min-width:0}
 .exp-plate-table th,.exp-plate-table td{overflow-wrap:anywhere}
 .exp-plate-table td small{white-space:normal;overflow-wrap:anywhere}
+.exp-tv .exp-person.player-start-slot{padding-left:.95em!important;gap:.22em}
+.exp-tv .exp-person .player-start-marker{left:.07em;font-size:.72em}
+.exp-tv .exp-safe-members .exp-person strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
