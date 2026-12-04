@@ -16,7 +16,12 @@ test('personal throughs distinguish a zero from a low-house gutter valued at nin
 });
 test('existing physical histories are never backfilled into the new metric, and an unassigned team throw never invents a player',()=>{
  const c=fixture(),M=c.KCEveningCounters,a=root();a.haustiefState.rows.A=[{value:0,gameValue:0,physicalThrow:{kind:'durchgeworfen',pins:0}}];a.personalThrows.rows=[{name:'A',gutters:0,nines:0,wreaths:0,throws:1,pins:0}];const snapshot=copy(a),b=copy(a);b.haustiefState.rows.A.push({value:0,gameValue:0,physicalThrow:{kind:'durchgeworfen',pins:0}});M.transition(a,b,['haustief']);assert.deepEqual(a,snapshot);assert.equal(b.personalThrows.throughs.counts.A,1);
- const next=copy(b);next.tannenbaumState={id:'team',active:true,history:[{id:'throw',number:0,specialType:'durchgeworfen',physicalThrow:{kind:'durchgeworfen',pins:0}}]};M.transition(b,next,['haustief','tannenbaum']);assert.deepEqual(next.personalThrows.throughs,b.personalThrows.throughs);
+ const next=copy(b);next.tannenbaumState={id:'team',active:true,history:[{id:'throw',number:0,specialType:'durchgeworfen',physicalThrow:{kind:'durchgeworfen',pins:0}}]};M.transition(b,next,['haustief','tannenbaum']);
+ const {total:beforeTotal,...beforePlayers}=b.personalThrows.throughs;
+ const {total:afterTotal,...afterPlayers}=next.personalThrows.throughs;
+ assert.deepEqual(afterPlayers,beforePlayers);
+ assert.equal(beforeTotal,1);
+ assert.equal(afterTotal,2);
 });
 test('TV personal table adds the through column and total while legacy values remain explicitly unrecorded',()=>{
  const c=fixture(),a=root();a.personalThrows.rows=[{name:'A',gutters:1,nines:1,wreaths:1,throws:5,pins:21}];a.personalThrows.throughs={schema:1,counts:{A:2,B:1}};c.KCPersonalThrowsView.tv(a.personalThrows,a.persons);
