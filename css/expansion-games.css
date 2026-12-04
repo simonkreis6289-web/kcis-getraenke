@@ -104,7 +104,7 @@
 .exp-tv .exp-forecast-table td,.exp-tv .exp-forecast-table th{padding:.2em .25em}
 @media(max-width:620px){
  .exp-board:not(.exp-tv) .exp-cows{grid-template-columns:repeat(2,minmax(0,1fr))}
- .exp-forecast-marks{max-width:100%;white-space:normal}
+ .exp-forecast-marks{display:inline;white-space:normal;overflow-wrap:anywhere}
 }
 .exp-forecast-feedback{margin:0;padding:.3em .55em;background:#f0f7ff;border-radius:6px;flex-shrink:0}
 .exp-boerse.exp-tv .exp-stock-summary{flex-shrink:0;flex-wrap:nowrap;padding:.45em .65em;line-height:1.15}
@@ -145,7 +145,7 @@
 .exp-tv .exp-plate-table .exp-game-chip{font-size:1em;padding:.1em .2em;margin:.07em}
 .exp-tv .exp-plate-table .exp-plate-disc{padding:.14em .3em}
 .exp-tv .exp-plate-table td,.exp-tv .exp-plate-table th{padding:.14em .25em}
-.exp-platteputzen:not(.exp-tv) .exp-plate-table{overflow:visible}
-.exp-platteputzen:not(.exp-tv) .exp-plate-table table{min-width:0}
+.exp-platteputzen:not(.exp-tv) .exp-plate-table,.exp-ansagen:not(.exp-tv) .exp-forecast-table{overflow:visible}
+.exp-platteputzen:not(.exp-tv) .exp-plate-table table,.exp-ansagen:not(.exp-tv) .exp-forecast-table table{min-width:0}
 .exp-plate-table th,.exp-plate-table td{overflow-wrap:anywhere}
 .exp-plate-table td small{white-space:normal;overflow-wrap:anywhere}

@@ -14,7 +14,7 @@ function cowChipPositions(initial,remaining,cow){
 }
 /* Shared rendering for the tablet and the dashboard. */
 function renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor}){
- const g=window.KCAdditionalGames,c=s.config,turn=g.currentEntry(s);
+ const g=window.KCAdditionalGames,c=s.config,turn=g.currentEntry(s),rowMotion=window.KCPlayerRows;
  const disabled=busy||!s.active?' disabled':'',key=s.gameKey;
  const money=cents=>(cents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
  const option=(value,cow)=>s.pending?.options.some(o=>o.value===value&&o.cow===cow);
@@ -33,12 +33,12 @@ function renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor}){
   const upcoming=turnOrder.filter(eligible);
   const displayed=s.finished?(s.rankingGroups?.flatMap(group=>group.names)||order):[...upcoming,...participants.map(t=>t.id).filter(id=>!upcoming.includes(id))];
   const heading=s.finished?'Runde '+s.round:(s.phase==='tiebreak'?'Stechen · ':'')+'Runde '+s.round+(s.plateCutoff?' · Gleich viele Würfe bis zum Abschluss':'')+(s.pending?' · Jokerzahl wählen':'');
-  return '<div class="exp-round-banner">'+heading+'</div><div class="exp-stock-table exp-plate-table"><table><thead><tr><th scope="col">'+(s.teams?'Team':'Werfer')+'</th><th scope="col">Platte</th><th scope="col">Übrig</th><th scope="col">Würfe</th></tr></thead><tbody>'+displayed.map(id=>{
+  return '<div class="exp-round-banner">'+heading+'</div><div class="exp-stock-table exp-plate-table"><table><thead><tr><th scope="col">'+(s.teams?'Team':'Werfer')+'</th><th scope="col">Platte</th><th scope="col">Übrig</th><th scope="col">Würfe</th></tr></thead><tbody'+(rowMotion?.group(key,s)||'')+'>'+displayed.map(id=>{
    const t=byId.get(id),p=s.plates[id],active=s.active&&turn.id===id;
    const values=p.numbers.slice().sort((a,b)=>a-b).map((value,i)=>active?chip(value,i):'<span class="exp-game-chip">'+value+'</span>').join('');
    const value=c.valuation==='value'?'<small>'+p.numbers.reduce((total,n)=>total+n,0)+' Punkte</small>':'';
    const remainingInRound=Math.min(c.throwsPerRound-p.throws%c.throwsPerRound,limit-p.throws);
-   return '<tr data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(person).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+value+'</td><td>'+p.throws+(active?'<small>'+remainingInRound+' in der Runde</small>':'')+'</td></tr>';
+   return '<tr'+(rowMotion?.row(id)||'')+' data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(person).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+value+'</td><td>'+p.throws+(active?'<small>'+remainingInRound+' in der Runde</small>':'')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 
  }
@@ -53,13 +53,15 @@ function renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor}){
  const feedback=last?.forecastResult?'<p class="exp-forecast-feedback">'+esc(last.name)+' · '+(last.forecastResult.difference===0?'✓ Genau getroffen':'Abweichung '+last.forecastResult.difference)+'</p>':'';
  const result=s.finished?lastResult:null,target=result?.target??f.target,total=result?.total??f.total,values=result?.values??f.values;
  const max=Math.max(9,c.kranzValue)*c.throwsPerRound;
- const lastScore=name=>s.rows[name].at(-1),sorted=s.players.slice().sort((a,b)=>s.scores[a]-s.scores[b]||(s.forecasts[a].tieScore??99)-(s.forecasts[b].tieScore??99));
+ const lastScore=name=>s.rows[name].at(-1);
+ const displayed=s.finished?(s.rankingGroups?.flatMap(group=>group.names)||s.players):
+  rowMotion?.order(s.players,current,{running:s.active,unavailable:name=>!!s.tie&&!s.tie.ids.includes(name)})||s.players;
  const marks=n=>'<span class="exp-forecast-marks" aria-hidden="true">'+Array.from({length:Math.min(4,Math.floor(n/5))},()=>'<span class="exp-five">ıııı</span>').join('')+(n>=25?'…':'ı'.repeat(n%5))+'</span> <b>'+n+'</b>';
  const choice=s.pending?'<div class="exp-forecast-choice">Gosse im Spiel werten '+s.pending.options.map(({value},i)=>chip(value,i)).join('')+'</div>':'';
  return '<div class="exp-forecast-hero"><div><small>'+((s.tie&&s.active)?'Stechen':'Runde '+s.round+' / '+c.rounds)+'</small><strong>Ansage '+(target??'—')+'</strong></div><div><small>'+values.join(' · ')+'</small><strong>'+total+' Holz</strong></div><div><small>'+(s.finished?'Letzte Runde':c.throwsPerRound-values.length+' Würfe übrig')+'</small><strong>'+(target===null?'—':Math.abs(target-total))+' Abstand</strong></div><div class="exp-target" aria-label="Geworfen '+total+', Ansage '+(target??'offen')+'"><div style="width:'+100*total/max+'%"></div>'+(target===null?'':'<span style="left:'+100*target/max+'%"></span>')+'</div></div>'+feedback+choice+
-  '<div class="exp-stock-table exp-forecast-table"><table><thead><tr><th>Spieler</th><th>Ansage</th><th>Holz</th><th>Abstand</th><th>Striche</th>'+(c.valuation==='unit'?'<th>Betrag</th>':'')+'</tr></thead><tbody>'+sorted.map(name=>{
+  '<div class="exp-stock-table exp-forecast-table"><table><thead><tr><th>Spieler</th><th>Ansage</th><th>Holz</th><th>Abstand</th><th>Striche</th>'+(c.valuation==='unit'?'<th>Betrag</th>':'')+'</tr></thead><tbody'+(rowMotion?.group(key,s)||'')+'>'+displayed.map(name=>{
    const live=s.forecasts[name],r=lastScore(name),target=live.target??r?.target,total=live.target===null?r?.total:live.total;
-   return '<tr data-exp-row="'+esc(name)+'" class="'+(s.active&&current===name?'is-current':'')+'"><th>'+person(name)+status(name)+'</th><td>'+(target??'—')+'</td><td>'+(total??'—')+'</td><td>'+(target===undefined?'—':Math.abs(target-total))+'</td><td data-exp-impact="'+esc(name)+'">'+marks(s.scores[name])+'</td>'+(c.valuation==='unit'?'<td>'+money(s.scores[name]*c.unitCents)+'</td>':'')+'</tr>';
+   return '<tr'+(rowMotion?.row(name)||'')+' data-exp-row="'+esc(name)+'" class="'+(s.active&&current===name?'is-current':'')+'"><th>'+person(name)+status(name)+'</th><td>'+(target??'—')+'</td><td>'+(total??'—')+'</td><td>'+(target===undefined?'—':Math.abs(target-total))+'</td><td data-exp-impact="'+esc(name)+'">'+marks(s.scores[name])+'</td>'+(c.valuation==='unit'?'<td>'+money(s.scores[name]*c.unitCents)+'</td>':'')+'</tr>';
   }).join('')+'</tbody></table></div>';
 }
 function animateAdditionalGame(box,event,duration){

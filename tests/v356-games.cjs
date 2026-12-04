@@ -6,7 +6,7 @@ const {parseHTML}=require('linkedom');
 const read=f=>fs.readFileSync(f,'utf8');
 const copy=x=>JSON.parse(JSON.stringify(x));
 const c={};c.window=c;vm.createContext(c);
-const modules=['js/evening-counters.js','js/games/club-games-core.js','js/games/additional-core.js','js/games/expansion-core.js','js/games/extra-core.js','js/games/additional-view.js','js/games/expansion-view.js','js/game-results.js','js/game-fine-policy.js','js/shared-sync-core.js'];
+const modules=['js/game-player-rows.js','js/evening-counters.js','js/games/club-games-core.js','js/games/additional-core.js','js/games/expansion-core.js','js/games/extra-core.js','js/games/additional-view.js','js/games/expansion-view.js','js/game-results.js','js/game-fine-policy.js','js/shared-sync-core.js'];
 for(const f of modules)vm.runInContext(read(f),c);
 const core=c.KCExtraGames,exp=c.KCExpansionGames;
 const people=['A','B','C','D','E','F'].map((name,i)=>({name,present:i!==4,tisch:i%2?'T1':'T2'}));
@@ -211,4 +211,18 @@ test('Ansagen marks the current row without giving the player name a separate fr
   assert.equal(row.querySelector('.exp-person[aria-current=true] [data-dashboard-player]').textContent,'A');
   assert(!board.querySelector('.exp-person.is-current'));
  }
+});
+test('Ansagen follows throwing order and uses the shared animation hooks in app and dashboard',()=>{
+ const g=fixture('ansagen',{rounds:2,throwsPerRound:1},['A','B','C','D']);
+ g.announce(1);g.pins(1);g.announce(5);g.pins(3);
+ for(const dashboard of [false,true]){
+  const board=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard})).document;
+  const rows=board.querySelector('tbody[data-player-rows=ansagen]');
+  assert.equal(rows.dataset.playerTurn,'4');
+  assert.deepEqual([...rows.children].map(r=>r.dataset.playerRow),['C','D','A','B']);
+  assert(rows.firstElementChild.classList.contains('is-current'));
+ }
+ g.undo();
+ const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
+ assert.equal(board.querySelector('tbody[data-player-rows=ansagen] tr:first-child').dataset.playerRow,'B');
 });

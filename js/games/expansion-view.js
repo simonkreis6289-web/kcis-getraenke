@@ -56,7 +56,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
 const expansionPaints=new Map();
 function animateExpansionBoard(box,s,settings={}){
  if(!box||!s?.id)return;
- const key=s.gameKey,prior=expansionPaints.get(key),nodes=[...box.querySelectorAll('[data-exp-row]')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
+ const key=s.gameKey,prior=expansionPaints.get(key),nodes=[...box.querySelectorAll('[data-exp-row]:not([data-player-row])')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
  expansionPaints.set(key,{id:s.id,revision:s.revision,history:s.history.length,positions});
  if(!prior||prior.id!==s.id||s.revision<=prior.revision||s.history.length<=prior.history||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  const duration=(window.KCPlayerRows?.timings?.(settings)?.moveSeconds??.8)*1000;
