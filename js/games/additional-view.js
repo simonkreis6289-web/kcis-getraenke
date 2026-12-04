@@ -36,8 +36,9 @@ function renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor}){
   return '<div class="exp-round-banner">'+heading+'</div><div class="exp-stock-table exp-plate-table"><table><thead><tr><th scope="col">'+(s.teams?'Team':'Werfer')+'</th><th scope="col">Platte</th><th scope="col">Übrig</th><th scope="col">Würfe</th></tr></thead><tbody>'+displayed.map(id=>{
    const t=byId.get(id),p=s.plates[id],active=s.active&&turn.id===id;
    const values=p.numbers.slice().sort((a,b)=>a-b).map((value,i)=>active?chip(value,i):'<span class="exp-game-chip">'+value+'</span>').join('');
+   const value=c.valuation==='value'?'<small>'+p.numbers.reduce((total,n)=>total+n,0)+' Punkte</small>':'';
    const remainingInRound=Math.min(c.throwsPerRound-p.throws%c.throwsPerRound,limit-p.throws);
-   return '<tr data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(person).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+'</td><td>'+p.throws+(active?'<small>'+remainingInRound+' in der Runde</small>':'')+'</td></tr>';
+   return '<tr data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(person).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+value+'</td><td>'+p.throws+(active?'<small>'+remainingInRound+' in der Runde</small>':'')+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 
  }

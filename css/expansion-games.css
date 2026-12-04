@@ -138,10 +138,14 @@
 .exp-plate-table th:first-child{width:26%}
 .exp-plate-table th:nth-child(2){width:49%;text-align:left}
 .exp-plate-table th:nth-child(3){width:9%}
-.exp-plate-table th:nth-child(4){width:16%}
+.exp-plate-table th:nth-child(4){width:auto}
 .exp-plate-table td small{display:block;color:#365771;font-size:.72em}
 .exp-plate-table .exp-plate-disc{text-align:left;overflow-wrap:anywhere;line-height:1.04}
 .exp-plate-table .exp-card-title .exp-person{gap:.22em;padding:.1em .2em}
 .exp-tv .exp-plate-table .exp-game-chip{font-size:1em;padding:.1em .2em;margin:.07em}
 .exp-tv .exp-plate-table .exp-plate-disc{padding:.14em .3em}
 .exp-tv .exp-plate-table td,.exp-tv .exp-plate-table th{padding:.14em .25em}
+.exp-platteputzen:not(.exp-tv) .exp-plate-table{overflow:visible}
+.exp-platteputzen:not(.exp-tv) .exp-plate-table table{min-width:0}
+.exp-plate-table th,.exp-plate-table td{overflow-wrap:anywhere}
+.exp-plate-table td small{white-space:normal;overflow-wrap:anywhere}

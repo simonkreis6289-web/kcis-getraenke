@@ -83,14 +83,15 @@ test('Plate toggles each number, preserves physical special throws and applies t
  g.undo();assert(!g.s.finished);assert.equal(g.s.plates.B.throws,2);g.undo();assert(g.s.pending);
  assert.equal(g.undo().removed.length,1);assert.equal(physical(g).length,4);
 });
-test('Plate supports a round limit, selectable loser charges, custom pairs and a replayable tiebreak',()=>{
+test('Plate supports a round limit, selectable loser charges, custom pairs and shared ranks',()=>{
  const rank=fixture('platteputzen',{rounds:1,throwsPerRound:1,startNumbers:[5,6]});rank.pins(5);const end=rank.pins(8);
  assert(rank.s.finished);assert.deepEqual(copy(end.changes),[{personName:'B',key:'s4',delta:1}]);
  const pairs=fixture('platteputzen',{mode:'pairs',rounds:1,valuation:'unit',unitCents:20},['A','B','C'],{pairs:[{names:['A','C']},{names:['B']}]});
  assert.equal(core.current(pairs.s),'A');pairs.pins(5);pairs.pins(4);assert.equal(core.current(pairs.s),'C');pairs.pins(6);
  const paid=pairs.pins(8);assert.equal(paid.changes.length,0);assert.deepEqual(copy(paid.moneyAdded.map(b=>[b.personName,b.amountCents])),[['A',20],['C',20],['B',100]]);
  const tie=fixture('platteputzen',{rounds:1,throwsPerRound:1,startNumbers:[5],tiebreak:true},['A','B','C']);
- tie.pins(5);tie.pins(5);tie.pins(1);assert(tie.s.tie);firestoreSafe(tie.s);tie.pins(5);tie.pins(1);assert.deepEqual(rankings(tie),[['A'],['B'],['C']]);tie.undo();assert.equal(core.current(tie.s),'B');
+ tie.pins(5);tie.pins(5);tie.pins(1);assert(tie.s.finished);assert(!tie.s.tie);assert.deepEqual(rankings(tie),[['A','B'],['C']]);firestoreSafe(tie.s);
+
 });
 test('Cows share 123 regular points, consume duplicate fives individually and book one physical joker throw',()=>{
  const g=fixture('kuhstall',{nineJoker:true,wreathJoker:true},['A','B','C','D']);
@@ -139,13 +140,13 @@ test('Forecast gutter 0/9/pending and configurable wreath remain separate from p
   assert.equal(g.s.round,1);g.announce(0);for(let i=0;i<3;i++)g.throw('miss');assert.equal(g.s.round,2);
  }
 });
-test('the plate board highlights the actual pair playing a tiebreak, even when the first pair has lost',()=>{
- const g=fixture('platteputzen',{mode:'pairs',rounds:1,throwsPerRound:1,startNumbers:[5],tiebreak:true},['A','B','C','D','F']);
- g.pins(1);g.pins(5);g.pins(5);
+test('the plate table marks the next member of a pair after a complete turn rotation',()=>{
+ const g=fixture('platteputzen',{mode:'pairs',rounds:2,throwsPerRound:2},['A','B','C','D','F']);
+ g.throw('miss');g.throw('miss');g.throw('miss');
  const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
  const row=board.querySelector('.exp-plate-table tbody tr:first-child');
- assert.deepEqual([...row.querySelectorAll('[data-dashboard-player]')].map(el=>el.textContent),['C','D']);
- assert.equal(row.querySelector('[aria-current=true] [data-dashboard-player]').textContent,'C');
+ assert.deepEqual([...row.querySelectorAll('[data-dashboard-player]')].map(el=>el.textContent),['A','B']);
+ assert.equal(row.querySelector('[aria-current=true] [data-dashboard-player]').textContent,'B');
 });
 test('Kuhstall breaks classic ties with equally many throws even when the last cow is empty',()=>{
  const g=fixture('kuhstall',{cowCount:1,cowNumbers:[5,5],maxThrows:1,bonus:0,loserRanks:[2,3],tiebreak:false});
@@ -187,4 +188,27 @@ test('Platte zeigt in App und TV den nächsten Werfer oben und rotiert die Wurfr
  const view=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard:true})).document;
  assert.equal(view.querySelector('.exp-plate-table tbody tr.is-current').dataset.expRow,'C');
  g.undo();assert.deepEqual(rows(true),['B','C','D','A']);
+});
+test('Platte can charge the face value of standing numbers instead of their count',()=>{
+ for(const [standing,fee] of [[[3],30],[[5],50],[[3,5],80]]){
+  const g=fixture('platteputzen',{startNumbers:standing,rounds:1,throwsPerRound:1,valuation:'value',unitCents:10});
+  g.throw('miss');const end=g.throw('miss');
+  assert(g.s.finished);
+  assert.deepEqual(copy(end.moneyAdded.map(({amountCents})=>amountCents)),[fee,fee]);
+  assert(!end.changes.some(x=>x.key==='s4'));
+  assert(g.repeat().repeat);
+  assert.equal(g.undo().moneyRemoved.length,2);
+ }
+ const count=fixture('platteputzen',{startNumbers:[3,5],rounds:1,throwsPerRound:1,valuation:'unit',unitCents:10});
+ count.throw('miss');assert.equal(count.throw('miss').moneyAdded[0].amountCents,20);
+});
+test('Ansagen marks the current row without giving the player name a separate frame',()=>{
+ const g=fixture('ansagen');
+ for(const dashboard of [false,true]){
+  const board=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard})).document;
+  const row=board.querySelector('.exp-forecast-table tbody tr.is-current');
+  assert.equal(row.dataset.expRow,'A');
+  assert.equal(row.querySelector('.exp-person[aria-current=true] [data-dashboard-player]').textContent,'A');
+  assert(!board.querySelector('.exp-person.is-current'));
+ }
 });

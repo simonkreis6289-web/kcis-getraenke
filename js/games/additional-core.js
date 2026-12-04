@@ -15,7 +15,7 @@
  const numberList=(list,min,max,count)=>Array.isArray(list)&&list.length>0&&list.length<=count&&list.every(n=>int(n,min,max));
  function validSettings(key,c){
   if(c.kranzMode!=='fixed'||!int(c.kranzValue,1,99)||!int(c.unitCents,0,10000)||key!=='kuhstall'&&typeof c.tiebreak!=='boolean')return false;
-  if(!(key==='kuhstall'?['rank','drinks','unit']:['rank','unit']).includes(c.valuation))return false;
+  if(!(key==='kuhstall'?['rank','drinks','unit']:key==='platteputzen'?['rank','unit','value']:['rank','unit']).includes(c.valuation))return false;
   if(key==='kuhstall')return int(c.cowCount,1,6)&&numberList(c.cowNumbers,1,9,24)&&int(c.maxThrows,1,100)&&int(c.bonus,0,1000)&&typeof c.wreathJoker==='boolean'&&typeof c.nineJoker==='boolean';
   if(!int(c.rounds,1,20)||!int(c.throwsPerRound,1,6))return false;
   if(key==='platteputzen')return ['solo','pairs'].includes(c.mode)&&numberList(c.startNumbers,1,99,16)&&new Set(c.startNumbers).size===c.startNumbers.length&&typeof c.limited==='boolean'&&typeof c.wreathJoker==='boolean'&&['none','9'].includes(c.gutter);
@@ -33,6 +33,7 @@
   if(s.gameKey==='kuhstall'){
    teamRoster(s,req,ctx);s.cows=Array.from({length:s.config.cowCount},()=>({numbers:s.config.cowNumbers.slice()}));s.totalMilk=remaining(s);
   }else if(s.gameKey==='platteputzen'){
+   if(!ctx.replay)s.config.tiebreak=false;
    if(s.config.mode==='pairs')teamRoster(s,req,ctx);
    s.plates=Object.fromEntries(entries(s).map(({id})=>[id,{numbers:s.config.startNumbers.slice(),throws:0}]));
    for(const {id} of entries(s))s.scores[id]=s.config.startNumbers.length;
@@ -59,7 +60,7 @@
  }
  function finish(s,groups,ranked){
   ranked(s,groups);
-  if(s.config.valuation!=='unit')return;
+  if(!['unit','value'].includes(s.config.valuation))return;
   s.loserGroups=[];
   if(s.gameKey==='kuhstall'){
    const points=remaining(s),team=s.teams.find(t=>t.id===groups[1]?.[0]),total=points*s.config.unitCents;
@@ -67,7 +68,12 @@
    s.bookings=team.players.map((n,i)=>booking(s,n,Math.floor(total/team.players.length)+(i<total%team.players.length?1:0),points+' offene Milchpunkte × '+s.config.unitCents+' Cent je Punkt')).filter(b=>b.amountCents>0);
   }else{
    const isPlate=s.gameKey==='platteputzen';
-   s.bookings=entries(s).flatMap(t=>t.players.map(n=>booking(s,n,(s.regularScores||s.scores)[t.id]*s.config.unitCents,isPlate?'verbliebene Zahlen':'Striche'))).filter(b=>b.amountCents>0);
+   const byValue=s.config.valuation==='value';
+   s.bookings=entries(s).flatMap(t=>{
+    const units=byValue?sum(s.plates[t.id].numbers):(s.regularScores||s.scores)[t.id];
+    const reason=byValue?units+' Punkte auf der Platte':isPlate?'verbliebene Zahlen':'Striche';
+    return t.players.map(n=>booking(s,n,units*s.config.unitCents,reason));
+   }).filter(b=>b.amountCents>0);
   }
  }
  function tieOrFinish(s,ranked,milkShootout=false){
