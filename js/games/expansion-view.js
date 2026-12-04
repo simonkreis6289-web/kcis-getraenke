@@ -15,9 +15,10 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  const loser=id=>(s.allLoserGroups||[]).find(x=>x.names.includes(id)&&s.config.loserRanks.includes(x.rank))?.rank||0;
  const status=id=>s.finished?(s.winners.includes(id)?'<span class="exp-winner">🏆 Sieger</span>':loser(id)?'<span class="exp-loser">'+loser(id)+'. Verlierer</span>':''):'';
  const person=n=>'<span class="exp-person'+(key!=='boerse'&&s.active&&n===current?' is-current':'')+'">'+face(n)+'<strong data-dashboard-player="'+esc(n)+'">'+esc(n)+'</strong></span>';
- const team=s.teams?.[s.index],last=s.history.filter(e=>e.action==='throw').at(-1);
+ const additional=window.KCAdditionalGames?.keys.includes(key);
+ const team=s.teams&&(additional?window.KCAdditionalGames.currentEntry(s):s.teams[s.index]),last=s.history.filter(e=>e.action==='throw').at(-1);
  let body='';
- if(window.KCAdditionalGames?.keys.includes(key)){
+ if(additional){
   body=renderAdditionalGame(s,{dashboard,busy,person,status,esc});
  }else if(key==='boerse'){
   const names=s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]),max=Math.max(s.config.startCapital,...names.map(n=>s.scores[n]));

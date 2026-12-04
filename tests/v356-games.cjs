@@ -139,3 +139,9 @@ test('Forecast gutter 0/9/pending and configurable wreath remain separate from p
   assert.equal(g.s.round,1);g.announce(0);for(let i=0;i<3;i++)g.throw('miss');assert.equal(g.s.round,2);
  }
 });
+test('the plate board highlights the actual pair playing a tiebreak, even when the first pair has lost',()=>{
+ const g=fixture('platteputzen',{mode:'pairs',rounds:1,throwsPerRound:1,startNumbers:[5],tiebreak:true},['A','B','C','D','F']);
+ g.pins(1);g.pins(5);g.pins(5);
+ const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
+ assert.match(board.querySelector('.exp-turn').textContent,/C.*Team 2/);
+});
