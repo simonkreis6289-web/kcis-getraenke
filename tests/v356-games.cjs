@@ -226,3 +226,20 @@ test('Ansagen follows throwing order and uses the shared animation hooks in app 
  const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
  assert.equal(board.querySelector('tbody[data-player-rows=ansagen] tr:first-child').dataset.playerRow,'B');
 });
+test('Ansagen ends with shared losing ranks or settles strokes directly when players tie',()=>{
+ for(const valuation of ['rank','unit']){
+  const g=fixture('ansagen',{rounds:1,throwsPerRound:1,tiebreak:true,valuation},['A','B','C','D','F']);
+  let end;
+  for(const amount of [0,2,4,7,7]){
+   g.announce(amount);end=g.pins(1);
+  }
+  assert(g.s.finished);
+  assert(!g.s.tie);
+  assert.deepEqual(copy(g.s.scores),{A:1,B:1,C:3,D:6,F:6});
+  assert.deepEqual(copy(g.s.loserGroups),valuation==='rank'?[{rank:1,names:['D','F']},{rank:2,names:['C']}]:[]);
+  assert.deepEqual(copy(end.moneyAdded.map(b=>b.amountCents)),valuation==='unit'?[10,10,30,60,60]:[]);
+ }
+ const tied=fixture('ansagen',{rounds:1,throwsPerRound:1,tiebreak:true});
+ tied.announce(1);tied.pins(1);tied.announce(1);tied.pins(1);
+ assert(tied.s.finished);assert.deepEqual(copy(tied.s.winners),['A','B']);
+});

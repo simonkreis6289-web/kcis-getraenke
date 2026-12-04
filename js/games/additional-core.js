@@ -30,10 +30,10 @@
  const remaining=s=>sum(s.cows.map(c=>sum(c.numbers)));
  function setup(s,req,ctx,teamRoster){
   s.pending=null;
+  if(!ctx.replay&&s.gameKey!=='kuhstall')s.config.tiebreak=false;
   if(s.gameKey==='kuhstall'){
    teamRoster(s,req,ctx);s.cows=Array.from({length:s.config.cowCount},()=>({numbers:s.config.cowNumbers.slice()}));s.totalMilk=remaining(s);
   }else if(s.gameKey==='platteputzen'){
-   if(!ctx.replay)s.config.tiebreak=false;
    if(s.config.mode==='pairs')teamRoster(s,req,ctx);
    s.plates=Object.fromEntries(entries(s).map(({id})=>[id,{numbers:s.config.startNumbers.slice(),throws:0}]));
    for(const {id} of entries(s))s.scores[id]=s.config.startNumbers.length;

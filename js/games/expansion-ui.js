@@ -75,7 +75,7 @@ function installExpansionSettings(){
    if(key==='platteputzen')valuations.push(['value','Betrag pro Punkt der verbleibenden Zahlen']);
    if(key==='kuhstall')valuations.push(['drinks','Getränkestrafe über Teamspiel verloren']);
    const list=(name,label)=>'<label>'+label+'<input type="text" data-exp-setting="'+name+'"></label>';
-   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',key==='platteputzen'?'Betrag pro Zahl / Punkt (€)':labels[key]+' (€)',0,100,.01)+ (key==='kuhstall'?'<p>Bei klassischer Wertung folgt bei Gleichstand ein Stechen. Bei Geldwertung zahlt das Verliererteam gemeinsam die offenen Milchpunkte × Betrag pro Punkt.</p>':key==='platteputzen'?'<p>Bei Wertung nach Zahlenwert werden die offenen Zahlen addiert und mit dem Betrag pro Punkt multipliziert.</p>':check('tiebreak','Stechen bei gleichem Bestwert'))+field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99);
+   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',key==='platteputzen'?'Betrag pro Zahl / Punkt (€)':labels[key]+' (€)',0,100,.01)+ (key==='kuhstall'?'<p>Bei klassischer Wertung folgt bei Gleichstand ein Stechen. Bei Geldwertung zahlt das Verliererteam gemeinsam die offenen Milchpunkte × Betrag pro Punkt.</p>':key==='platteputzen'?'<p>Bei Wertung nach Zahlenwert werden die offenen Zahlen addiert und mit dem Betrag pro Punkt multipliziert.</p>':'<p>Bei gleicher Strichzahl teilen sich die Spieler denselben Verliererplatz.</p>')+field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99);
    if(key==='kuhstall')fields+=field('cowCount','Kühe',1,6)+list('cowNumbers','Zahlen je Kuh (durch Kommas getrennt)')+field('maxThrows','Würfe pro Mannschaft',1,100)+field('bonus','Bonus je leerer Kuh',0,1000)+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker');
    else {
     fields+=field('rounds','Runden',1,20)+field('throwsPerRound','Würfe pro Runde',1,6);
@@ -104,7 +104,7 @@ async function saveExpansionSettings(key){
  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:Number(el.value)):el.value;if(k.startsWith('rate-'))config.rates[k.slice(5)]=value;else config[k]=['penaltyCents','unitCents'].includes(k)?Math.round(value*100):['startNumbers','cowNumbers'].includes(k)?value.trim().split(/[ ,]+/).map(Number):value;}
  if(KCExpansionGames.isSide(key)){config.loserRanks=[1];delete config.colors;delete config.tiebreak;}
  else config.loserRanks=[...panel.querySelectorAll('[data-exp-loser]')].filter(el=>el.checked).map(el=>Number(el.dataset.expLoser));
- if(key==='platteputzen')config.tiebreak=false;
+ if(['platteputzen','ansagen'].includes(key))config.tiebreak=false;
  if(!KCExpansionGames.validSettings(key,config)||key==='boerse'&&(config.minStake%2!==0||config.maxStake%2!==0)){showToast('Bitte Werte und Grenzen prüfen.','error');return false;}
  const club=ACTIVE_CLUB;extraGameSettings={...extraGameSettings,[key]:config};extraSettingsBusy=true;persistState();
  try{const saved=await saveToFirestore(false);if(ACTIVE_CLUB===club)panel.querySelector('[data-exp-settings-status]').textContent=saved?'Für neue Spiele gespeichert.':'Lokal gespeichert; Cloud-Abgleich ausstehend.';return saved;}
