@@ -5462,7 +5462,7 @@ const subTabMap = {
   auswertung:['logbuch','strafen-statistik'],
   organisation: ['anwesenheit', 'mitglieder', 'sitzordnung', 'gruppen', 'gruppen-einstellungen'],
   getraenke: ['getraenke-statistik', 'getraenke-uebersicht', 'teamspiele', 'runden', 'getraenke-abrechnung'],
-  spiele: ['spiele-hub', 'tannenbaum', 'darts', 'lotterie', 'tiberius', 'mensch', 'plusminus', 'haushoch', 'haustief', 'sichern', 'fuchsjagd', 'tor', 'sechstage', 'blackjack', 'gluecksspirale', 'siebener', 'hindernis', 'bergundtal', 'ballermann', 'lattenzaun', 'guterschnitt', 'parteienspiel', 'dreieuro', 'ebbeflut', 'hochsprung', 'poker', 'pfaelzer', 'tausend', 'abschreibung', 'lottokoenig', 'tageskurs', 'swingerclub', 'hektik', 'boesesieben', 'lasvegas', 'duell', 'boerse', 'viergewinnt', 'tresor', 'spiele-einstellungen'],
+  spiele: ['spiele-hub', 'tannenbaum', 'darts', 'lotterie', 'tiberius', 'mensch', 'plusminus', 'haushoch', 'haustief', 'sichern', 'fuchsjagd', 'tor', 'sechstage', 'blackjack', 'gluecksspirale', 'siebener', 'hindernis', 'bergundtal', 'ballermann', 'lattenzaun', 'guterschnitt', 'parteienspiel', 'dreieuro', 'ebbeflut', 'hochsprung', 'poker', 'pfaelzer', 'tausend', 'abschreibung', 'lottokoenig', 'tageskurs', 'swingerclub', 'hektik', 'boesesieben', 'lasvegas', 'duell', 'boerse', 'viergewinnt', 'tresor', 'platteputzen','kuhstall','ansagen', 'spiele-einstellungen'],
   strafen: ['strafen-uebersicht', 'strafen-historie', 'strafen-abrechnung'],
   verwaltung: ['kataloge', 'spiele', 'getraenkepreise', 'strafpreise', 'termingruende', 'termine', 'einstellungen', 'dashboard', 'info', 'notizen', 'getraenkestation']
 };

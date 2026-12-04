@@ -20,3 +20,105 @@
 .exp-stone{top:2px;right:2px;bottom:2px;left:2px}.exp-connect-grid{grid-gap:7px}.exp-safe-grid{grid-gap:14px}.exp-code{grid-gap:5px}.exp-tv .exp-code{grid-gap:3px}
 
 .exp-tv .exp-code-many{grid-gap:1px;gap:1px}.exp-tv .exp-code-many small{font-size:.5em;overflow:hidden}.exp-tv .exp-code-many>div{padding:3px 0}
+
+/* V356 tablet controls and shared throw effects. */
+.exp-board .exp-stake{display:block;margin:8px 0}
+.exp-stake-entry,.exp-stake-quick,.exp-announcement{display:flex;flex-wrap:wrap;align-items:center;margin-top:4px}
+.exp-stake-entry>* , .exp-stake-quick>*,.exp-announcement>*{margin:3px}
+.exp-stake input{width:7em;min-height:44px;box-sizing:border-box;font-variant-numeric:tabular-nums}
+.exp-stake input::-webkit-inner-spin-button,.exp-stake input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.exp-stake input[type=number]{appearance:textfield}
+.exp-stake button,.exp-announcement button{margin:3px;min-height:44px;padding:7px 12px;border-radius:8px;white-space:nowrap}
+.exp-stake-entry button:not(.primary-btn){min-width:44px;border:1px solid #c6d9eb;background:#edf5fc;color:#153a61}
+.exp-stake-quick button{min-width:56px;flex:0 1 auto}
+.exp-stake button[aria-pressed=true]{background:#164a81;color:#fff;border-color:#164a81;font-weight:700}
+.exp-stake button:focus-visible,.exp-game-chip:focus-visible{outline:2px solid #2867a3;outline-offset:2px}
+.exp-stock-rates{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));grid-gap:4px;gap:4px;margin:6px 0}
+.exp-stock-rates>div{display:block;text-align:center;padding:4px;border-radius:7px;background:#edf2f7;font-size:.81em;line-height:1.15;overflow-wrap:anywhere}
+.exp-stock-rates strong{display:block;margin-top:2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.exp-stock-rates .exp-loss{background:#ffebed;color:#9e2432}
+.exp-stock-rates .exp-gain{background:#e3f6eb;color:#126942}
+.exp-neutral{color:#46576b}
+.exp-boerse .exp-person{border:0;box-shadow:none;background:none;border-radius:0;padding:0}
+.exp-boerse .exp-person strong{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.exp-boerse .exp-stock-table td,.exp-boerse .exp-stock-table th{overflow-wrap:anywhere}
+.exp-boerse .exp-stock-table .exp-number{white-space:normal}
+.exp-boerse:not(.exp-tv) .exp-stock-table{overflow:visible}
+.exp-boerse:not(.exp-tv) .exp-stock-table table{min-width:0}
+.exp-boerse:not(.exp-tv) .exp-stock-table th,.exp-boerse:not(.exp-tv) .exp-stock-table td{padding:3px 4px;line-height:1.15;font-size:.92em}
+.exp-boerse:not(.exp-tv) .exp-stock-table .gs-avatar{width:24px;height:24px}
+.exp-boerse:not(.exp-tv) .exp-stock-table .exp-person{gap:4px}
+.exp-boerse:not(.exp-tv) .exp-stock-table .exp-rank{margin-right:3px}
+.exp-boerse:not(.exp-tv) .exp-stock-table svg{height:20px}
+.exp-stock-table tr.is-current>th,.exp-stock-table tr.is-current>td{background:#deedff;border-bottom-color:#609ad0}
+.exp-boerse .exp-stock-summary{font-variant-numeric:tabular-nums}
+.exp-boerse .exp-stock-summary .exp-capital{white-space:normal;overflow-wrap:anywhere}
+.exp-boerse.exp-tv .exp-stock-rates{grid-template-columns:repeat(auto-fit,minmax(54px,1fr));margin:0;flex-shrink:0}
+.exp-boerse.exp-tv .exp-stock-table .exp-person strong{white-space:normal}
+.exp-boerse.exp-tv .exp-stock-table svg{display:block}
+@media(max-width:640px){
+ .exp-boerse:not(.exp-tv) .exp-stock-table .exp-spark{display:none}
+ .exp-boerse:not(.exp-tv) .exp-stock-table .exp-number{font-size:1em}
+ .exp-boerse:not(.exp-tv) .exp-stock-table th:first-child{width:32%}
+}
+
+/* Plate, cows and prediction boards. */
+.exp-round-banner{background:#e9f2fb;border-radius:9px;padding:.45em .7em;font-weight:700}
+.exp-plates,.exp-cows,.exp-milk-teams{display:grid;grid-gap:7px;gap:7px;margin:5px 0;min-height:0}
+.exp-plates{grid-template-columns:repeat(var(--exp-card-cols),minmax(0,1fr))}
+.exp-plate,.exp-cow,.exp-milk-team{border:1px solid #cbd9e6;border-radius:12px;background:#fff;min-width:0;padding:.38em .55em}
+.exp-plate{display:flex;flex-direction:column;justify-content:space-between}
+.exp-plate-disc{position:relative;background:radial-gradient(ellipse at center,#fbfdff 0%,#e0edf7 75%,#c2d7ea 100%);border-radius:1.4em;padding:.22em;text-align:center;line-height:1.16}
+.exp-plate footer{font-size:.8em;margin-top:.18em}
+.exp-card-title,.exp-milk-members{font-size:.85em}
+.exp-card-title .exp-person,.exp-milk-members .exp-person{padding:.12em .25em}
+.exp-card-title .exp-person.is-current,.exp-milk-members .exp-person.is-current{background:none;box-shadow:none}
+.exp-board .exp-card-title .gs-avatar,.exp-board .exp-milk-members .gs-avatar,.exp-board .exp-card-title .seat-avatar,.exp-board .exp-milk-members .seat-avatar{height:1.5em;width:1.5em}
+.exp-board .exp-game-chip{display:inline-flex;align-items:center;justify-content:center;min-width:1.45em;padding:.14em .22em;margin:.1em;border:1px solid #cad9e7;border-radius:.55em;background:#fff;color:#18324b;font-size:1.12em;font-weight:800;line-height:1.13}
+.exp-board button.exp-game-chip{min-width:44px;min-height:40px;cursor:pointer}
+.exp-board .exp-game-chip.is-choice{background:#fff0b7;color:#614500;border-color:#bd9432}
+.exp-board .is-cleared{background:#e8f8ee;border-color:#91c9a6;color:#14633a}
+.exp-board .exp-motion-chip{position:absolute;top:50%;left:50%;z-index:5;pointer-events:none;border-radius:12px;padding:.3em .6em;background:#fff6c4;color:#514000;font-weight:800;white-space:nowrap}
+.exp-cows{grid-template-columns:repeat(var(--exp-cow-cols),minmax(0,1fr))}
+.exp-cow{position:relative;text-align:center;background:#fff7ed;border-color:#f0d7b8}
+.exp-cow-heading{margin-bottom:.25em}
+.exp-cow-heading span{display:block;font-size:2em;line-height:1.05}
+.exp-udder{border-radius:1em;background:#fce5ea;padding:.25em}
+.exp-milk-teams{grid-template-columns:repeat(2,minmax(0,1fr))}
+.exp-milk-team{display:flex;align-items:center;border-top:4px solid var(--exp-team)}
+.exp-milk-can{position:relative;width:2.55em;height:3.3em;background:#e6edf4;border:2px solid #698fae;border-radius:.4em .4em .7em .7em;overflow:hidden;text-align:center;margin-right:.65em;flex-shrink:0}
+.exp-milk-can div{position:absolute;bottom:0;left:0;right:0;background:#88c7f1;transform-origin:bottom}
+.exp-milk-can span{position:relative;font-size:1.4em;line-height:2.1}
+.exp-milk-score b{display:block;font-size:1.9em;line-height:1;font-variant-numeric:tabular-nums}
+.exp-milk-score small{display:block;margin-top:.2em}
+.exp-forecast-hero{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:5px;gap:5px;background:#edf6ff;border-radius:12px;text-align:center;padding:.5em}
+.exp-forecast-hero small,.exp-forecast-hero strong{display:block}
+.exp-forecast-hero strong{font-size:1.3em;font-variant-numeric:tabular-nums}
+.exp-target{position:relative;grid-column:1/-1;background:#cfdfec;height:.7em;border-radius:1em;margin:.25em .6em}
+.exp-target div{height:100%;border-radius:1em;background:#1f79c7}
+.exp-target span{position:absolute;top:-.2em;bottom:-.2em;width:3px;background:#9c4e0b}
+.exp-forecast-table td,.exp-forecast-table th{padding:.25em;overflow-wrap:anywhere}
+.exp-forecast-marks{display:inline-block;font-size:.92em;white-space:nowrap}
+.exp-five{position:relative;display:inline-block;margin-right:.22em;letter-spacing:-.08em}
+.exp-five::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;transform:rotate(-25deg)}
+.exp-announcement input{max-width:5em;min-height:40px}
+.exp-tv .exp-round-banner,.exp-tv .exp-rules-summary,.exp-tv .exp-forecast-hero{flex-shrink:0}
+.exp-tv .exp-plates,.exp-tv .exp-cows{margin:0;flex:1}
+.exp-tv .exp-plates{grid-auto-rows:minmax(0,1fr)}
+.exp-tv .exp-plate{min-height:0;font-size:var(--exp-plate-font,1em)}
+.exp-tv .exp-forecast-table td,.exp-tv .exp-forecast-table th{padding:.2em .25em}
+@media(max-width:620px){
+ .exp-board:not(.exp-tv) .exp-plates,.exp-board:not(.exp-tv) .exp-cows{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .exp-forecast-marks{max-width:100%;white-space:normal}
+}
+.exp-board.exp-tv.exp-platteputzen .exp-turn,.exp-board.exp-tv.exp-kuhstall .exp-turn,.exp-board.exp-tv.exp-ansagen .exp-turn{display:flex;flex-shrink:0;margin:0;padding:.16em .4em}
+.exp-forecast-feedback{margin:0;padding:.3em .55em;background:#f0f7ff;border-radius:6px;flex-shrink:0}
+.exp-boerse.exp-tv .exp-stock-summary{flex-shrink:0;flex-wrap:nowrap;padding:.45em .65em;line-height:1.15}
+.exp-boerse.exp-tv .exp-stock-summary .exp-capital{font-size:2em;white-space:nowrap;overflow-wrap:normal}
+.exp-boerse.exp-tv .exp-stock-summary .exp-person{white-space:nowrap}
+.exp-boerse.exp-tv .exp-stock-summary .exp-person strong{white-space:normal}
+.exp-boerse.exp-tv .exp-stock-rates>div{padding:.25em .15em}
+.exp-tv .exp-plate .exp-game-chip{line-height:1;padding:.12em .2em;margin:.07em}
+.exp-tv .exp-plate .exp-card-title{line-height:1.04}
+.exp-tv .exp-plate .exp-card-title .exp-person{gap:.15em}
+.exp-tv .exp-cow .exp-game-chip{line-height:1;padding:.12em .2em;margin:.08em}

@@ -53,7 +53,8 @@
     const event=b.history?.at(-1),action=num(a?.history?.length)!==num(b.history?.length)?event?.action||event?.type||'Spielstand angepasst':'Werfer / Spielstand angepasst';
     const captions={save:'Punkte gesichert',undo:'Aktion zurückgenommen',randomNumbers:'Zahlen ausgelost',setTicket:'Glückszahlen eingetragen',exchange:'Karten getauscht',finish:'Spiel abgeschlossen',start:'Spiel gestartet',timerStart:'Spielzeit gestartet',timerPause:'Spielzeit pausiert'};
     const expansion=window.KCExpansionGames?.keys.includes(key),reversed=expansion&&num(b.history?.length)<num(a?.history?.length);
-    const caption=reversed?'Aktion zurückgenommen':expansion&&action==='stake'?'Einsatz '+event.stake+' Punkte bestätigt':expansion&&action==='place'?'Spielstein in Spalte '+(event.column+1)+' gesetzt':captions[action]||short(action);
+    const special=window.KCAdditionalGames?.keys.includes(key)&&(action==='announce'?'Ansage '+event.target+' bestätigt':action==='choose'?(key==='kuhstall'?'Kuh '+(event.cow+1)+' · '+event.value+' gemolken':key==='platteputzen'?'Zahl '+event.value+' von der Platte gestrichen':'Gosse im Spiel als '+event.value+' gewertet'):'');
+    const caption=reversed?'Aktion zurückgenommen':expansion&&action==='stake'?'Einsatz '+event.stake+' Punkte bestätigt':expansion&&action==='place'?'Spielstein in Spalte '+(event.column+1)+' gesetzt':special||captions[action]||short(action);
     add('game',label+' · '+caption,{game:key});
    }
   }

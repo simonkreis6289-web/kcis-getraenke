@@ -1,24 +1,31 @@
 /* V355: reine Spielregeln; Würfe, Geld, Undo und Sync bleiben bei KCExtraGames. */
 (()=>{
- const keys=['boerse','viergewinnt','tresor'],titles={boerse:'Kegel-Börse',viergewinnt:'Vier gewinnt',tresor:'Der Tresor'},icons={boerse:'📈',viergewinnt:'🔴',tresor:'🔐'},copy=x=>JSON.parse(JSON.stringify(x));
+ const additions=window.KCAdditionalGames;
+ const keys=['boerse','viergewinnt','tresor',...(additions?.keys||[])],titles={boerse:'Kegel-Börse',viergewinnt:'Vier gewinnt',tresor:'Der Tresor',...additions?.titles},icons={boerse:'📈',viergewinnt:'🔴',tresor:'🔐',...additions?.icons};
+ const isSide=key=>['viergewinnt','kuhstall'].includes(key);
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b,number=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b&&Math.abs(n*100-Math.round(n*100))<.00001;
  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
- function defaults(key){return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:1,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,colors:['#e5484d','#e9b521']}:{valuation:'rank',penaltyCents:100,digits:4,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
+ function defaults(key){if(additions?.keys.includes(key))return additions.defaults(key);return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:2,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,colors:['#e5484d','#e9b521']}:{valuation:'rank',penaltyCents:100,digits:4,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
  function validSettings(key,c){
   if(!c||!keys.includes(key)||!Array.isArray(c.loserRanks)||c.loserRanks.some(n=>!int(n,1,3))||new Set(c.loserRanks).size!==c.loserRanks.length)return false;
+  if(additions?.keys.includes(key))return additions.validSettings(key,c);
   if(c.kranzMode!=='fixed'||c.kranzValue!==8)return false;
-  if(key==='boerse')return number(c.startCapital,.01,1000000)&&int(c.rounds,1,50)&&number(c.minStake,.01,c.startCapital)&&number(c.maxStake,0,1000000)&&(c.maxStake===0||c.maxStake>=c.minStake)&&Object.keys(defaults(key).rates).every(k=>number(c.rates?.[k],-100,1000));
+  if(key==='boerse')return number(c.startCapital,.01,1000000)&&int(c.rounds,1,50)&&number(c.minStake,.01,1000000)&&number(c.maxStake,0,1000000)&&(c.maxStake===0||c.maxStake>=c.minStake)&&Object.keys(defaults(key).rates).every(k=>number(c.rates?.[k],-100,1000));
   if(!['rank','amount','drinks'].includes(c.valuation)||!int(c.penaltyCents,0,100000))return false;
   if(key==='viergewinnt')return ['skip','free'].includes(c.fullColumn)&&['free','none'].includes(c.eight)&&['free','none'].includes(c.nine)&&typeof c.extraNine==='boolean'&&int(c.wreathStones,0,2)&&Array.isArray(c.colors)&&c.colors.length===2&&c.colors.every(x=>/^#[0-9a-f]{6}$/i.test(x))&&c.colors[0].toLowerCase()!==c.colors[1].toLowerCase();
   return int(c.digits,1,9)&&['commonCode','nineJoker','wreathJoker'].every(k=>typeof c[k]==='boolean')&&['winner','losers'].includes(c.end);
  }
+ // The existing group IDs are T1 on the right and T2 on the left.
+ function seatSides(seats,players){
+  const firstSeat=name=>seats?.slice(0,16).indexOf(name)??-1;
+  return [players.filter(n=>firstSeat(n)>=8),players.filter(n=>firstSeat(n)>=0&&firstSeat(n)<8)];
+ }
  function teamRoster(s,req,ctx){
-  let groups;
-  if(s.gameKey==='viergewinnt')groups=req.teams?.map(t=>t.names)||['T1','T2'].map(id=>s.players.filter(n=>ctx.people.find(p=>p.name===n)?.tisch===id));
-  else groups=(req.pairs||Array.from({length:Math.ceil(s.players.length/2)},(_,i)=>({names:s.players.slice(i*2,i*2+2)}))).map(t=>t.names);
+  const sides=isSide(s.gameKey);
+  const groups=ctx.replay?.startTeams?.map(t=>t.names)||(sides?seatSides(ctx.seatingOrder,s.players):(req.pairs||Array.from({length:Math.ceil(s.players.length/2)},(_,i)=>({names:s.players.slice(i*2,i*2+2)}))).map(t=>t.names));
   const names=groups?.flat();
-  if(!Array.isArray(groups)||groups.length<2||s.gameKey==='viergewinnt'&&groups.length!==2||groups.some(t=>!Array.isArray(t)||!t.length||s.gameKey==='tresor'&&t.length>2)||names.length!==s.players.length||new Set(names).size!==s.players.length||names.some(n=>!s.players.includes(n)))throw Error('Mindestens zwei vollständige Mannschaften / Teams bilden. Beim Tresor sind Zweierteams und Einzelteams möglich.');
-  s.teams=groups.map((players,i)=>({id:s.gameKey==='viergewinnt'?'T'+(i+1):'safe'+(i+1),name:s.gameKey==='viergewinnt'?(ctx.groups?.['T'+(i+1)]?.name||['Wand','TV'][i]):'Team '+(i+1),players:players.slice(),turn:0,progress:0,throws:0,place:0}));
+  if(!Array.isArray(groups)||groups.length<2||sides&&groups.length!==2||groups.some(t=>!Array.isArray(t)||!t.length||!sides&&t.length>2)||names.length!==s.players.length||new Set(names).size!==s.players.length||names.some(n=>!s.players.includes(n)))throw Error(sides?'Beide Seiten mit teilnehmenden Keglern auf Sitzplätzen 1–8 und 9–16 besetzen.':'Mindestens zwei vollständige Teams bilden. Zweierteams und Einzelteams sind möglich.');
+  s.teams=groups.map((players,i)=>({id:sides?'T'+(i+1):'safe'+(i+1),name:sides?(ctx.groups?.['T'+(i+1)]?.name||['Wand','TV'][i]):'Team '+(i+1),players:players.slice(),turn:0,progress:0,throws:0,place:0}));
   s.startTeams=groups.map(names=>({names:names.slice()}));s.index=0;
   s.participantTeams=Object.fromEntries(s.teams.map(t=>[t.id,t.players]));s.teamNames=Object.fromEntries(s.teams.map(t=>[t.id,t.name]));s.scores=Object.fromEntries(s.teams.map(t=>[t.id,0]));
  }
@@ -30,7 +37,12 @@
  }
  function setup(s,req,ctx){
   s.phase='play';s.startPlayers=s.players.slice();
-  if(s.gameKey==='boerse'){s.scores=Object.fromEntries(s.players.map(n=>[n,s.config.startCapital]));s.stake=null;return;}
+  if(s.gameKey==='boerse'){
+   s.scores=Object.fromEntries(s.players.map(n=>[n,s.config.startCapital]));s.stake=null;
+   if(!ctx.replay||ctx.replay.evenStakeStart){s.evenStakeStart=true;if(s.config.startCapital<2)stockFinish(s);}
+   return;
+  }
+  if(additions?.keys.includes(s.gameKey)){additions.setup(s,req,ctx,teamRoster);return;}
   teamRoster(s,req,ctx);
   if(s.gameKey==='viergewinnt'){s.grid=Array.from({length:6},()=>({cells:Array(7).fill('')}));s.pending=null;s.winCells=[];}
   else{
@@ -39,29 +51,41 @@
    s.startCodes=codes.map(digits=>({digits:digits.slice()}));s.teams.forEach((t,i)=>t.code=codes[i].slice());s.finishOrder=[];
   }
  }
- function current(s){if(s.gameKey==='boerse')return s.players[s.index]||'';const t=s.teams?.[s.index];return t?.players[t.turn%t.players.length]||'';}
- function range(s){const capital=s.scores[current(s)];return {min:Math.min(capital,s.config.minStake),max:Math.min(capital,s.config.maxStake||capital)};}
+ function current(s){if(additions?.keys.includes(s.gameKey))return additions.current(s);if(s.gameKey==='boerse')return s.players[s.index]||'';const t=s.teams?.[s.index];return t?.players[t.turn%t.players.length]||'';}
+ function range(s){
+  const capital=s.scores[current(s)]||0,max=2*Math.floor(Math.min(capital,s.config.maxStake||capital)/2);
+  return {min:Math.min(max,Math.max(2,2*Math.ceil(s.config.minStake/2))),max};
+ }
+ function stakeValid(s,stake){const {min,max}=range(s);return int(stake,Math.max(2,min),max)&&stake%2===0;}
+ function quickStake(s,percent){
+  const {max}=range(s),raw=s.scores[current(s)]*percent/100;
+  const rounded=2*Math.floor(raw/2);
+  return Math.min(max,rounded);
+ }
  function fields(s,req){
+  if(additions?.keys.includes(s.gameKey))return additions.fields(s,req);
+  if(req.action==='retire'&&s.gameKey==='boerse'&&range(s).max<2)return {evenStake:true};
   if(req.action==='stake'&&s.gameKey==='boerse'){
-   const {min,max}=range(s);if(!number(req.stake,min,max))throw Error('Einsatz zwischen '+min+' und '+max+' Punkten wählen.');return {stake:req.stake};
+   if(!stakeValid(s,req.stake))throw Error('Einen geraden ganzzahligen Einsatz im verfügbaren Bereich wählen.');
+   return {stake:req.stake};
   }
   if(req.action==='place'&&s.gameKey==='viergewinnt'){
    if(!s.pending||!int(req.column,0,6)||s.grid[0].cells[req.column])throw Error('Eine freie Spalte für den ausstehenden Stein wählen.');return {column:req.column};
   }
   if(req.action!=='throw')throw Error('Die Wurfreihenfolge wird automatisch geführt.');
-  if(s.gameKey==='boerse'&&s.stake===null)throw Error('Zuerst den Einsatz bestätigen.');
+  if(s.gameKey==='boerse'&&!stakeValid(s,s.stake))throw Error('Zuerst einen gültigen geraden Einsatz bestätigen.');
   if(s.gameKey==='viergewinnt'&&s.pending)throw Error('Zuerst alle ausstehenden Spielsteine setzen.');
   if(!['pins','gosse','miss','kranz'].includes(req.kind)||req.kind==='pins'&&!int(req.pins,1,9))throw Error('Ungültiger tatsächlicher Wurf.');
-  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0};
+  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0,...(s.gameKey==='boerse'?{evenStake:true}:{})};
  }
  function ranked(s,groups){
   s.rankingGroups=groups.map(names=>({names:names.slice()}));s.winners=groups[0]||[];
   s.allLoserGroups=groups.slice(1).reverse().slice(0,3).map((names,i)=>({rank:i+1,names}));
   s.loserGroups=s.allLoserGroups.filter(g=>s.config.loserRanks.includes(g.rank));
-  if(s.gameKey!=='boerse'){
+  if(s.teams){
    s.teamLoserGroups=s.loserGroups.map(g=>({rank:g.rank,teamIds:g.names.slice()}));
    s.loserGroups=s.loserGroups.map(g=>({rank:g.rank,names:g.names.flatMap(id=>s.teams.find(t=>t.id===id).players)}));
-   if(s.config.valuation!=='rank'){
+   if(['amount','drinks'].includes(s.config.valuation)){
     const losers=s.loserGroups.flatMap(g=>g.names);
     if(s.config.valuation==='amount')s.bookings=[...new Set(losers)].filter(()=>s.config.penaltyCents>0).map(n=>({id:'indcharge_'+s.id+'_finish_'+s.players.indexOf(n),personName:n,amountCents:s.config.penaltyCents,reason:titles[s.gameKey]+' · Mannschaftsstrafe',gameKey:s.gameKey,gameId:s.id,eveningStartedAt:s.eveningStartedAt,onTop:s.onTop===true}));
     s.drinkLoserTeams=s.config.valuation==='drinks'?s.teamLoserGroups.flatMap(g=>g.teamIds):[];
@@ -70,15 +94,23 @@
   }
   s.active=false;s.finished=true;s.readyToFinish=true;s.phase='finished';
  }
+ function stockFinish(s){
+  const values=[...new Set(s.players.map(n=>s.scores[n]))].sort((a,b)=>b-a);
+  ranked(s,values.map(v=>s.players.filter(n=>s.scores[n]===v)));
+ }
  function stock(s,e){
   if(e.action==='stake'){s.stake=e.stake;s.history.push(e);return;}
-  const rate=s.config.rates[e.kind==='pins'?e.pins:e.kind],stake=s.stake,delta=round(stake*rate/100),capital=round(s.scores[e.name]+delta);
-  if(!number(capital,0,Number.MAX_SAFE_INTEGER/100))throw Error('Maximale sichere Punktzahl erreicht. Einsatz verkleinern.');
-  Object.assign(e,{stake,delta,capital,rate});s.scores[e.name]=capital;s.rows[e.name].push({stake,delta,capital,kind:e.kind,pins:e.pins});s.stake=null;s.history.push(e);
+  if(e.action==='throw'){
+   const rate=s.config.rates[e.kind==='pins'?e.pins:e.kind],stake=s.stake,delta=round(stake*rate/100),capital=round(s.scores[e.name]+delta);
+   if(!number(capital,0,Number.MAX_SAFE_INTEGER/100))throw Error('Maximale sichere Punktzahl erreicht. Einsatz verkleinern.');
+   Object.assign(e,{stake,delta,capital,rate});s.scores[e.name]=capital;s.rows[e.name].push({stake,delta,capital,kind:e.kind,pins:e.pins});
+  }
+  s.stake=null;s.history.push(e);
   // Complete a round even if its final seat went bankrupt previously.
-  let next=s.index+1;while(next<s.players.length&&s.scores[s.players[next]]===0)next++;
-  if(next>=s.players.length){s.round++;next=s.players.findIndex(n=>s.scores[n]>0);}
-  if(next<0||s.round>s.config.rounds){const values=[...new Set(s.players.map(n=>s.scores[n]))].sort((a,b)=>b-a);ranked(s,values.map(v=>s.players.filter(n=>s.scores[n]===v)));}
+  const eligible=n=>e.evenStake?s.scores[n]>=2&&(s.config.maxStake===0||s.config.maxStake>=2):s.scores[n]>0;
+  let next=s.index+1;while(next<s.players.length&&!eligible(s.players[next]))next++;
+  if(next>=s.players.length){s.round++;next=s.players.findIndex(eligible);}
+  if(next<0||s.round>s.config.rounds)stockFinish(s);
   else s.index=next;
  }
  function win(grid,row,col){
@@ -120,7 +152,7 @@
   }else nextSafe(s);
   s.round=1+Math.floor(s.history.length/s.teams.length);
  }
- function play(s,e){if(s.gameKey==='boerse')stock(s,e);else if(s.gameKey==='viergewinnt')connect(s,e);else safe(s,e);}
- function summary(key,c){return key==='boerse'?c.rounds+' Runden · '+c.startCapital+' virtuelle Startpunkte · Verluste und Gewinne auf den Einsatz · Gleichstand teilt den Rang':key==='viergewinnt'?'7 × 6 · 1–7 feste Spalte · 8/9 freie Wahl nach Einstellung · Kranz bis zu zwei Steine · vier in einer Reihe gewinnen':c.digits+' Codeziffern (1–9) · '+(c.commonCode?'gleicher Code':'eigene Codes')+' · '+(c.end==='winner'?'Ende beim ersten Sieger, Rest nach Fortschritt':'Weiterspielen bis die Verlierer eindeutig sind');}
- window.KCExpansionGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,current,fields,play,summary,range,win});
+ function play(s,e){if(additions?.keys.includes(s.gameKey))return additions.play(s,e,ranked);if(s.gameKey==='boerse')stock(s,e);else if(s.gameKey==='viergewinnt')connect(s,e);else safe(s,e);}
+ function summary(key,c){if(additions?.keys.includes(key))return additions.summary(key,c);return key==='boerse'?c.rounds+' Runden · '+c.startCapital+' virtuelle Startpunkte · Verluste und Gewinne auf den Einsatz · Gleichstand teilt den Rang':key==='viergewinnt'?'7 × 6 · 1–7 feste Spalte · 8/9 freie Wahl nach Einstellung · Kranz bis zu zwei Steine · vier in einer Reihe gewinnen':c.digits+' Codeziffern (1–9) · '+(c.commonCode?'gleicher Code':'eigene Codes')+' · '+(c.end==='winner'?'Ende beim ersten Sieger, Rest nach Fortschritt':'Weiterspielen bis die Verlierer eindeutig sind');}
+ window.KCExpansionGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,current,fields,play,summary,range,stakeValid,quickStake,seatSides,isSide,win});
 })();
