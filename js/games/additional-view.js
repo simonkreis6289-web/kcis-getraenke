@@ -1,12 +1,26 @@
+// Fixed positions keep the same targets on both screens and across reloads.
+function cowChipPositions(initial,remaining,cow){
+ const cols=Math.ceil(Math.sqrt(initial.length)),rows=Math.ceil(initial.length/cols);
+ const random=(i,salt)=>{const bits=Math.imul(i+1,0x45d9f3b)^Math.imul(cow+1,0x27d4eb2d)^salt;return (Math.imul(bits^(bits>>>16),0x45d9f3b)>>>0)/4294967296;};
+ const slots=Array.from({length:cols*rows},(_,i)=>i).sort((a,b)=>random(a,4)-random(b,4));
+ const counts=new Map();
+ for(const n of remaining)counts.set(n,(counts.get(n)||0)+1);
+ return initial.flatMap((n,i)=>{
+  if(!counts.get(n))return [];
+  counts.set(n,counts.get(n)-1);
+  const position=slots[i],x=100*(position%cols+.32+.36*random(i,17))/cols,y=100*(Math.floor(position/cols)+.32+.36*random(i,83))/rows;
+  return [{n,i,x,y}];
+ });
+}
 /* Shared rendering for the tablet and the dashboard. */
-function renderAdditionalGame(s,{dashboard,busy,person,status,esc}){
+function renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor}){
  const g=window.KCAdditionalGames,c=s.config,turn=g.currentEntry(s);
  const disabled=busy||!s.active?' disabled':'',key=s.gameKey;
  const money=cents=>(cents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
  const option=(value,cow)=>s.pending?.options.some(o=>o.value===value&&o.cow===cow);
- const chip=(value,i,cow)=>{
+ const chip=(value,i,cow,position)=>{
   const available=!dashboard&&option(value,cow),command="indAction('"+key+"','choose',{value:"+value+(cow===undefined?'':',cow:'+cow)+'})';
-  const attrs=' class="exp-game-chip'+(option(value,cow)?' is-choice':'')+'" data-chip="'+i+'"';
+  const attrs=' class="exp-game-chip'+(option(value,cow)?' is-choice':'')+'" data-chip="'+i+'"'+(position?' style="left:'+position.x+'%;top:'+position.y+'%"':'');
   return available?'<button type="button"'+attrs+disabled+' onclick="'+command+'">'+value+'</button>':'<span'+attrs+'>'+value+'</span>';
  };
  if(key==='platteputzen'){
@@ -21,8 +35,11 @@ function renderAdditionalGame(s,{dashboard,busy,person,status,esc}){
   }).join('')+'</div>';
  }
  if(key==='kuhstall'){
-  const throws=s.tie?.maxThrows||c.maxThrows,max=s.totalMilk+c.bonus*s.cows.length;
-  return '<div class="exp-round-banner">'+(s.phase==='tiebreak'?'Stechen · ':'')+g.remaining(s)+' Milchpunkte übrig · '+s.cows.filter(cow=>!cow.numbers.length).length+' / '+s.cows.length+' Kühe gemolken'+(s.pending?' · Euter und Zahl wählen':'')+'</div><div class="exp-cows" style="--exp-cow-cols:'+s.cows.length+'">'+s.cows.map(({numbers},i)=>'<article class="exp-cow'+(!numbers.length?' is-cleared':'')+'" data-exp-cow="'+i+'"><div class="exp-cow-heading"><span aria-hidden="true">🐄</span><strong>Kuh '+(i+1)+'</strong></div><div class="exp-udder">'+(numbers.length?numbers.map((n,j)=>chip(n,j,i)).join(''):'✓ Gemolken')+'</div></article>').join('')+'</div><div class="exp-milk-teams">'+s.teams.slice().reverse().map(t=>'<article data-exp-milk="'+t.id+'" class="exp-milk-team'+(s.active&&turn.id===t.id?' is-current':'')+'" style="--exp-team:'+c.colors[s.teams.indexOf(t)]+'"><div class="exp-milk-can" aria-hidden="true"><div style="height:'+100*s.scores[t.id]/max+'%"></div><span>🥛</span></div><div class="exp-milk-score"><strong>'+esc(t.name)+'</strong>'+status(t.id)+'<b>'+s.scores[t.id]+'</b><small>Milchpunkte · '+(throws-t.throws)+' Würfe übrig</small><div class="exp-milk-members">'+t.players.map(person).join('')+'</div></div></article>').join('')+'</div>';
+  const throws=s.tie?.maxThrows||c.maxThrows,max=s.totalMilk+c.bonus*s.cows.length,shootout=s.tie?.shootout;
+  const slots=Math.ceil(Math.sqrt(c.cowNumbers.length));
+  const banner=shootout?'Stechen · Durchgang '+s.tie.round+' · '+s.tie.ids.map((id,i)=>esc(s.teamNames[id])+': '+(s.tie.points[i]??'–')).join(' · '):g.remaining(s)+' Milchpunkte übrig · '+s.cows.filter(cow=>!cow.numbers.length).length+' / '+s.cows.length+' Kühe gemolken';
+  const fine=s.finished&&c.valuation==='unit'&&s.bookings.length?'<div class="exp-round-banner">'+esc(s.teamNames[s.teamLoserGroups[0].teamIds[0]])+' · '+g.remaining(s)+' offene Milchpunkte × '+money(c.unitCents)+' = '+money(s.bookings.reduce((n,b)=>n+b.amountCents,0))+'</div>':'';
+  return '<div class="exp-round-banner">'+banner+(s.pending?' · Euter und Zahl wählen':'')+'</div><div class="exp-cows" style="--exp-cow-cols:'+s.cows.length+';--exp-cow-rows:'+Math.ceil(c.cowNumbers.length/slots)+';--exp-cow-slots:'+slots+'">'+s.cows.map(({numbers},i)=>'<article class="exp-cow'+(!numbers.length?' is-cleared':'')+'" data-exp-cow="'+i+'"><div class="exp-cow-heading"><span aria-hidden="true">🐄</span><strong>Kuh '+(i+1)+'</strong></div><div class="exp-udder">'+(numbers.length?cowChipPositions(c.cowNumbers,numbers,i).map(p=>chip(p.n,p.i,i,p)).join(''):'<strong>✓ Gemolken</strong>')+'</div></article>').join('')+'</div><div class="exp-milk-teams">'+s.teams.slice().reverse().map(t=>'<article data-exp-milk="'+t.id+'" class="exp-milk-team'+(s.active&&turn.id===t.id?' is-current':'')+'" style="--exp-team:'+sideColor(t.id)+'"><div class="exp-milk-can" aria-hidden="true"><div style="height:'+100*s.scores[t.id]/max+'%"></div><span>🥛</span></div><div class="exp-milk-score"><strong>'+esc(t.name)+'</strong>'+status(t.id)+'<b>'+s.scores[t.id]+'</b><small>Milchpunkte · '+(shootout?'Stechen':Math.max(0,throws-t.throws)+' Würfe übrig')+'</small><div class="exp-milk-members">'+t.players.map(person).join('')+'</div></div></article>').join('')+'</div>'+fine;
  }
  const current=turn?.id||s.players[0],f=s.forecasts[current],last=s.history.at(-1),lastResult=s.rows[last?.name]?.at(-1);
  const feedback=last?.forecastResult?'<p class="exp-forecast-feedback">'+esc(last.name)+' · '+(last.forecastResult.difference===0?'✓ Genau getroffen':'Abweichung '+last.forecastResult.difference)+'</p>':'';

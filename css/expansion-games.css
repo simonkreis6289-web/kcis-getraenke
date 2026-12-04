@@ -122,3 +122,22 @@
 .exp-tv .exp-plate .exp-card-title{line-height:1.04}
 .exp-tv .exp-plate .exp-card-title .exp-person{gap:.15em}
 .exp-tv .exp-cow .exp-game-chip{line-height:1;padding:.12em .2em;margin:.08em}
+
+/* Use the whole card for milk targets. A target stays in the same slot after a throw. */
+.exp-board .exp-person[aria-current=true] strong{font-weight:850}
+.exp-board .exp-cow{display:flex;flex-direction:column;min-height:0}
+.exp-board .exp-cow-heading{flex-shrink:0}
+.exp-board .exp-udder{flex:1;position:relative;background:transparent;min-height:0;padding:0}
+.exp-board:not(.exp-tv) .exp-udder{min-height:205px}
+.exp-board .exp-udder>strong{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap}
+.exp-board .exp-udder .exp-game-chip{position:absolute;transform:translate(-50%,-50%);box-sizing:border-box;margin:0;padding:0;width:var(--exp-cow-chip,44px);height:var(--exp-cow-chip,44px);min-width:0;min-height:0;border-radius:50%;font-size:var(--exp-cow-number,22px);box-shadow:0 2px 6px #493b2826}
+.exp-board:not(.exp-tv) .exp-udder .exp-game-chip{width:calc(64% / var(--exp-cow-slots));max-width:48px;height:38px}
+.exp-milk-can div{background:var(--exp-team);opacity:.65}
+.exp-board .exp-turn.is-current{border-radius:8px;box-shadow:none;background:#edf5fb}
+.exp-board:not(.exp-tv) .exp-udder{min-height:calc(65px * var(--exp-cow-rows))}
+.exp-stone[data-team="T2"]::after{content:'';position:absolute;top:24%;right:24%;bottom:24%;left:24%;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #17283c}
+.exp-tv .exp-milk-members{display:flex;flex-wrap:wrap;font-size:.73em;line-height:1.04}
+.exp-tv .exp-milk-members .exp-person{gap:.22em;padding:.1em .3em}
+.exp-tv .exp-milk-members .seat-avatar{width:1.2em;height:1.2em}
+.exp-tv .exp-cow-heading span{font-size:1.6em}
+.exp-tv .exp-cow-heading{line-height:1.1}

@@ -145,3 +145,33 @@ test('the plate board highlights the actual pair playing a tiebreak, even when t
  const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
  assert.match(board.querySelector('.exp-turn').textContent,/C.*Team 2/);
 });
+test('Kuhstall breaks classic ties with equally many throws even when the last cow is empty',()=>{
+ const g=fixture('kuhstall',{cowCount:1,cowNumbers:[5,5],maxThrows:1,bonus:0,loserRanks:[2,3],tiebreak:false});
+ g.pins(5);g.pins(5);
+ assert.equal(g.s.phase,'tiebreak');assert.equal(g.s.cows[0].numbers.length,0);
+ g.pins(6);assert(!g.s.finished);g.pins(6);assert.equal(g.s.tie.round,2);
+ g.pins(4);const finish=g.pins(7);
+ assert.deepEqual(copy(g.s.scores),{T1:5,T2:5});
+ assert.deepEqual(copy(finish.changes),[{personName:'A',key:'s4',delta:1}]);
+ assert.equal(physical(g).length,6);
+ g.undo();assert(!g.s.finished);assert.deepEqual(copy(g.s.tie.points),[4]);
+});
+test('Kuhstall cash charges the remaining total once across the losing team and carries no ranking fine',()=>{
+ const g=fixture('kuhstall',{cowCount:1,cowNumbers:[1,5,5],maxThrows:1,valuation:'unit',unitCents:13},['A','B','C','D']);
+ g.pins(1);const paid=g.pins(2);
+ assert.equal(paid.moneyAdded.reduce((total,x)=>total+x.amountCents,0),130);
+ assert.deepEqual(copy(paid.moneyAdded.map(x=>x.personName)),['B','D']);
+ assert.deepEqual(copy(paid.changes),[]);
+ const tie=fixture('kuhstall',{maxThrows:1,valuation:'unit',tiebreak:true});tie.pins(9);tie.pins(9);
+ assert(tie.s.draw);assert.equal(tie.s.bookings.length,0);
+});
+test('Milk targets spread across the card, keep their positions and use the live group colors',()=>{
+ const g=fixture('kuhstall',{colors:['#ffffff','#ffffff']});
+ const render=()=>parseHTML(c.renderExpansionGameBoard(g.s,{dashboard:true,teamColor:id=>id==='T1'?'#2563eb':'#2a9d8f'})).document;
+ const before=render(),positions=[...before.querySelectorAll('[data-exp-cow="0"] [data-chip]')].map(el=>[el.dataset.chip,el.getAttribute('style')]);
+ assert.equal(positions.length,9);assert.equal(new Set(positions.map(([,pos])=>pos)).size,9);
+ assert(!before.querySelector('.exp-person.is-current'));
+ assert.match(before.querySelector('[data-exp-milk="T1"]').getAttribute('style'),/#2563eb/);
+ g.pins(5);g.choose(5,0);
+ for(const el of render().querySelectorAll('[data-exp-cow="0"] [data-chip]'))assert.equal(el.getAttribute('style'),new Map(positions).get(el.dataset.chip));
+});

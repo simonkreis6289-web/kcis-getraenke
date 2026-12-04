@@ -9,14 +9,14 @@
  function defaults(key){
   const base={kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],valuation:'rank',unitCents:10,tiebreak:false};
   if(key==='platteputzen')return {...base,mode:'solo',startNumbers:[5,6,7],throwsPerRound:2,rounds:10,limited:true,wreathJoker:true,gutter:'none'};
-  if(key==='kuhstall')return {...base,cowCount:3,cowNumbers:[1,2,3,4,5,5,6,7,8],maxThrows:30,bonus:10,nineJoker:false,wreathJoker:false,colors:['#e5484d','#e9b521']};
+  if(key==='kuhstall')return {...base,cowCount:3,cowNumbers:[1,2,3,4,5,5,6,7,8],maxThrows:30,bonus:10,nineJoker:false,wreathJoker:false,loserRanks:[1]};
   return {...base,rounds:3,throwsPerRound:3,gutter:'0'};
  }
  const numberList=(list,min,max,count)=>Array.isArray(list)&&list.length>0&&list.length<=count&&list.every(n=>int(n,min,max));
  function validSettings(key,c){
-  if(c.kranzMode!=='fixed'||!int(c.kranzValue,1,99)||!int(c.unitCents,0,10000)||typeof c.tiebreak!=='boolean')return false;
+  if(c.kranzMode!=='fixed'||!int(c.kranzValue,1,99)||!int(c.unitCents,0,10000)||key!=='kuhstall'&&typeof c.tiebreak!=='boolean')return false;
   if(!(key==='kuhstall'?['rank','drinks','unit']:['rank','unit']).includes(c.valuation))return false;
-  if(key==='kuhstall')return int(c.cowCount,1,6)&&numberList(c.cowNumbers,1,9,24)&&int(c.maxThrows,1,100)&&int(c.bonus,0,1000)&&typeof c.wreathJoker==='boolean'&&typeof c.nineJoker==='boolean'&&Array.isArray(c.colors)&&c.colors.length===2&&c.colors.every(x=>/^#[0-9a-f]{6}$/i.test(x))&&c.colors[0].toLowerCase()!==c.colors[1].toLowerCase();
+  if(key==='kuhstall')return int(c.cowCount,1,6)&&numberList(c.cowNumbers,1,9,24)&&int(c.maxThrows,1,100)&&int(c.bonus,0,1000)&&typeof c.wreathJoker==='boolean'&&typeof c.nineJoker==='boolean';
   if(!int(c.rounds,1,20)||!int(c.throwsPerRound,1,6))return false;
   if(key==='platteputzen')return ['solo','pairs'].includes(c.mode)&&numberList(c.startNumbers,1,99,16)&&new Set(c.startNumbers).size===c.startNumbers.length&&typeof c.limited==='boolean'&&typeof c.wreathJoker==='boolean'&&['none','9'].includes(c.gutter);
   return ['0','9','choose'].includes(c.gutter);
@@ -42,7 +42,7 @@
   if(req.action==='choose'){
    const choice=s.pending?.options.find(o=>o.value===req.value&&(o.cow??null)===(req.cow??null));
    if(!choice)throw Error('Eine verfügbare Auswahl treffen.');
-   return {...choice};
+   return {...choice,...(s.gameKey==='kuhstall'?{milkShootout:true}:{})};
   }
   if(req.action==='announce'&&s.gameKey==='ansagen'){
    const forecast=s.forecasts[current(s)],limit=Math.max(9,s.config.kranzValue)*s.config.throwsPerRound;
@@ -52,7 +52,7 @@
   if(req.action!=='throw'||s.pending)throw Error('Zuerst die ausstehende Auswahl abschließen.');
   if(s.gameKey==='ansagen'&&s.forecasts[current(s)].target===null)throw Error('Vor dem Wurf die Ansage bestätigen.');
   if(!['pins','gosse','miss','kranz'].includes(req.kind)||req.kind==='pins'&&!int(req.pins,1,9))throw Error('Ungültiger tatsächlicher Wurf.');
-  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0};
+  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0,...(s.gameKey==='kuhstall'?{milkShootout:true}:{})};
  }
  function booking(s,name,cents,reason){
   return {id:'indcharge_'+s.id+'_finish_'+s.players.indexOf(name),personName:name,amountCents:cents,reason:titles[s.gameKey]+' · '+reason,gameKey:s.gameKey,gameId:s.id,eveningStartedAt:s.eveningStartedAt,onTop:s.onTop};
@@ -62,20 +62,24 @@
   if(s.config.valuation!=='unit')return;
   s.loserGroups=[];
   if(s.gameKey==='kuhstall'){
-   const team=s.teams.find(t=>t.id===groups[1]?.[0]),total=remaining(s)*s.config.unitCents;
+   const points=remaining(s),team=s.teams.find(t=>t.id===groups[1]?.[0]),total=points*s.config.unitCents;
    if(!team||!total)return;
-   s.bookings=team.players.map((n,i)=>booking(s,n,Math.floor(total/team.players.length)+(i<total%team.players.length?1:0),'verbliebene Milchpunkte')).filter(b=>b.amountCents>0);
+   s.bookings=team.players.map((n,i)=>booking(s,n,Math.floor(total/team.players.length)+(i<total%team.players.length?1:0),points+' offene Milchpunkte × '+s.config.unitCents+' Cent je Punkt')).filter(b=>b.amountCents>0);
   }else{
    const isPlate=s.gameKey==='platteputzen';
    s.bookings=entries(s).flatMap(t=>t.players.map(n=>booking(s,n,(s.regularScores||s.scores)[t.id]*s.config.unitCents,isPlate?'verbliebene Zahlen':'Striche'))).filter(b=>b.amountCents>0);
   }
  }
- function tieOrFinish(s,ranked){
+ function tieOrFinish(s,ranked,milkShootout=false){
   const ids=activeIds(s),milk=s.gameKey==='kuhstall';
   const score=id=>s.tie&&s.gameKey==='ansagen'?s.forecasts[id].tieScore:s.scores[id];
   const groups=groupsBy(ids,score,milk);
   if(s.tie){finish(s,[...groups,...s.tie.trailing.map(g=>g.names)],ranked);return;}
-  if(s.config.tiebreak&&groups[0].length>1&&(!milk||remaining(s)>0)){
+  if(milk&&milkShootout&&s.config.valuation==='rank'&&groups.length===1){
+   s.tie={ids:groups[0],shootout:true,points:[],round:1};s.phase='tiebreak';s.index=0;
+   return;
+  }
+  if((!milk||!milkShootout)&&s.config.tiebreak&&groups[0].length>1&&(!milk||remaining(s)>0)){
    s.regularScores={...s.scores};s.tie={ids:groups[0],trailing:groups.slice(1).map(names=>({names}))};s.index=0;s.phase='tiebreak';s.round=1;
    if(s.gameKey==='platteputzen')for(const id of s.tie.ids){s.plates[id]={numbers:s.config.startNumbers.slice(),throws:0};s.scores[id]=s.config.startNumbers.length;}
    if(milk)s.tie.maxThrows=s.config.maxThrows+1;
@@ -109,6 +113,16 @@
  }
  function milk(s,e,ranked){
   const t=currentEntry(s),c=s.config;
+  if(s.tie?.shootout){
+   const points=e.kind==='kranz'?c.kranzValue:e.pins;
+   s.tie.points.push(points);t.turn++;t.throws++;
+   if(s.tie.points.length===1){s.index=1;return;}
+   if(s.tie.points[0]!==s.tie.points[1]){
+    const groups=groupsBy(s.tie.ids,id=>s.tie.points[s.tie.ids.indexOf(id)],true);
+    finish(s,groups,ranked);
+   }else{s.tie.points=[];s.tie.round++;s.index=0;}
+   return;
+  }
   let choice=e.action==='choose'?e:null;
   if(e.action==='throw'){
    const joker=e.kind==='kranz'&&c.wreathJoker||e.kind==='pins'&&e.pins===9&&c.nineJoker;
@@ -126,7 +140,7 @@
   t.turn++;t.throws++;
   const limit=s.tie?.maxThrows||c.maxThrows,ids=activeIds(s);
   const next=ids.map((_,i)=>(s.index+i+1)%ids.length).find(i=>s.teams.find(t=>t.id===ids[i]).throws<limit);
-  if(next===undefined||remaining(s)===0)tieOrFinish(s,ranked);
+  if(next===undefined||remaining(s)===0)tieOrFinish(s,ranked,e.milkShootout===true);
   else{s.index=next;s.round=1+Math.min(...s.teams.map(t=>t.throws));}
  }
  function forecast(s,e,ranked){
