@@ -47,7 +47,7 @@ function getGroupLabel(teamKey) {
 
 function getGroupColor(teamKey) {
   const g = groupSettings?.[teamKey];
-  return getGroupTheme(g?.color).hex;
+  return getGroupTheme(normalizeGroupColorKey(g?.color,teamKey==='T2'?'red':'black')).hex;
 }
 
 function getGroupBg(teamKey) {

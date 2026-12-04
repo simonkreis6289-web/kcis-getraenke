@@ -216,11 +216,11 @@ function clubLottoTurn(s,current,phase){
   '</b> Holz gesamt</span>'+goal+
   '</div></div></section>';
 }
-function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor,avatar}={}){
+function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor,avatar,teamColor}={}){
  const g=window.KCClubGames,key=s.gameKey,current=g.current(key==='abschreibung'&&abschreibungFrame?.holding?abschreibungFrame.before:s),escape=clubGameEscape,money=clubGameMoney;
  const last=s.history.findLast(e=>e.action==='throw');
  let phase='',body='',visual='',impact='',turnDetail='',showTurn=true;
- if(['hektik','boesesieben','lasvegas','duell'].includes(key))return renderNewClubBoard(s,{controls,dashboard,playerColor,avatar});
+ if(['hektik','boesesieben','lasvegas','duell'].includes(key))return renderNewClubBoard(s,{controls,dashboard,playerColor,avatar,teamColor});
  if(key==='abschreibung'){
   phase='Runde '+s.round;
   if(last){
@@ -309,7 +309,7 @@ function boeseSiebenHazardBoard(s,current){
  const targets=boeseSiebenHazards(s,current);if(!targets.length)return '';
  return '<section class="boese-hazards" aria-label="Gefährliche Punktestände"><header><strong>⚠ Böse Zahlen</strong><span>'+clubGameEscape(current)+' · '+s.scores[current]+' Punkte · Rot = mit dem nächsten Wurf erreichbar</span></header><div class="boese-hazard-grid" style="--boese-targets:'+targets.length+'">'+targets.map(t=>'<div class="boese-hazard'+(t.reachable?' is-reachable':t.past?' is-past':'')+'" aria-label="'+t.target+' Punkte, '+(t.past?'bereits überschritten':t.delta===0?'kein Holz':'Abstand '+t.delta)+'"><span class="pfaelzer-ball">'+t.target+'</span><strong>'+(t.past?'–':'+'+t.delta)+'</strong></div>').join('')+'</div><small>Oben: gefährlicher Punktestand · unten: Abstand zum eigenen Stand</small></section>';
 }
-function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar}={}){
+function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar,teamColor}={}){
  const g=window.KCClubGames,key=s.gameKey,current=g.current(s),esc=clubGameEscape,last=s.history.at(-1),rank=n=>s.winners.includes(n)?'🏆':s.loserGroups.find(x=>x.names.includes(n))?.rank?String(s.loserGroups.find(x=>x.names.includes(n)).rank)+'. V':'';
  const color=n=>{const c=playerColor?.(n);return /^#[0-9a-f]{6}$/i.test(c||'')?c:'#4674a4';};
  const person=n=>'<span class="new-game-person'+(s.active&&current===n?' is-thrower':'')+'" style="border-left:4px solid '+color(n)+'">'+(dashboard&&avatar?avatar(n).outerHTML+' <span>'+esc(n)+'</span>':typeof sixAvatar==='function'&&!dashboard?sixAvatar(n):esc(n))+'</span>';
@@ -322,7 +322,8 @@ function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar}={
   const round=s.duelRounds[s.round-1],duel=g.duelTurn(s),side=s.duelSide,card=(d,side)=>'<span class="duel-card '+side+'">'+(side==='red'?'♥':'♠')+esc(d.card)+'</span>';
   const marks=n=>'<span class="hektik-tally duel-marks">'+Array.from({length:Math.ceil(n/5)},(_,i)=>'<span class="duel-five">'+Array.from({length:Math.min(5,n-i*5)},(_,j)=>'<i'+(j===4?' class="cross"':'')+'></i>').join('')+'</span>').join('')+'</span>';
   phase='Durchgang '+s.round+'/'+s.config.rounds+' · Duell '+Math.min(s.index+1,round.duels.length)+'/'+round.duels.length+(duel?' · '+duel.card+' · '+(side==='red'?'Rot ♥':'Schwarz ♠'):'')+(s.duelLast?' · Letzter Wurf':'');
-  const top='<div class="duel-scorebar"><div class="duel-side red"><span>♥ Rot</span><strong>'+s.duelTotals.red+'</strong></div><div class="duel-active">'+(s.active&&duel?card(duel,side)+person(current)+(s.duelLast?'<b>Letzter Wurf</b>':''):'<strong>'+ (s.duelTotals.red===s.duelTotals.black?'Gleichstand':(s.duelTotals.red<s.duelTotals.black?'Rot':'Schwarz')+' mit weniger Strichen')+'</strong>')+'</div><div class="duel-side black"><span>♠ Schwarz</span><strong>'+s.duelTotals.black+'</strong></div></div>';
+  const color=id=>typeof gameSideColor==='function'?gameSideColor(id,teamColor):'currentColor';
+  const top='<div class="duel-scorebar"><div class="duel-side red" style="border-top:5px solid '+color('T2')+'"><span>♥ Rot</span><strong>'+s.duelTotals.red+'</strong></div><div class="duel-active">'+(s.active&&duel?card(duel,side)+person(current)+(s.duelLast?'<b>Letzter Wurf</b>':''):'<strong>'+ (s.duelTotals.red===s.duelTotals.black?'Gleichstand':(s.duelTotals.red<s.duelTotals.black?'Rot':'Schwarz')+' mit weniger Strichen')+'</strong>')+'</div><div class="duel-side black" style="border-top:5px solid '+color('T1')+'"><span>♠ Schwarz</span><strong>'+s.duelTotals.black+'</strong></div></div>';
   const ordered=s.active?[...round.duels.slice(s.index),...round.duels.slice(0,s.index)]:round.duels;
   board=top+'<div class="hektik-layout duel-layout '+(dashboard?'club-game-score-layout':'hektik-app-score')+'">'+(dashboard?'<aside class="club-game-visual hektik-rack-panel"><strong>'+esc(current||'Kegelbild')+'</strong>'+clubGameRack({standing:s.standing})+'<b>'+s.standing.length+' Kegel stehen</b></aside>':'')+'<div class="ind-table-scroll"><table class="ind-table hektik-table duel-table"><thead><tr><th>Rot</th><th>Striche</th><th>Σ</th><th>Schwarz</th><th>Striche</th><th>Σ</th></tr></thead><tbody'+group+'>'+ordered.map(d=>'<tr'+rowData(d.id)+' class="'+(s.active&&d.id===duel?.id?'club-game-active-row':'')+'"><th>'+card(d,'red')+person(d.red)+'</th><td>'+marks(d.strikes.red)+'</td><td>'+d.strikes.red+'</td><th>'+card(d,'black')+person(d.black)+'</th><td>'+marks(d.strikes.black)+'</td><td>'+d.strikes.black+'</td></tr>').join('')+'</tbody></table></div></div>';
   if(s.duelRounds.length>1)board+='<div class="duel-round-history">'+s.duelRounds.map(r=>'<span>Runde '+r.round+': ♥ '+r.totals.red+' · ♠ '+r.totals.black+'</span>').join('')+'</div>';

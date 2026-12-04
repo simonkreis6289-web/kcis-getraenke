@@ -1,3 +1,7 @@
+function gameSideColor(id,teamColor){
+ const resolve=teamColor||(typeof getGroupColor==='function'?getGroupColor:null),color=resolve?.(id);
+ return /^#[0-9a-f]{6}$/i.test(color||'')?color:id==='T1'?'#222222':'#d62828';
+}
 function renderStockRates(config){
  const rates=config.rates,fmt=value=>Math.abs(value).toLocaleString('de-DE',{maximumFractionDigits:2});
  const groups=[['gosse'],['miss'],...[['1','2','3'],['4','5']].flatMap(group=>group.every(key=>rates[key]===rates[group[0]])?[group]:group.map(key=>[key])),['6'],['7'],['8'],['9'],['kranz']];
@@ -8,18 +12,19 @@ function renderStockRates(config){
  }).join('')+'</div>';
 }
 /* Gemeinsame helle Spieltafeln für Tablet und TV. Keine Buchungslogik. */
-function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar}={}){
+function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor}={}){
  if(!s?.id)return '';
  const g=window.KCExpansionGames,key=s.gameKey,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=x=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:2});
  const current=g.current(s),face=n=>{const provided=avatar?.(n);if(provided?.querySelectorAll)for(const img of provided.querySelectorAll('img'))img.setAttribute('onerror','this.remove()');return typeof provided==='string'?provided:provided?.outerHTML||(typeof gameSetupAvatar==='function'?gameSetupAvatar(n):'<span class="exp-avatar">'+esc(n.slice(0,2))+'</span>');};
- const loser=id=>(s.allLoserGroups||[]).find(x=>x.names.includes(id)&&s.config.loserRanks.includes(x.rank))?.rank||0;
+ const loser=id=>(s.allLoserGroups||[]).find(x=>x.names.includes(id)&&(g.isSide(key)?x.rank===1:s.config.loserRanks.includes(x.rank)))?.rank||0;
+ const sideColor=id=>gameSideColor(id,teamColor);
  const status=id=>s.finished?(s.winners.includes(id)?'<span class="exp-winner">🏆 Sieger</span>':loser(id)?'<span class="exp-loser">'+loser(id)+'. Verlierer</span>':''):'';
- const person=n=>'<span class="exp-person'+(key!=='boerse'&&s.active&&n===current?' is-current':'')+'">'+face(n)+'<strong data-dashboard-player="'+esc(n)+'">'+esc(n)+'</strong></span>';
+ const person=n=>'<span class="exp-person"'+(s.active&&n===current?' aria-current="true"':'')+'>'+face(n)+'<strong data-dashboard-player="'+esc(n)+'">'+esc(n)+'</strong></span>';
  const additional=window.KCAdditionalGames?.keys.includes(key);
  const team=s.teams&&(additional?window.KCAdditionalGames.currentEntry(s):s.teams[s.index]),last=s.history.filter(e=>e.action==='throw').at(-1);
  let body='';
  if(additional){
-  body=renderAdditionalGame(s,{dashboard,busy,person,status,esc});
+  body=renderAdditionalGame(s,{dashboard,busy,person,status,esc,sideColor});
  }else if(key==='boerse'){
   const names=s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]),max=Math.max(s.config.startCapital,...names.map(n=>s.scores[n]));
   body='<div class="exp-stock-summary"><div><small>'+(s.finished?'Höchstes Kapital':'Am Wurf')+'</small>'+person(s.finished?names[0]:current)+'</div><div><small>Virtuelle Punkte</small><strong class="exp-capital">'+num(s.scores[s.finished?names[0]:current])+'</strong></div><div><small>Einsatz</small><strong>'+(s.stake===null?'Ausstehend':num(s.stake))+'</strong></div><div><small>Runde</small><strong>'+Math.min(s.round,s.config.rounds)+' / '+s.config.rounds+'</strong></div></div>'+
@@ -28,11 +33,11 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
     return '<tr data-exp-row="'+esc(n)+'" class="'+(s.active&&current===n?'is-current ':'')+(s.scores[n]<2?'is-bankrupt':'')+'"><th><span class="exp-rank">'+rank+'.</span>'+person(n)+status(n)+(s.scores[n]<2?'<small>Ausgeschieden</small>':'')+'</th><td><strong class="exp-number">'+num(s.scores[n])+'</strong><span class="exp-capital-bar" style="width:'+100*s.scores[n]/max+'%"></span></td><td class="exp-spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="Kapitalentwicklung '+esc(n)+'"><polyline points="'+points+'"/></svg></td><td>'+ (s.active&&current===n&&g.stakeValid(s,s.stake)?num(s.stake):r?num(r.stake):'—')+'</td><td>'+(r?esc(r.kind==='pins'?r.pins:r.kind==='kranz'?'Kranz':r.kind==='gosse'?'Gosse':'0'):'—')+'</td><td class="'+(r?.delta>0?'exp-gain':r?.delta<0?'exp-loss':'')+'" data-exp-impact="'+esc(n)+'">'+(r?(r.delta>0?'+':'')+num(r.delta):'—')+'</td></tr>';
    }).join('')+'</tbody></table></div>';
  }else if(key==='viergewinnt'){
-  const teamCard=t=>'<aside class="exp-side '+(s.active&&team.id===t.id?'is-current':'')+'" style="--exp-team:'+s.config.colors[s.teams.indexOf(t)]+'"><h3>'+esc(t.name)+'</h3>'+status(t.id)+'<div>'+t.players.map(person).join('')+'</div><small>'+t.throws+' Würfe</small></aside>';
+  const teamCard=t=>'<aside class="exp-side '+(s.active&&team.id===t.id?'is-current':'')+'" style="--exp-team:'+sideColor(t.id)+'"><h3>'+esc(t.name)+'</h3>'+status(t.id)+'<div>'+t.players.map(person).join('')+'</div><small>'+t.throws+' Würfe</small></aside>';
   const free=!!s.active&&!!s.pending;
   const grid='<div class="exp-connect-center"><div class="exp-connect-status" aria-live="polite">'+(s.draw?'🤝 Unentschieden':s.finished?'🏆 '+esc(s.teamNames[s.winners[0]]):free?s.pending.remaining+' Spielstein'+(s.pending.remaining===1?'':'e')+' setzen · '+esc(team.name):esc(current)+' · '+esc(team.name)+' am Wurf')+'<small>Letzter Wurf: '+(s.lastThrow?esc(s.lastThrow.name)+' · '+(s.lastThrow.kind==='pins'?s.lastThrow.pins:s.lastThrow.kind==='kranz'?'Kranz':s.lastThrow.kind==='gosse'?'Gosse':'0 · Durchgeworfen'):'—')+'</small></div><div class="exp-columns">'+Array.from({length:7},(_,i)=>'<button type="button" '+(!free||s.grid[0].cells[i]||dashboard?'disabled':'')+' aria-label="Spielstein in Spalte '+(i+1)+' setzen" onclick="indAction(\'viergewinnt\',\'place\',{column:'+i+'})">'+(i+1)+' '+(free&&!s.grid[0].cells[i]?'↓':'')+'</button>').join('')+'</div><div class="exp-connect-grid" role="img" aria-label="Vier-gewinnt-Spielfeld">'+s.grid.map((row,y)=>row.cells.map((id,x)=>{
-   const winning=s.winCells.some(c=>c.row===y&&c.column===x),color=id?s.config.colors[s.teams.findIndex(t=>t.id===id)]:'transparent';
-   return '<div class="exp-slot"><span data-exp-cell="'+y+'-'+x+'" class="exp-stone'+(id?' is-filled':'')+(winning?' is-winning':'')+'" style="--exp-stone:'+color+';--exp-fall:'+(y+1)+'"></span></div>';
+   const winning=s.winCells.some(c=>c.row===y&&c.column===x),color=id?sideColor(id):'transparent';
+   return '<div class="exp-slot"><span data-exp-cell="'+y+'-'+x+'" class="exp-stone'+(id?' is-filled':'')+(winning?' is-winning':'')+'" data-team="'+id+'" style="--exp-stone:'+color+';--exp-fall:'+(y+1)+'"></span></div>';
   }).join('')).join('')+'</div></div>';
   body='<div class="exp-connect-stage">'+teamCard(s.teams[1])+grid+teamCard(s.teams[0])+'</div>';
  }else{
@@ -44,14 +49,14 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
   }).join('')+'</div>';
  }
  const heading=s.finished?(s.draw?'🤝 Unentschieden':s.winners.length?'🏆 '+(s.teams?s.winners.map(id=>s.teamNames[id]).join(' · '):s.winners.join(' · ')):'Spiel beendet'):g.icons[key]+' '+g.titles[key];
- const turn=s.active?'<div class="extra-turn exp-turn">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
+ const turn=s.active&&key!=='platteputzen'?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
  return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'"><h2>'+esc(heading)+'</h2>'+(key==='boerse'?renderStockRates(s.config):'')+turn+controls+body+'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>'+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
 }
 /* Only animate new events, never repeated sync paints or first hydration. */
 const expansionPaints=new Map();
 function animateExpansionBoard(box,s,settings={}){
  if(!box||!s?.id)return;
- const key=s.gameKey,prior=expansionPaints.get(key),nodes=[...box.querySelectorAll('[data-exp-row]')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
+ const key=s.gameKey,prior=expansionPaints.get(key),nodes=[...box.querySelectorAll('[data-exp-row]:not([data-player-row])')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
  expansionPaints.set(key,{id:s.id,revision:s.revision,history:s.history.length,positions});
  if(!prior||prior.id!==s.id||s.revision<=prior.revision||s.history.length<=prior.history||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  const duration=(window.KCPlayerRows?.timings?.(settings)?.moveSeconds??.8)*1000;

@@ -54,7 +54,7 @@ function renderExpansionGame(key){
   controls+='<div class="ind-actions ind-pinpad">'+Array.from({length:9},(_,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\'pins\',pins:'+(i+1)+'})">'+(i+1)+'</button>').join('')+['miss','gosse','kranz'].map((kind,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\''+kind+'\'})">'+['0 · Durchgeworfen','Gosse','Kranz'][i]+'</button>').join('')+'</div></div>';
  }
  const pending=indPending[key],error=pending?'<div class="ind-sync-error" role="status">Synchronisation '+indEscape(pending.error||'läuft …')+'<button type="button" '+disabled+' onclick="indRetry(\''+key+'\')">Erneut versuchen</button><button type="button" '+disabled+' onclick="indReload(\''+key+'\')">Serverstand laden</button></div>':'';
- box.innerHTML=error+renderExpansionGameBoard(s,{controls,busy,avatar:n=>typeof gameSetupAvatar==='function'?gameSetupAvatar(n):''})+(s.finished?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">Neues Spiel vorbereiten</button>':'');
+ box.innerHTML=error+renderExpansionGameBoard(s,{controls,busy,teamColor:typeof getGroupColor==='function'?getGroupColor:undefined,avatar:n=>typeof gameSetupAvatar==='function'?gameSetupAvatar(n):''})+(s.finished?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">Neues Spiel vorbereiten</button>':'');
  box.style.setProperty('--exp-motion',(window.KCPlayerRows?.timings?.(typeof dashboardSettings==='undefined'?{}:dashboardSettings)?.moveSeconds??.8)+'s');
  requestAnimationFrame(()=>{if(indGet(key)?.id===s.id&&indGet(key)?.revision===s.revision)animateExpansionBoard(box,s,typeof dashboardSettings==='undefined'?{}:dashboardSettings);});
 }
@@ -66,15 +66,17 @@ function installExpansionSettings(){
  for(const key of KCExpansionGames.keys){
   if(document.getElementById('game-property-'+key))continue;
   const panel=document.createElement('section');panel.id='game-property-'+key;panel.dataset.gameProperty=key;panel.className='game-settings-card';panel.hidden=true;panel.setAttribute('role','tabpanel');
-  let fields='<fieldset><legend>Verliererwertung</legend>'+[1,2,3].map(n=>'<label><input type="checkbox" data-exp-loser="'+n+'"> '+n+'. Verlierer</label>').join('')+'</fieldset><p>Bei klassischer Wertung gelten eure vorhandenen Strafbeträge für 1./2./3. Verlierer. OnTop ist beim Spielstart standardmäßig aus.</p>';
+  const sideGame=KCExpansionGames.isSide(key);
+  let fields=sideGame?'<p>Bei klassischer Wertung erhält die unterlegene Mannschaft den 1. Verlierer.</p>':'<fieldset><legend>Verliererwertung</legend>'+[1,2,3].map(n=>'<label><input type="checkbox" data-exp-loser="'+n+'"> '+n+'. Verlierer</label>').join('')+'</fieldset><p>Bei klassischer Wertung gelten eure vorhandenen Strafbeträge für 1./2./3. Verlierer. OnTop ist beim Spielstart standardmäßig aus.</p>';
   if(key==='boerse')fields+=field('startCapital','Startkapital (virtuelle Punkte)',.01,1000000,.01)+field('rounds','Runden',1,50)+field('minStake','Mindesteinsatz (gerade Punkte)',2,1000000,2)+field('maxStake','Maximaler Einsatz (0 = unbegrenzt)',0,1000000,2)+'<fieldset><legend>Gewinn / Verlust je Einsatz (%)</legend>'+Object.keys(KCExpansionGames.defaults(key).rates).map(k=>field('rate-'+k,({miss:'0 · Durchgeworfen',gosse:'Gosse',kranz:'Kranz'})[k]||k+' Holz',-100,1000,.01)).join('')+'</fieldset><p>Gewinne kommen zusätzlich zum Einsatz hinzu. Punkte werden auf zwei Nachkommastellen gerundet und sind niemals Geldbeträge.</p>';
   else if(window.KCAdditionalGames?.keys.includes(key)){
    const labels={ansagen:'Betrag pro Strich',platteputzen:'Betrag pro verbliebener Zahl',kuhstall:'Betrag pro verbliebenem Milchpunkt'};
    const valuations=[['rank','Klassische Verliererwertung'],['unit',labels[key]]];
+   if(key==='platteputzen')valuations.push(['value','Betrag pro Punkt der verbleibenden Zahlen']);
    if(key==='kuhstall')valuations.push(['drinks','Getränkestrafe über Teamspiel verloren']);
    const list=(name,label)=>'<label>'+label+'<input type="text" data-exp-setting="'+name+'"></label>';
-   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',labels[key]+' (€)',0,100,.01)+check('tiebreak','Stechen bei gleichem Bestwert')+field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99);
-   if(key==='kuhstall')fields+=field('cowCount','Kühe',1,6)+list('cowNumbers','Zahlen je Kuh (durch Kommas getrennt)')+field('maxThrows','Würfe pro Mannschaft',1,100)+field('bonus','Bonus je leerer Kuh',0,1000)+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker')+'<label>Rechte Mannschaft<input type="color" data-exp-setting="color-0"></label><label>Linke Mannschaft<input type="color" data-exp-setting="color-1"></label>';
+   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',key==='platteputzen'?'Betrag pro Zahl / Punkt (€)':labels[key]+' (€)',0,100,.01)+ (key==='kuhstall'?'<p>Bei klassischer Wertung folgt bei Gleichstand ein Stechen. Bei Geldwertung zahlt das Verliererteam gemeinsam die offenen Milchpunkte × Betrag pro Punkt.</p>':key==='platteputzen'?'<p>Bei Wertung nach Zahlenwert werden die offenen Zahlen addiert und mit dem Betrag pro Punkt multipliziert.</p>':'<p>Bei gleicher Strichzahl teilen sich die Spieler denselben Verliererplatz.</p>')+field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99);
+   if(key==='kuhstall')fields+=field('cowCount','Kühe',1,6)+list('cowNumbers','Zahlen je Kuh (durch Kommas getrennt)')+field('maxThrows','Würfe pro Mannschaft',1,100)+field('bonus','Bonus je leerer Kuh',0,1000)+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker');
    else {
     fields+=field('rounds','Runden',1,20)+field('throwsPerRound','Würfe pro Runde',1,6);
     if(key==='ansagen')fields+=select('gutter','Gosse im Spiel',[['0','0 Punkte'],['9','9 Punkte'],['choose','0 oder 9 nach dem Wurf wählen']]);
@@ -82,7 +84,7 @@ function installExpansionSettings(){
    }
   }else{
    fields+=select('valuation','Spielstrafe',[['rank','Klassische Verliererwertung'],['amount','Fester Betrag je Verlierer'],['drinks','Getränkestrafe über Teamspiel verloren']])+field('penaltyCents','Fester Betrag je Verlierer (€)',0,1000,.01);
-   if(key==='viergewinnt')fields+=select('fullColumn','Feste Spalte voll',[['skip','Platzierung verfällt'],['free','Freie Spaltenwahl']])+select('eight','Aktion bei 8',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+select('nine','Aktion bei 9',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+check('extraNine','Zusatzwurf bei geworfener 9')+field('wreathStones','Freie Spielsteine beim Kranz',0,2)+'<label>Mannschaft 1<input type="color" data-exp-setting="color-0"></label><label>Mannschaft 2<input type="color" data-exp-setting="color-1"></label><p>Eine 9 behält den aktuellen Werfer für den Zusatzwurf. Bei Kranz wird nach jedem einzelnen Stein auf Sieg geprüft.</p>';
+   if(key==='viergewinnt')fields+=select('fullColumn','Feste Spalte voll',[['skip','Platzierung verfällt'],['free','Freie Spaltenwahl']])+select('eight','Aktion bei 8',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+select('nine','Aktion bei 9',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+check('extraNine','Zusatzwurf bei geworfener 9')+field('wreathStones','Freie Spielsteine beim Kranz',0,2)+'<p>Eine 9 behält den aktuellen Werfer für den Zusatzwurf. Bei Kranz wird nach jedem einzelnen Stein auf Sieg geprüft.</p>';
    else fields+=field('digits','Codestellen',1,9)+check('commonCode','Alle Teams erhalten denselben Code')+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker')+select('end','Spielende',[['losers','Weiterspielen bis die Verlierer feststehen'],['winner','Erster Sieger; übrige Teams nach Fortschritt']])+'<p>Zweierteams frei zusammenstellen; bei ungerader Anzahl spielt ein Einzelteam. Codeziffern bleiben sichtbar. Ein Joker öffnet genau eine Stelle.</p>';
   }
   panel.innerHTML='<header><h3>'+KCExpansionGames.icons[key]+' '+KCExpansionGames.titles[key]+'</h3></header><div class="exp-setting-fields">'+fields+'<button type="button" class="primary-btn" onclick="saveExpansionSettings(\''+key+'\')">Einstellungen speichern</button><p data-exp-settings-status role="status"></p></div>';grid.append(panel);
@@ -92,16 +94,18 @@ function installExpansionSettings(){
 function renderExpansionSettings(){
  installExpansionSettings();
  for(const key of KCExpansionGames.keys){const panel=document.getElementById('game-property-'+key);if(!panel||panel.contains(document.activeElement))continue;const c=extraConfig(key);
-  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=k.startsWith('rate-')?c.rates[k.slice(5)]:k.startsWith('color-')?c.colors[Number(k.slice(6))]:['penaltyCents','unitCents'].includes(k)?c[k]/100:k==='minStake'?Math.max(2,2*Math.ceil(c[k]/2)):k==='maxStake'?2*Math.floor(c[k]/2):c[k];if(el.type==='checkbox')el.checked=value===true;else el.value=value;}
+  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=k.startsWith('rate-')?c.rates[k.slice(5)]:['penaltyCents','unitCents'].includes(k)?c[k]/100:k==='minStake'?Math.max(2,2*Math.ceil(c[k]/2)):k==='maxStake'?2*Math.floor(c[k]/2):c[k];if(el.type==='checkbox')el.checked=value===true;else el.value=value;}
   for(const el of panel.querySelectorAll('[data-exp-loser]'))el.checked=c.loserRanks.includes(Number(el.dataset.expLoser));
  }
 }
 async function saveExpansionSettings(key){
  if(extraSettingsBusy||!ACTIVE_CLUB)return false;
  const panel=document.getElementById('game-property-'+key),config=extraConfig(key);
- for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:Number(el.value)):el.value;if(k.startsWith('rate-'))config.rates[k.slice(5)]=value;else if(k.startsWith('color-'))config.colors[Number(k.slice(6))]=value;else config[k]=['penaltyCents','unitCents'].includes(k)?Math.round(value*100):['startNumbers','cowNumbers'].includes(k)?value.trim().split(/[ ,]+/).map(Number):value;}
- config.loserRanks=[...panel.querySelectorAll('[data-exp-loser]')].filter(el=>el.checked).map(el=>Number(el.dataset.expLoser));
- if(!KCExpansionGames.validSettings(key,config)||key==='boerse'&&(config.minStake%2!==0||config.maxStake%2!==0)){showToast('Bitte Werte und Grenzen prüfen. Mannschaftsfarben müssen verschieden sein.','error');return false;}
+ for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:Number(el.value)):el.value;if(k.startsWith('rate-'))config.rates[k.slice(5)]=value;else config[k]=['penaltyCents','unitCents'].includes(k)?Math.round(value*100):['startNumbers','cowNumbers'].includes(k)?value.trim().split(/[ ,]+/).map(Number):value;}
+ if(KCExpansionGames.isSide(key)){config.loserRanks=[1];delete config.colors;delete config.tiebreak;}
+ else config.loserRanks=[...panel.querySelectorAll('[data-exp-loser]')].filter(el=>el.checked).map(el=>Number(el.dataset.expLoser));
+ if(['platteputzen','ansagen'].includes(key))config.tiebreak=false;
+ if(!KCExpansionGames.validSettings(key,config)||key==='boerse'&&(config.minStake%2!==0||config.maxStake%2!==0)){showToast('Bitte Werte und Grenzen prüfen.','error');return false;}
  const club=ACTIVE_CLUB;extraGameSettings={...extraGameSettings,[key]:config};extraSettingsBusy=true;persistState();
  try{const saved=await saveToFirestore(false);if(ACTIVE_CLUB===club)panel.querySelector('[data-exp-settings-status]').textContent=saved?'Für neue Spiele gespeichert.':'Lokal gespeichert; Cloud-Abgleich ausstehend.';return saved;}
  catch(error){showToast(error.message,'error');return false;}

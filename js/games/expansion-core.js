@@ -5,14 +5,14 @@
  const isSide=key=>['viergewinnt','kuhstall'].includes(key);
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b,number=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b&&Math.abs(n*100-Math.round(n*100))<.00001;
  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
- function defaults(key){if(additions?.keys.includes(key))return additions.defaults(key);return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:2,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,colors:['#e5484d','#e9b521']}:{valuation:'rank',penaltyCents:100,digits:4,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
+ function defaults(key){if(additions?.keys.includes(key))return additions.defaults(key);return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:2,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,loserRanks:[1]}:{valuation:'rank',penaltyCents:100,digits:4,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
  function validSettings(key,c){
   if(!c||!keys.includes(key)||!Array.isArray(c.loserRanks)||c.loserRanks.some(n=>!int(n,1,3))||new Set(c.loserRanks).size!==c.loserRanks.length)return false;
   if(additions?.keys.includes(key))return additions.validSettings(key,c);
   if(c.kranzMode!=='fixed'||c.kranzValue!==8)return false;
   if(key==='boerse')return number(c.startCapital,.01,1000000)&&int(c.rounds,1,50)&&number(c.minStake,.01,1000000)&&number(c.maxStake,0,1000000)&&(c.maxStake===0||c.maxStake>=c.minStake)&&Object.keys(defaults(key).rates).every(k=>number(c.rates?.[k],-100,1000));
   if(!['rank','amount','drinks'].includes(c.valuation)||!int(c.penaltyCents,0,100000))return false;
-  if(key==='viergewinnt')return ['skip','free'].includes(c.fullColumn)&&['free','none'].includes(c.eight)&&['free','none'].includes(c.nine)&&typeof c.extraNine==='boolean'&&int(c.wreathStones,0,2)&&Array.isArray(c.colors)&&c.colors.length===2&&c.colors.every(x=>/^#[0-9a-f]{6}$/i.test(x))&&c.colors[0].toLowerCase()!==c.colors[1].toLowerCase();
+  if(key==='viergewinnt')return ['skip','free'].includes(c.fullColumn)&&['free','none'].includes(c.eight)&&['free','none'].includes(c.nine)&&typeof c.extraNine==='boolean'&&int(c.wreathStones,0,2);
   return int(c.digits,1,9)&&['commonCode','nineJoker','wreathJoker'].every(k=>typeof c[k]==='boolean')&&['winner','losers'].includes(c.end);
  }
  // The existing group IDs are T1 on the right and T2 on the left.
@@ -81,7 +81,7 @@
  function ranked(s,groups){
   s.rankingGroups=groups.map(names=>({names:names.slice()}));s.winners=groups[0]||[];
   s.allLoserGroups=groups.slice(1).reverse().slice(0,3).map((names,i)=>({rank:i+1,names}));
-  s.loserGroups=s.allLoserGroups.filter(g=>s.config.loserRanks.includes(g.rank));
+  s.loserGroups=s.allLoserGroups.filter(g=>isSide(s.gameKey)?g.rank===1:s.config.loserRanks.includes(g.rank));
   if(s.teams){
    s.teamLoserGroups=s.loserGroups.map(g=>({rank:g.rank,teamIds:g.names.slice()}));
    s.loserGroups=s.loserGroups.map(g=>({rank:g.rank,names:g.names.flatMap(id=>s.teams.find(t=>t.id===id).players)}));
