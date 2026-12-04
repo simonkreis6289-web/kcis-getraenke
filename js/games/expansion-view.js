@@ -49,7 +49,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
   }).join('')+'</div>';
  }
  const heading=s.finished?(s.draw?'🤝 Unentschieden':s.winners.length?'🏆 '+(s.teams?s.winners.map(id=>s.teamNames[id]).join(' · '):s.winners.join(' · ')):'Spiel beendet'):g.icons[key]+' '+g.titles[key];
- const turn=s.active?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
+ const turn=s.active&&key!=='platteputzen'?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
  return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'"><h2>'+esc(heading)+'</h2>'+(key==='boerse'?renderStockRates(s.config):'')+turn+controls+body+'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>'+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
 }
 /* Only animate new events, never repeated sync paints or first hydration. */

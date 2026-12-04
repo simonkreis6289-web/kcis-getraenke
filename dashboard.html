@@ -1082,19 +1082,11 @@ function fitExpansionBoard(area,board){
  board.style.zoom='1';board.style.height=h+'px';board.style.width=w+'px';
  const game=board.querySelector('.exp-board');if(!game)return;const s=gameState(game.dataset.extraGame);
  game.style.fontSize=Math.max(8,Math.min(22,w/52,h/27))+'px';
- const count=s.teams?.length?Math.max(...s.teams.map(t=>t.players.length)):s.players.length;
+ const count=s.gameKey==='platteputzen'?(s.teams?.length||s.players.length):s.teams?.length?Math.max(...s.teams.map(t=>t.players.length)):s.players.length;
  let row=Math.max(1,h-140)/Math.max(1,count),font=Math.max(8,Math.min(24,(row-4)*.65,w/65));
  const table=game.querySelector('.exp-stock-table');
  if(table){const sheet=table.querySelector('table');sheet.style.zoom='1';sheet.style.width='100%';row=Math.max(1,table.clientHeight-(table.querySelector('thead')?.offsetHeight||24))/count;font=Math.max(7,Math.min(23,(row-4)*.7,w/65));}
  game.style.setProperty('--exp-font',font+'px');game.style.setProperty('--exp-avatar',Math.max(9,Math.min(36,row-6))+'px');game.style.setProperty('--exp-spark-height',Math.max(8,Math.min(30,row-7))+'px');
- const plates=game.querySelector('.exp-plates');
- if(plates){
-  const cols=parseInt(plates.style.getPropertyValue('--exp-card-cols'))||1,rows=Math.ceil(plates.children.length/cols);
-  const chips=Math.max(1,...Array.from(plates.querySelectorAll('.exp-plate-disc'),el=>el.querySelectorAll('.exp-game-chip').length));
-  const cardHeight=plates.clientHeight/rows-6,cardWidth=w/cols-12;
-  const font=Math.max(6,Math.min(22,Math.sqrt(Math.max(1,cardWidth*cardHeight/Math.max(3,3*chips))),cardHeight/6));
-  game.style.setProperty('--exp-plate-font',font+'px');
- }
  const udder=game.querySelector('.exp-udder');
  if(udder){
   const grid=udder.closest('.exp-cows'), slots=parseInt(grid.style.getPropertyValue('--exp-cow-slots'))||1;

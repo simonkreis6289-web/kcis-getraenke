@@ -143,7 +143,9 @@ test('the plate board highlights the actual pair playing a tiebreak, even when t
  const g=fixture('platteputzen',{mode:'pairs',rounds:1,throwsPerRound:1,startNumbers:[5],tiebreak:true},['A','B','C','D','F']);
  g.pins(1);g.pins(5);g.pins(5);
  const board=parseHTML(c.renderExpansionGameBoard(g.s)).document;
- assert.match(board.querySelector('.exp-turn').textContent,/C.*Team 2/);
+ const row=board.querySelector('.exp-plate-table tbody tr:first-child');
+ assert.deepEqual([...row.querySelectorAll('[data-dashboard-player]')].map(el=>el.textContent),['C','D']);
+ assert.equal(row.querySelector('[aria-current=true] [data-dashboard-player]').textContent,'C');
 });
 test('Kuhstall breaks classic ties with equally many throws even when the last cow is empty',()=>{
  const g=fixture('kuhstall',{cowCount:1,cowNumbers:[5,5],maxThrows:1,bonus:0,loserRanks:[2,3],tiebreak:false});
@@ -174,4 +176,15 @@ test('Milk targets spread across the card, keep their positions and use the live
  assert.match(before.querySelector('[data-exp-milk="T1"]').getAttribute('style'),/#2563eb/);
  g.pins(5);g.choose(5,0);
  for(const el of render().querySelectorAll('[data-exp-cow="0"] [data-chip]'))assert.equal(el.getAttribute('style'),new Map(positions).get(el.dataset.chip));
+});
+test('Platte zeigt in App und TV den nächsten Werfer oben und rotiert die Wurfreihenfolge',()=>{
+ const g=fixture('platteputzen',{},['A','B','C','D']);
+ const rows=dashboard=>[...parseHTML(c.renderExpansionGameBoard(g.s,{dashboard})).document.querySelectorAll('.exp-plate-table tbody tr')].map(tr=>tr.dataset.expRow);
+ assert.deepEqual(rows(false),['A','B','C','D']);
+ g.pins(5);g.pins(2);
+ assert.deepEqual(rows(false),['C','D','A','B']);
+ assert.deepEqual(rows(true),rows(false));
+ const view=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard:true})).document;
+ assert.equal(view.querySelector('.exp-plate-table tbody tr.is-current').dataset.expRow,'C');
+ g.undo();assert.deepEqual(rows(true),['B','C','D','A']);
 });

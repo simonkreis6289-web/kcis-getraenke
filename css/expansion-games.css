@@ -64,12 +64,9 @@
 
 /* Plate, cows and prediction boards. */
 .exp-round-banner{background:#e9f2fb;border-radius:9px;padding:.45em .7em;font-weight:700}
-.exp-plates,.exp-cows,.exp-milk-teams{display:grid;grid-gap:7px;gap:7px;margin:5px 0;min-height:0}
-.exp-plates{grid-template-columns:repeat(var(--exp-card-cols),minmax(0,1fr))}
-.exp-plate,.exp-cow,.exp-milk-team{border:1px solid #cbd9e6;border-radius:12px;background:#fff;min-width:0;padding:.38em .55em}
-.exp-plate{display:flex;flex-direction:column;justify-content:space-between}
+.exp-cows,.exp-milk-teams{display:grid;grid-gap:7px;gap:7px;margin:5px 0;min-height:0}
+.exp-cow,.exp-milk-team{border:1px solid #cbd9e6;border-radius:12px;background:#fff;min-width:0;padding:.38em .55em}
 .exp-plate-disc{position:relative;background:radial-gradient(ellipse at center,#fbfdff 0%,#e0edf7 75%,#c2d7ea 100%);border-radius:1.4em;padding:.22em;text-align:center;line-height:1.16}
-.exp-plate footer{font-size:.8em;margin-top:.18em}
 .exp-card-title,.exp-milk-members{font-size:.85em}
 .exp-card-title .exp-person,.exp-milk-members .exp-person{padding:.12em .25em}
 .exp-card-title .exp-person.is-current,.exp-milk-members .exp-person.is-current{background:none;box-shadow:none}
@@ -103,24 +100,18 @@
 .exp-five::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;transform:rotate(-25deg)}
 .exp-announcement input{max-width:5em;min-height:40px}
 .exp-tv .exp-round-banner,.exp-tv .exp-rules-summary,.exp-tv .exp-forecast-hero{flex-shrink:0}
-.exp-tv .exp-plates,.exp-tv .exp-cows{margin:0;flex:1}
-.exp-tv .exp-plates{grid-auto-rows:minmax(0,1fr)}
-.exp-tv .exp-plate{min-height:0;font-size:var(--exp-plate-font,1em)}
+.exp-tv .exp-cows{margin:0;flex:1}
 .exp-tv .exp-forecast-table td,.exp-tv .exp-forecast-table th{padding:.2em .25em}
 @media(max-width:620px){
- .exp-board:not(.exp-tv) .exp-plates,.exp-board:not(.exp-tv) .exp-cows{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .exp-board:not(.exp-tv) .exp-cows{grid-template-columns:repeat(2,minmax(0,1fr))}
  .exp-forecast-marks{max-width:100%;white-space:normal}
 }
-.exp-board.exp-tv.exp-platteputzen .exp-turn,.exp-board.exp-tv.exp-kuhstall .exp-turn,.exp-board.exp-tv.exp-ansagen .exp-turn{display:flex;flex-shrink:0;margin:0;padding:.16em .4em}
 .exp-forecast-feedback{margin:0;padding:.3em .55em;background:#f0f7ff;border-radius:6px;flex-shrink:0}
 .exp-boerse.exp-tv .exp-stock-summary{flex-shrink:0;flex-wrap:nowrap;padding:.45em .65em;line-height:1.15}
 .exp-boerse.exp-tv .exp-stock-summary .exp-capital{font-size:2em;white-space:nowrap;overflow-wrap:normal}
 .exp-boerse.exp-tv .exp-stock-summary .exp-person{white-space:nowrap}
 .exp-boerse.exp-tv .exp-stock-summary .exp-person strong{white-space:normal}
 .exp-boerse.exp-tv .exp-stock-rates>div{padding:.25em .15em}
-.exp-tv .exp-plate .exp-game-chip{line-height:1;padding:.12em .2em;margin:.07em}
-.exp-tv .exp-plate .exp-card-title{line-height:1.04}
-.exp-tv .exp-plate .exp-card-title .exp-person{gap:.15em}
 .exp-tv .exp-cow .exp-game-chip{line-height:1;padding:.12em .2em;margin:.08em}
 
 /* Use the whole card for milk targets. A target stays in the same slot after a throw. */
@@ -141,3 +132,16 @@
 .exp-tv .exp-milk-members .seat-avatar{width:1.2em;height:1.2em}
 .exp-tv .exp-cow-heading span{font-size:1.6em}
 .exp-tv .exp-cow-heading{line-height:1.1}
+
+.exp-board.exp-tv.exp-kuhstall .exp-turn,.exp-board.exp-tv.exp-ansagen .exp-turn{display:flex;flex-shrink:0;margin:0;padding:.16em .4em}
+.exp-plate-table th,.exp-plate-table td{padding:.32em .45em}
+.exp-plate-table th:first-child{width:26%}
+.exp-plate-table th:nth-child(2){width:49%;text-align:left}
+.exp-plate-table th:nth-child(3){width:9%}
+.exp-plate-table th:nth-child(4){width:16%}
+.exp-plate-table td small{display:block;color:#365771;font-size:.72em}
+.exp-plate-table .exp-plate-disc{text-align:left;overflow-wrap:anywhere;line-height:1.04}
+.exp-plate-table .exp-card-title .exp-person{gap:.22em;padding:.1em .2em}
+.exp-tv .exp-plate-table .exp-game-chip{font-size:1em;padding:.1em .2em;margin:.07em}
+.exp-tv .exp-plate-table .exp-plate-disc{padding:.14em .3em}
+.exp-tv .exp-plate-table td,.exp-tv .exp-plate-table th{padding:.14em .25em}
