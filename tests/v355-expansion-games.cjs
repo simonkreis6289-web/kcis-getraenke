@@ -4,7 +4,7 @@ const c={};c.window=c;vm.createContext(c);
 for(const file of ['js/evening-counters.js','js/kranz-policy.js','js/games/club-games-core.js','js/games/expansion-core.js','js/games/extra-core.js','js/games/expansion-view.js','js/games/extra-view.js','js/game-results.js','js/game-fine-policy.js','js/game-overview.js','js/team-drink-games.js','js/shared-sync-core.js'])vm.runInContext(read(file),c);
 const M=c.KCExtraGames,G=c.KCExpansionGames;
 const people=['A','B','C','D','E','F','G'].map((name,i)=>({name,present:true,tisch:i%2?'T2':'T1'})),catalog=['Gosse','9er','Kranz','Durchgeworfen','1. Verlierer','2. Verlierer','3. Verlierer'].map((label,i)=>({label,key:'s'+i}));
-const ctx={people,catalog,now:'2026-12-03T19:00:00Z',eveningStartedAt:'2026-12-03T18:00:00Z',club:'fixture',groups:{T1:{name:'Wand'},T2:{name:'TV'}}};
+const ctx={people,catalog,seatingOrder:['B','D','F','','','','','','A','C','E','G'],now:'2026-12-03T19:00:00Z',eveningStartedAt:'2026-12-03T18:00:00Z',club:'fixture',groups:{T1:{name:'Wand'},T2:{name:'TV'}}};
 function game(key,opts={},names=['A','B','C','D'],start={}){
  let s=M.empty(key),seq=0,lastRequest,old,lastEffect;
  const api={get s(){return s;},get request(){return lastRequest;},setState(value){s=plain(value);},run(action,fields={}){lastRequest={action,gameKey:key,gameId:'indgame_expansion',opId:'ind_e'+(++seq),expectedRevision:s.revision,...fields};old=s;const result=M.command(s,lastRequest,ctx);s=result.state;lastEffect=M.effects(old,s,lastRequest,ctx);return lastEffect;},roll(kind,pins){return api.run('throw',{kind,pins});},stake(n){return api.run('stake',{stake:n});},place(column){return api.run('place',{column});},repeat(){const result=M.command(s,lastRequest,ctx);assert(result.repeat);assert.deepEqual(plain(result.state),plain(s));return result;}};
@@ -20,9 +20,9 @@ test('Börse stake boundaries, bankrupt seats, final round, ties and selected lo
  const bankrupt=game('boerse',{rounds:2},['A','B','C']);for(let i=0;i<3;i++){bankrupt.stake(100);bankrupt.roll(i===1?'pins':'miss',4);}assert.equal(bankrupt.s.round,2);assert.equal(M.current(bankrupt.s),'B');bankrupt.stake(100);bankrupt.roll('pins',5);assert(bankrupt.s.finished);assert.deepEqual(plain(bankrupt.s.loserGroups),[{rank:1,names:['A','C']}]);
  const tied=game('boerse',{rounds:1},['A','B']);for(let i=0;i<2;i++){tied.stake(10);tied.roll('pins',4);}assert.deepEqual(plain(tied.s.winners),['A','B']);assert.equal(tied.s.loserGroups.length,0);
  const selected=game('boerse',{rounds:1,loserRanks:[2]},['A','B','C']);for(const pins of [1,4,9]){selected.stake(20);selected.roll('pins',pins);}assert.deepEqual(plain(selected.s.loserGroups),[{rank:2,names:['B']}]);
- const remainder=game('boerse',{startCapital:1,minStake:1},['A','B']);remainder.stake(1);remainder.roll('pins',1);remainder.stake(1);remainder.roll('pins',4);assert.deepEqual(plain(G.range(remainder.s)),{min:.5,max:.5});remainder.stake(.5);remainder.roll('miss');assert.equal(remainder.s.scores.A,0);
+ const remainder=game('boerse',{startCapital:1.75},['A','B']);assert(remainder.s.finished);assert.equal(remainder.s.history.length,0);
 });
-test('Börse rates and decimal stakes have deterministic rounding',()=>{const g=game('boerse',{rates:{...G.defaults('boerse').rates,6:33.33}});g.stake(10.01);g.roll('pins',6);assert.equal(g.s.scores.A,103.34);g.run('undo');g.roll('pins',6);assert.equal(g.s.scores.A,103.34);assert(!G.validSettings('boerse',{...G.defaults('boerse'),rates:{miss:-101}}));});
+test('Börse rates and decimal gains have deterministic rounding',()=>{const g=game('boerse',{rates:{...G.defaults('boerse').rates,6:33.33}});g.stake(10);g.roll('pins',6);assert.equal(g.s.scores.A,103.33);g.run('undo');g.roll('pins',6);assert.equal(g.s.scores.A,103.33);assert(!G.validSettings('boerse',{...G.defaults('boerse'),rates:{miss:-101}}));});
 for(const [kind,pins] of [['miss',0],['gosse',0],...Array.from({length:9},(_,i)=>['pins',i+1]),['kranz',8]])test('Vier gewinnt physical result '+kind+' '+pins,()=>{
  const g=game('viergewinnt'),e=g.roll(kind,pins);assert.equal(physical(g.s).length,1);assert.equal(physical(g.s)[0].pins,pins);const count=g.s.grid.flatMap(r=>r.cells).filter(Boolean).length;
  if(kind==='pins'&&pins<=7){assert.equal(count,1);assert.equal(g.s.grid[5].cells[pins-1],'T1');assert.equal(M.current(g.s),'B');}
@@ -47,8 +47,8 @@ test('Vier gewinnt detects all four directions and draws without losing team cha
  for(const [dy,dx] of [[1,0],[0,1],[1,1],[1,-1]]){const grid=Array.from({length:6},()=>({cells:Array(7).fill('')}));for(let i=0;i<4;i++)grid[i*dy].cells[dx<0?6+i*dx:i*dx]='T1';assert.equal(G.win(grid,dy*3,dx<0?6+dx*3:dx*3).length,4);}
  const g=game('viergewinnt');g.s.grid=Array.from({length:6},(_,r)=>({cells:Array.from({length:7},(_,col)=>((r+Math.floor(col/2))%2?'T2':'T1'))}));g.s.grid[0].cells[6]='';g.s.index=1;g.roll('pins',7);assert(g.s.finished);assert(g.s.draw);assert.equal(g.s.loserGroups.length,0);assert.equal(g.s.bookings.length,0);assert.equal(g.s.finishPenalties.length,0);
 });
-test('Vier gewinnt configurable specials and unequal manual teams survive restore/undo',()=>{
- const g=game('viergewinnt',{eight:'none',nine:'none',extraNine:false,wreathStones:1},['A','B','C','D','E'],{teams:[{names:['A']},{names:['B','C','D','E']}]});g.roll('pins',8);assert(!g.s.pending);assert.equal(M.current(g.s),'B');g.roll('pins',9);assert.equal(M.current(g.s),'A');g.roll('kranz');assert.equal(g.s.pending.remaining,1);g.setState(JSON.parse(JSON.stringify(g.s)));g.place(6);assert.equal(M.current(g.s),'C');g.run('undo');assert.equal(g.s.teams[0].players.length,1);assert.equal(g.s.pending.remaining,1);noNestedArrays(g.s);
+test('Vier gewinnt configurable specials and unequal seated teams survive restore/undo',()=>{
+ const g=game('viergewinnt',{eight:'none',nine:'none',extraNine:false,wreathStones:1},['A','B','C','D','E'],{teams:[{names:['B','C','D','E']},{names:['A']}]});g.roll('pins',8);assert(!g.s.pending);assert.equal(M.current(g.s),'B');g.roll('pins',9);assert.equal(M.current(g.s),'C');g.roll('kranz');assert.equal(g.s.pending.remaining,1);g.setState(JSON.parse(JSON.stringify(g.s)));g.place(6);assert.equal(M.current(g.s),'D');g.run('undo');assert.equal(g.s.teams[0].players.length,3);assert.equal(g.s.pending.remaining,1);noNestedArrays(g.s);
 });
 for(const [kind,pins,hit] of [['miss',0,false],['gosse',0,false],...Array.from({length:9},(_,i)=>['pins',i+1,i+1===3||i+1===9]),['kranz',8,true]])test('Tresor physical result '+kind+' '+pins,()=>{
  const g=game('tresor',{digits:2},['A','B','C'],{codes:[{digits:[3,7]},{digits:[3,7]}]}),effect=g.roll(kind,pins);assert.equal(g.s.teams[0].progress,hit?1:0);assert.equal(g.s.teams[0].throws,1);assert.equal(M.current(g.s),'C');assert.equal(physical(g.s).length,1);assert.equal(physical(g.s)[0].pins,pins);assert.equal(effect.added.length,['miss','gosse','kranz'].includes(kind)||pins===9?1:0);const codes=plain(g.s.startCodes);g.run('undo');assert.deepEqual(plain(g.s.startCodes),codes);assert.equal(g.s.teams[0].progress,0);assert.equal(physical(g.s).length,0);noNestedArrays(g.s);
@@ -65,7 +65,7 @@ test('Tresor winner-only progress ties, exact code replay, individual codes and 
 });
 test('all new states use central managed sync, safe persistence, conflict checks and complete view markup',()=>{
  const {parseHTML}=require('linkedom');
- for(const key of G.keys){const g=game(key);if(key==='boerse')g.stake(25);g.roll('kranz');const snapshot=plain(g.s);g.setState(snapshot);noNestedArrays(c.KCSharedCore.normalizeGameData(g.s));assert(c.KCSharedCore.games.includes(key));
+ for(const key of G.keys){const g=game(key);if(key==='boerse')g.stake(24);g.roll('kranz');const snapshot=plain(g.s);g.setState(snapshot);noNestedArrays(c.KCSharedCore.normalizeGameData(g.s));assert(c.KCSharedCore.games.includes(key));
   assert.throws(()=>M.command(g.s,{...g.request,opId:'ind_other',expectedRevision:0},ctx),/inzwischen/);
   for(const dashboard of [false,true]){const html=c.renderExtraGameBoard(g.s,{dashboard}),d=parseHTML(html).document;assert(d.querySelector('.exp-board'));assert(!html.includes('undefined'));if(key==='viergewinnt'){assert.equal(d.querySelectorAll('.exp-slot').length,42);assert.equal(d.querySelectorAll('.exp-columns button:not(:disabled)').length,dashboard?0:7);}if(key==='boerse')assert.equal(d.querySelectorAll('svg').length,4);if(key==='tresor')assert.equal(d.querySelectorAll('.exp-safe').length,2);}
  }
@@ -75,7 +75,7 @@ function appFixture(){
  const source=read('tests/v215-shared-sync.cjs'),factory=source.slice(source.indexOf('function database('),source.indexOf("test('two devices increment"))+source.slice(source.indexOf('function fullApp('),source.indexOf("test('the complete app boots")).replace('KC_TABLET_MODE:false','KC_TABLET_MODE:true');
  const evening=ctx.eveningStartedAt,rootPath='clubs/club/state/current',personPath=name=>'clubs/club/livePersons/'+name.toLowerCase();
  const {database,initial,fullApp}=new Function('read','copy','assert','vm','parseHTML','require','evening','rootPath','personPath',factory+';return {database,initial,fullApp};')(read,copy,assert,vm,parseHTML,require,evening,rootPath,personPath);
- const seed=initial(),template=plain(seed.persons[0]);seed.persons=people.slice(0,5).map(p=>({...template,...p,strafen:Object.fromEntries(catalog.map(x=>[x.key,0]))}));seed.STRAFEN=catalog;seed.strafPrices=Object.fromEntries(catalog.map(x=>[x.key,1]));seed.seatingOrder=seed.persons.map(p=>p.name);seed.historySentinel={id:'old-evening',value:42};
+ const seed=initial(),template=plain(seed.persons[0]);seed.persons=people.slice(0,5).map(p=>({...template,...p,strafen:Object.fromEntries(catalog.map(x=>[x.key,0]))}));seed.STRAFEN=catalog;seed.strafPrices=Object.fromEntries(catalog.map(x=>[x.key,1]));seed.seatingOrder=['A','C','E','','','','','','B','D'];seed.historySentinel={id:'old-evening',value:42};
  const db=database({[rootPath]:seed});return {db,fullApp,rootPath};
 }
 test('real tablet app: all games start, keypad and Fast Buttons survive, pending placement restores after reload, undo updates central throws and receipts',{timeout:120000},async()=>{
@@ -83,7 +83,7 @@ test('real tablet app: all games start, keypad and Fast Buttons survive, pending
  for(const key of G.keys){
   a.c.showSideTab('spiele',key);assert(!a.document.getElementById('tab-'+key).classList.contains('hidden'));assert(a.document.getElementById('game-property-'+key));await a.c.indStart(key);assert(a.c.indGet(key).active,key);
   assert(a.document.querySelector('#tab-'+key+' .game-input-panel .game-pinpad'),key+' central keypad');
-  if(key==='boerse')await a.c.indAction(key,'stake',{stake:25});
+  if(key==='boerse')await a.c.indAction(key,'stake',{stake:24});
   await a.c.indAction(key,'throw',{kind:'kranz'});assert(await a.c.KCSharedSync.waitForUpload(),key+' '+JSON.stringify(a.c.KCTabletSync.diagnostics()));const state=db.root()[key+'State'];assert.equal(state.history.filter(e=>e.action==='throw').length,1);assert.equal(state.history.at(-1).physicalThrow.pins,8);assert.equal(db.root().eveningCounters.wreaths,key==='boerse'?1:2);
   if(key==='viergewinnt'){
    assert.equal(state.pending.remaining,2);const b=fullApp(db);await b.select();assert.equal(b.c.indGet(key).pending.remaining,2);b.c.showSideTab('spiele',key);assert.equal(b.document.querySelectorAll('#viergewinnt-board .exp-columns button:not(:disabled)').length,7);
@@ -123,4 +123,49 @@ test('new placement/stake log receipts name actions and reverse placement withou
 });
 test('tablet outbox retains pending Kranz placements offline, reload uploads exactly one actual throw',{timeout:120000},async()=>{
  const {db,fullApp}=appFixture(),a=fullApp(db);await a.select();await a.c.indStart('viergewinnt');assert(await a.c.KCSharedSync.waitForUpload());db.fail(true);await a.c.indAction('viergewinnt','throw',{kind:'kranz'});await a.c.indAction('viergewinnt','place',{column:2});assert.equal(await a.c.KCSharedSync.waitForUpload(),false);assert.equal(a.c.indGet('viergewinnt').pending.remaining,1);const local=plain(a.c.indGet('viergewinnt'));db.fail(false);const b=fullApp(db);for(const [k,v] of a.storage)b.storage.set(k,v);await b.select();assert(await b.c.KCSharedSync.waitForUpload());assert.equal(b.c.indGet('viergewinnt').pending.remaining,1);assert.deepEqual(plain(b.c.indGet('viergewinnt').grid),local.grid);assert.equal(db.root().eveningCounters.throws,1);assert.equal(db.root().eveningCounters.wreaths,1);await b.c.indAction('viergewinnt','place',{column:3});assert(await b.c.KCSharedSync.waitForUpload());assert.equal(db.root().eveningCounters.throws,1);assert.equal(db.root().viergewinntState.pending,null);noNestedArrays(db.root());
+});
+
+test('V356 tablet actions propagate through shared state to a live dashboard and pending choices survive reload',{timeout:120000},async()=>{
+ const {parseHTML}=require('linkedom'),src=read('tests/v185-regression.cjs');
+ const dashboard=new Function('read','vm','parseHTML','assert','require','let sequence=0;'+src.slice(src.indexOf('function context(html){'),src.indexOf('async function settle('))+';return dashboard;')(read,vm,parseHTML,assert,require);
+ const {db,fullApp}=appFixture(),app=fullApp(db);await app.select();
+ let receive;
+ const tv=dashboard({root:db.root,subscribe:(_,cb)=>{receive=cb;cb(db.root());return ()=>{};}});
+ for(const file of ['js/evening-counters.js','js/games/club-games-core.js','js/games/additional-core.js','js/games/expansion-core.js','js/games/additional-view.js','js/games/expansion-view.js','js/games/extra-core.js','js/games/extra-view.js','js/game-overview.js']){
+  vm.runInContext(read(file),tv.c);Object.assign(tv.c,tv.c.window);
+ }
+ const picker=tv.document.getElementById('game-select');
+ Object.defineProperty(picker,'value',{value:'auto',writable:true});tv.c.window.dashboardTest.connect('club','Fixture');
+ async function send(a,key,action,fields){
+  await a.c.indAction(key,action,fields);assert(await a.c.KCSharedSync.waitForUpload());receive(db.root());
+ }
+ for(const key of ['platteputzen','kuhstall','ansagen']){
+  app.c.showSideTab('spiele',key);
+  assert(!app.document.getElementById('tab-'+key).classList.contains('hidden'));
+  assert(app.document.getElementById('game-property-'+key));
+  if(key==='kuhstall')assert(!app.document.querySelector('#kuhstall-setup select'));
+  await app.c.indStart(key);assert(app.c.indGet(key).active,key);
+  assert(await app.c.KCSharedSync.waitForUpload());picker.value=key;receive(db.root());
+  assert(tv.document.querySelector('#game-body .exp-'+key),key);
+  assert(app.document.querySelector('#tab-'+key+' .game-pinpad'),key);
+  if(key==='ansagen'){
+   assert([...app.document.querySelectorAll('#tab-ansagen .game-pinpad button')].every(b=>b.disabled));
+   await send(app,key,'announce',{target:25});assert.match(tv.document.querySelector('.exp-forecast-hero').textContent,/Ansage 25/);
+   await send(app,key,'throw',{kind:'kranz'});assert.match(tv.document.querySelector('.exp-forecast-hero').textContent,/8 Holz/);
+  }else{
+   await send(app,key,'throw',key==='platteputzen'?{kind:'kranz'}:{kind:'pins',pins:5});
+   assert(tv.document.querySelector('.exp-'+key+' .is-choice'));
+   const reopened=fullApp(db);await reopened.select();
+   assert.deepEqual(plain(reopened.c.indGet(key).pending),plain(db.root()[key+'State'].pending));
+   assert(reopened.document.querySelector('#'+key+'-board button.is-choice'));
+   const count=db.root().eveningCounters.throws,option=app.c.indGet(key).pending.options[0];
+   await send(app,key,'choose',option);
+   assert.equal(db.root().eveningCounters.throws,count);
+   assert(!tv.document.querySelector('.exp-'+key+' .is-choice'));
+   await send(app,key,'undo');assert(tv.document.querySelector('.exp-'+key+' .is-choice'));
+  }
+  noNestedArrays(db.root());
+ }
+ assert.equal(db.root().eveningCounters.throws,3);
+ assert.equal(db.root().eveningCounters.wreaths,2);
 });

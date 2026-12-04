@@ -1,2 +1,2 @@
 /* Single release source shared by app and both dashboard builds. */
-window.KCRelease = Object.freeze({version: '20261203-355', updated: '03.12.2026, 21:53 Uhr'});
+window.KCRelease = Object.freeze({version: '20261204-356', updated: '04.12.2026'});
