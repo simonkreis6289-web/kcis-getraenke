@@ -31,11 +31,11 @@ test('direct TV link retains fresh throw popups in a long mixed-order log',()=>{
  }
  assert.equal(cloud.penaltyStatsLog.length,70);
 });
-test('seating switches to avatars only based on the rendered panel width',()=>{
+test('seating uses compact spacing based on the rendered panel width',()=>{
  const f=setup(),panel=f.document.getElementById('dashboard-seating');
  let width=190;panel.getBoundingClientRect=()=>({width});
- f.tv.apply(f.model.defaults());assert(panel.classList.contains('seat-avatars-only'));
- width=270;f.tv.rotate();assert(!panel.classList.contains('seat-avatars-only'));
+ f.tv.apply(f.model.defaults());assert(panel.classList.contains('seat-compact'));
+ width=270;f.tv.rotate();assert(!panel.classList.contains('seat-compact'));
 });
 test('settings migrate old values and normalize durations and safe bounded custom messages',()=>{
  const {model:M}=setup(),s=M.normalize({panels:{drinks:{seconds:0},fines:{seconds:1000},gutters:{seconds:'bad'}},popupSeconds:-5,tickerMessages:[{id:'<bad>',text:'  Hi\n there <img>  ',enabled:false},{id:'<bad>',text:'x'.repeat(600)}]});
@@ -132,7 +132,7 @@ test('ticker visibility and larger font are normalized independently of football
  assert.equal(ticker.hidden,false);
  assert.equal(ticker.style.getPropertyValue('--ticker-font-size'),'24px');
  assert.equal(f.document.querySelector('main.dashboard').style.getPropertyValue('--ticker-row-height'),'44px');
- assert(f.document.querySelector('.dashboard-header .dashboard-ribbon'));
+ assert(f.document.querySelector('.dashboard-footer .header-actions'));
 });
 
 
@@ -193,7 +193,7 @@ test('two ticker streams on same side alternate with per-stream dwell and stop w
  assert(club.hidden);assert(!football.hidden);
  settings.tickerEnabled=false;f.tv.ticker({dashboardSettings:settings});
  assert(f.document.getElementById('dashboard-ticker-region').hidden);
- assert(f.document.querySelector('.dashboard-header .dashboard-ribbon'));
+ assert(f.document.querySelector('.dashboard-footer .header-actions'));
 });
 test('ticker stream settings migrate old ticker enabled state and bound invalid inputs',()=>{
  const {model}=setup();

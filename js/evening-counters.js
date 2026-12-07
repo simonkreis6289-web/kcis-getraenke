@@ -34,6 +34,12 @@
   return {gutters:+gutter,nines:+nine,wreaths:+wreath,throws:1,pins:wreath?8:gutter||kind==='miss'||kind==='durchgeworfen'?0:nine?9:Number.isInteger(n)&&n>=0&&n<=9?n:0,...(kind==='vorbei'?{notThrough:true}:{})};
  }
  function session(key,s){const v=key==='tannenbaum'&&s?.closedRound?.state?s.closedRound.state:s;return v?.id||v?.startedAt||'';}
+ // These inputs record the team on ordinary throws and only ask for names on selected events.
+ const teamThrowGames=new Set(['tannenbaum','darts','tor']);
+ function hasUnassignedTeamThrows(key,game,evening){
+  return teamThrowGames.has(key)&&!!game?.active&&!game.finished&&
+   (!game.eveningStartedAt||!evening||game.eveningStartedAt===evening);
+ }
  // IDs are stable under correction and undo, independent of scoring and penalty receipts.
  function entries(key,s,legacy=false){
   if(!s)return [];
@@ -248,5 +254,5 @@
   milestones(before,after,gameKeys,{...result,throughs});
   return result;
  }
- window.KCEveningCounters=Object.freeze({keys,labels,empty,normalize,roll,throws,entries,exclude,transition,milestoneSettings,categories,directions,toastStyle,crownLeaders,houseValue,needsThrower,personalArchive,isThrough});
+ window.KCEveningCounters=Object.freeze({keys,labels,empty,normalize,roll,throws,entries,exclude,transition,milestoneSettings,categories,directions,toastStyle,crownLeaders,houseValue,needsThrower,personalArchive,isThrough,hasUnassignedTeamThrows});
 })();

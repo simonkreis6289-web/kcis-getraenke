@@ -30,9 +30,10 @@
  }
  function resizeSeating(){
   const panel=$('dashboard-seating'),width=panel?.getBoundingClientRect?.().width||0;
-  if(width>0)panel.classList.toggle('seat-avatars-only',width<244);
+  if(width>0)panel.classList.toggle('seat-compact',width<244);
   const counters=$('dashboard-panel-counters'),counterWidth=counters?.getBoundingClientRect?.().width||0;
   if(counterWidth>0)counters.classList.toggle('counter-compact',counterWidth<170);
+  window.KCEveningCounterView?.fitTvCounters?.();
   window.KCPersonalThrowsView?.fitTv?.();
  }
  function apply(settings){

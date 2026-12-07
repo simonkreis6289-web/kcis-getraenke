@@ -9,7 +9,7 @@ const feed=(f,logs)=>f.audio.feed({currentEveningStartedAt:evening,penaltyStatsL
 
 test('the countdown and toolbar have separate header rows while events occupy the bottom strip',()=>{
  const {document}=parseHTML(read('dashboard.html')),timer=document.getElementById('tv-countdown');
- assert(timer.parentElement.classList.contains('dashboard-header'));assert(document.querySelector('.dashboard-footer #kc-next-kegeln'));assert(document.querySelector('.dashboard-ribbon #fullscreen-btn'));assert(!document.querySelector('.dashboard-header .header-actions'));
+ assert(timer.parentElement.classList.contains('dashboard-header'));assert(document.querySelector('.dashboard-footer #kc-next-kegeln'));assert(document.querySelector('.dashboard-footer #fullscreen-btn'));assert(!document.querySelector('.dashboard-header .header-actions'));
  const rules=[...parse(read('css/dashboard-layout.css')).cssRules],box=rules.find(r=>r.selectorText==='.dashboard-header #tv-countdown');assert.equal(box.style.getPropertyValue('position'),'static');assert.equal(box.style.getPropertyValue('grid-row'),'1');assert.equal(box.style.getPropertyValue('transform'),'none');
 });
 

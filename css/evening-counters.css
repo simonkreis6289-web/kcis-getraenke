@@ -4,17 +4,26 @@
 .kc-counter strong{font-variant-numeric:tabular-nums;font-weight:800;color:inherit}
 #dashboard-panel-counters{overflow:hidden;background:#fff;color:#182b40}
 #dashboard-panel-counters h2{font-size:15px;font-size:clamp(11px,1.1vw,19px);padding:6px 8px;white-space:normal;line-height:1.15}
-#dashboard-panel-counters .kc-counter{color:#31465e}
-#dashboard-panel-counters .kc-counter svg{color:#486b90}
-#dashboard-panel-counters .kc-counter-nines svg{color:#087d53}
-#dashboard-panel-counters .kc-counter-wreaths svg{color:#a86b00}
-#dashboard-panel-counters .kc-counter-gutters svg{color:#c64444}
-#dashboard-panel-counters .kc-counter-board{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));flex:1;min-height:0;gap:0;padding:4px 9px 12px}
-#dashboard-panel-counters .kc-counter{border-bottom:1px solid rgba(160,183,211,.2);font-size:14px;font-size:clamp(9px,.95vw,18px);letter-spacing:.025em;overflow:hidden}
-#dashboard-panel-counters .kc-counter:last-child{border-bottom:0}
-#dashboard-panel-counters .kc-counter strong{font-size:25px;font-size:clamp(14px,1.9vw,40px);line-height:1;color:#132a42;letter-spacing:-.04em}
-#dashboard-panel-counters .kc-counter svg{width:20px;height:20px;width:clamp(12px,1.4vw,28px);height:clamp(12px,1.4vw,28px)}
-#dashboard-panel-counters .kc-counter span{white-space:nowrap;font-weight:650}
+#dashboard-panel-counters .kc-counter-board{
+ display:grid;grid-auto-rows:minmax(0,1fr);flex:1;min-height:0;gap:4px;padding:5px 6px 9px
+}
+#dashboard-panel-counters .kc-counter{
+ --metric:#2e608d;--metric-soft:#eaf3fb;--metric-card:#f8fbff;--metric-ink:#172e47;
+ border:1px solid var(--metric-soft);border-left:3px solid var(--metric);border-radius:8px;
+ background:linear-gradient(110deg,var(--metric-soft),var(--metric-card) 74%);
+ padding:1px 5px;color:var(--metric-ink);grid-template-columns:auto minmax(0,1fr) auto;
+ font-size:12px;font-size:clamp(9px,.93vw,17px);line-height:1;overflow:hidden
+}
+#dashboard-panel-counters .kc-counter-gutters{--metric:#b74144;--metric-soft:#fbeceb}
+#dashboard-panel-counters .kc-counter-nines{--metric:#157252;--metric-soft:#e2f5ee}
+#dashboard-panel-counters .kc-counter-wreaths{--metric:#9d640e;--metric-soft:#fdf0d6}
+#dashboard-panel-counters .kc-counter-pins{--metric:#6650a3;--metric-soft:#eeeafb}
+#dashboard-panel-counters .kc-counter strong{
+ font-size:23px;font-size:clamp(13px,1.72vw,36px);color:var(--metric-ink);letter-spacing:-.04em;white-space:nowrap
+}
+#dashboard-panel-counters .kc-counter svg{width:1.3em;height:1.3em;color:var(--metric)}
+#dashboard-panel-counters .kc-counter span{font-weight:750;overflow-wrap:break-word}
+#dashboard-panel-counters .kc-counter strong[data-value]{font-size:var(--counter-value-size,23px)}
 .kc-counter-app{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-left:1px solid var(--border);padding-left:8px}
 .kc-counter-app [data-evening-counters]{display:flex;gap:10px;flex-wrap:wrap}
 .kc-counter-app .kc-counter{grid-template-columns:auto auto;gap:2px 4px;color:var(--statusBarFontColor);font-size:.7rem}
@@ -59,10 +68,11 @@
 @keyframes kc-counter-up{30%{transform:scale(1.12);color:#0b9862}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.counter-up{animation:none}}
 
-#dashboard-panel-counters.counter-compact .kc-counter-board{padding:2px 4px 12px}
-#dashboard-panel-counters.counter-compact .kc-counter{gap:3px;font-size:10px}
-#dashboard-panel-counters.counter-compact .kc-counter strong{font-size:18px}
-#dashboard-panel-counters.counter-compact .kc-counter svg{width:13px;height:13px}
+#dashboard-panel-counters.counter-compact .kc-counter{gap:2px;padding:1px 3px;font-size:9px}
+@media(max-height:670px){
+ #dashboard-panel-counters .kc-counter-board{gap:2px;padding:3px 4px 8px}
+ #dashboard-panel-counters .kc-counter{line-height:.96}
+}
 
 /* Small individual tiles distinguish the physical counters from the status bar. */
 .kc-counter-app [data-evening-counters]{gap:5px}
@@ -89,10 +99,10 @@
 .kc-personal-table tfoot{font-weight:800;border-top:2px solid #f4c66a}
 /* V330: fill the available panel with equal player rows; keep header and total compact. */
 #dashboard-panel-personal{background:#fff}
-#dashboard-panel-personal #dashboard-personal-throws{display:block;flex:1 1 auto;min-height:0;padding:6px 8px;overflow:auto}
+#dashboard-panel-personal #dashboard-personal-throws{display:block;flex:1 1 auto;min-height:0;padding:4px 4px;overflow:hidden}
 #dashboard-panel-personal .kc-personal-table{width:100%;height:var(--personal-table-height,auto);table-layout:fixed;border-collapse:separate;border-spacing:0 var(--personal-row-gap,3px);color:#18334c;font-size:var(--personal-font,14px)}
-#dashboard-panel-personal .kc-personal-table th,#dashboard-panel-personal .kc-personal-table td{height:var(--personal-row-height,32px);padding:2px 4px;line-height:1.15;text-align:right;vertical-align:middle;overflow:hidden}
-#dashboard-panel-personal .kc-personal-table th:first-child{width:46%;text-align:left;white-space:nowrap}
+#dashboard-panel-personal .kc-personal-table th,#dashboard-panel-personal .kc-personal-table td{height:var(--personal-row-height,32px);box-sizing:border-box;padding:0 2px;line-height:1.02;text-align:right;vertical-align:middle;overflow:hidden}
+#dashboard-panel-personal .kc-personal-table th:first-child{width:36%;text-align:left;white-space:nowrap}
 #dashboard-panel-personal .kc-personal-table thead th,#dashboard-panel-personal .kc-personal-table tfoot th,#dashboard-panel-personal .kc-personal-table tfoot td{height:var(--personal-edge-height,30px);font-size:var(--personal-edge-font,13px)}
 #dashboard-panel-personal .kc-personal-table thead th{color:#fff;background:#263d56;font-size:var(--personal-edge-font,13px);font-weight:750}
 #dashboard-panel-personal .kc-personal-table thead th:first-child,#dashboard-panel-personal .kc-personal-table tbody th,#dashboard-panel-personal .kc-personal-table tfoot th{border-radius:5px 0 0 5px}
@@ -101,16 +111,28 @@
 #dashboard-panel-personal .kc-personal-table tbody tr:nth-child(even){background:#f6f8fb}
 #dashboard-panel-personal .kc-personal-table tbody tr:first-child{background:#e5edf7}
 #dashboard-panel-personal .kc-personal-table tbody td:last-child{color:#153e68;font-weight:850;background:rgba(49,84,126,.07)}
-#dashboard-panel-personal .kc-personal-table tfoot th,#dashboard-panel-personal .kc-personal-table tfoot td{background:#233b56;color:#fff;font-weight:850;border-top:2px solid #f5b745}
+#dashboard-panel-personal .kc-personal-table tfoot th,#dashboard-panel-personal .kc-personal-table tfoot td{background:#233b56;color:#fff;font-weight:850;border-top:1px solid #f5b745}
 #dashboard-panel-personal .kc-personal-table tfoot td:last-child{color:#ffda80}
 #dashboard-panel-personal .kc-personal-cell{display:flex;align-items:center;gap:4px;min-width:0}
 #dashboard-panel-personal .kc-personal-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dashboard-panel-personal .seat-avatar{display:inline-grid;flex:0 0 var(--personal-avatar-size,24px);width:var(--personal-avatar-size,24px);height:var(--personal-avatar-size,24px);margin:0}
 #dashboard-panel-personal .seat-avatar-initials{font-size:var(--personal-avatar-font,10px)}
 #dashboard-panel-personal .kc-personal-empty{padding:8px 5px;color:#40566e;font-size:.9em}
-#dashboard-panel-personal .kc-personal-hint{font-size:clamp(9px,.68vw,12px);line-height:1.3;color:#425b75;margin:6px 8px 8px;flex-shrink:0}
-#dashboard-panel-personal> .kc-personal-hint{padding:7px 8px;border-radius:5px;background:#edf3f9;border-left:3px solid #58799b}
-#dashboard-panel-personal #dashboard-personal-throws .kc-personal-hint{margin:5px 3px;font-size:.82em;color:#516880}
+#dashboard-panel-personal #dashboard-personal-throws[data-stamp="team-throws"]{display:grid;place-items:center}
+.kc-personal-team-notice{
+ max-width:32ch;margin:0;padding:12px 8px;border:1px solid #b9cde0;border-radius:10px;
+ background:#edf5fc;color:#294a69;text-align:center;font-size:13px;font-size:clamp(10px,1vw,16px);font-weight:700
+}
+#dashboard-panel-personal h2{font-size:clamp(11px,1.05vw,19px);white-space:normal}
+@media(prefers-color-scheme:dark){
+ #dashboard-panel-counters,#dashboard-panel-personal{background:#192837;color:#ecf4ff}
+ #dashboard-panel-counters .kc-counter{--metric-card:#27374b;--metric-soft:#223248;--metric-ink:#f4f8ff}
+ #dashboard-panel-personal .kc-personal-table{color:#e6eefb}
+ #dashboard-panel-personal .kc-personal-table tbody tr{background:#293e58}
+ #dashboard-panel-personal .kc-personal-table tbody tr:nth-child(even){background:#23354c}
+ #dashboard-panel-personal .kc-personal-table tbody td:last-child,#dashboard-panel-personal .kc-personal-empty{color:#dbeaff}
+ .kc-personal-team-notice{background:#273c55;border-color:#58799b;color:#e0edff}
+}
 
 /* Personal correction: isolated dialog, responsive on phones and tablets. */
 #personal-correction-modal{box-sizing:border-box;padding:16px;z-index:10050;background:rgba(13,25,41,.64);overscroll-behavior:contain}

@@ -16,17 +16,43 @@
  function duration(id,value,min,max,oninput){const input=element('input');input.type='number';input.id=id;input.min=String(min);input.max=String(max);input.step='1';input.value=String(value);input.disabled=busy;input.oninput=()=>oninput(input.value);return input;}
  function draw(){
   const frame=host();if(!frame||!draft)return;const r=M.resolve(draft);draft=r.settings;
-  const open=new Set([...frame.querySelectorAll('details[open]')].map(panel=>panel.dataset.dashboardSection));
-  const firstDraw=!frame.firstChild;
-  frame.replaceChildren();
-  function section(key,title){
-   const panel=element('details',undefined,'dashboard-settings-section');
-   panel.dataset.dashboardSection=key;
-   panel.open=open.has(key)||(firstDraw&&key==='layout');
-   const content=element('div',undefined,'dashboard-settings-section-body');
-   panel.append(element('summary',title),content);frame.append(panel);return content;
+  const selected=frame.querySelector('[aria-selected="true"]')?.dataset.dashboardTab||'layout';
+  const tabs=element('div',undefined,'kc-admin-tabs dashboard-settings-tabs');
+  tabs.setAttribute('role','tablist');
+  tabs.setAttribute('aria-label','Dashboard-Einstellungen');
+  frame.replaceChildren(tabs);
+  function select(key){
+   for(const tab of tabs.children){
+    const active=tab.dataset.dashboardTab===key;
+    tab.classList.toggle('active',active);
+    tab.setAttribute('aria-selected',String(active));
+    tab.tabIndex=active?0:-1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden=!active;
+   }
   }
-  let box=section('layout','Tabellen und Anordnung');
+  tabs.onkeydown=event=>{
+   const buttons=Array.from(tabs.children),index=buttons.indexOf(event.target);
+   let next={ArrowLeft:(index-1+buttons.length)%buttons.length,ArrowRight:(index+1)%buttons.length,
+    Home:0,End:buttons.length-1}[event.key];
+   if(index<0||next===undefined)return;
+   event.preventDefault();
+   select(buttons[next].dataset.dashboardTab);
+   buttons[next].focus();
+  };
+  function section(key,title){
+   const tab=element('button',title,'kc-admin-tab');
+   tab.id='dashboard-settings-tab-'+key;tab.type='button';tab.dataset.dashboardTab=key;
+   tab.setAttribute('role','tab');
+   const panel=element('section',undefined,'dashboard-settings-section dashboard-settings-section-body');
+   panel.id='dashboard-settings-panel-'+key;panel.dataset.dashboardSection=key;
+   panel.setAttribute('role','tabpanel');
+   panel.setAttribute('aria-labelledby',tab.id);
+   tab.setAttribute('aria-controls',panel.id);
+   tab.onclick=()=>select(key);
+   tabs.append(tab);frame.append(panel);
+   return panel;
+  }
+  let box=section('layout','Tabellen & Layout');
   box.append(element('p','Alle Tabellen mit derselben Position wechseln automatisch, unabhängig von ihrer Anzahl. Die Anzeigedauer gilt je Tabelle. Ist oben oder unten frei, nutzt der belegte Platz die ganze Höhe. Zwei aktivierte Tabellen stehen links.'));
   const rows=element('div',undefined,'dashboard-layout-options');
   for(const key of ['fines','drinks','gutters','seating','counters','personal']){
@@ -59,7 +85,18 @@
    box.append(label);
   }
   const fadeLabel=element('label',undefined,'dashboard-popup-option');fadeLabel.htmlFor='dashboard-transition-seconds';const fade=element('input');fade.type='number';fade.id='dashboard-transition-seconds';fade.min='0';fade.max='3';fade.step='0.1';fade.value=String(draft.transitionSeconds);fade.disabled=busy;fade.oninput=()=>draft.transitionSeconds=fade.value;fadeLabel.append(document.createTextNode('Sanfter Tabellenwechsel · Übergangszeit '),fade,document.createTextNode(' Sekunden (0 = sofort, Standard 0,6 s)'));box.append(fadeLabel);
-  box=section('player-rows','Spielerzeilen in App und Dashboard');
+  box=section('games','Spiele');
+  const speedLabel=element('label','Karussell-Geschwindigkeit','dashboard-carousel-setting');
+  const speed=element('input');speed.id='dashboard-carousel-speed';speed.type='range';
+  speed.min=String(M.carouselLimits.min);speed.max=String(M.carouselLimits.max);
+  speed.step='1';speed.value=String(draft.carouselSeconds);speed.disabled=busy;
+  speedLabel.htmlFor=speed.id;
+  const speedValue=element('output');speedValue.setAttribute('for',speed.id);
+  const showSpeed=()=>{speedValue.textContent=speed.value+' s pro Spielkachel';};
+  speed.oninput=()=>{draft.carouselSeconds=speed.value;showSpeed();};
+  showSpeed();speedLabel.append(speed,speedValue);box.append(speedLabel);
+  box=section('player-rows','Animationen');
+  box.append(element('h3','Spielerzeilen in App und Dashboard'));
   box.append(element('p','Gilt für Spieltabellen mit wechselnder Wurfreihenfolge. Mit 0 Sekunden entfällt die jeweilige Pause oder Bewegung.'));
   for(const [key,id,title] of [
    ['holdSeconds','game-row-hold-seconds','Verweildauer nach dem Wurf'],
@@ -78,7 +115,7 @@
   pause.step='0.1';
   pauseLabel.append(document.createTextNode('Abschreibung am TV · Pause vor dem Werferwechsel '),pause,document.createTextNode(' Sekunden nach dem Punktabzug'));
   box.append(pauseLabel);
-  box=section('ticker','Laufschriften und eigene Texte');
+  box=section('ticker','Laufschriften');
   const tickerOptions=element('div',undefined,'dashboard-ticker-options');
   const showTicker=element('label',undefined,'dashboard-popup-option'),tickerCheck=element('input');tickerCheck.type='checkbox';tickerCheck.id='dashboard-ticker-enabled';tickerCheck.checked=draft.tickerEnabled;tickerCheck.disabled=busy;tickerCheck.onchange=()=>{draft.tickerEnabled=tickerCheck.checked;draw();};showTicker.append(tickerCheck,document.createTextNode('Laufschrift auf dem Dashboard anzeigen'));tickerOptions.append(showTicker);
   const fontLabel=element('label',undefined,'dashboard-popup-option'),tickerFont=duration('dashboard-ticker-font-size',draft.tickerFontSize,12,30,v=>draft.tickerFontSize=v);fontLabel.htmlFor='dashboard-ticker-font-size';tickerFont.disabled=busy||!draft.tickerEnabled;fontLabel.append(document.createTextNode('Schriftgröße '),tickerFont,document.createTextNode(' px (12 bis 30, Standard 18)'));tickerOptions.append(fontLabel);box.append(tickerOptions);
@@ -112,7 +149,7 @@
    const remove=element('button','Löschen','secondary-btn');remove.type='button';remove.disabled=busy;remove.setAttribute('aria-label','Laufbandtext löschen');remove.onclick=()=>{draft.tickerMessages=draft.tickerMessages.filter(m=>m.id!==message.id);draw();};row.append(enabled,text,color,remove);messages.append(row);
   }
   const add=element('button','+ Text hinzufügen','secondary-btn');add.type='button';add.id='dashboard-ticker-add';add.disabled=busy||draft.tickerMessages.length>=20;add.onclick=()=>{draft.tickerMessages.push({id:'text-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8),text:'',enabled:true,color:M.tickerPalette[draft.tickerMessages.length%M.tickerPalette.length]});draw();box.querySelector('.dashboard-ticker-message:last-child textarea')?.focus();};box.append(messages,add);
-  box=section('notifications','Wurfmeldungen und Toasts');
+  box=section('notifications','Meldungen & Toasts');
   box.append(element('h3','Bestätigung der Strafbuchungen'),element('p','Vollständige Strafenzeile mit animierten Zählern. App und TV lassen sich unabhängig einstellen. 0 Sekunden schaltet die jeweilige Anzeige aus.'));
   for(const [key,title] of [['appSeconds','Hauptapp'],['tvSeconds','TV-Dashboard']]){
    const id='penalty-booking-'+key,label=element('label',undefined,'dashboard-popup-option');label.htmlFor=id;
@@ -239,7 +276,7 @@
   for(const [key,label,available] of [['goal','⚽ Tor',true],['kickoff','▶ Geplante Anstoßzeit erreicht',true],['halftime','⏸ Halbzeitstand eingetragen',true],['fulltime','■ Spielende bestätigt',true]]){
    const line=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.checked=!!draft.football.events[key];check.disabled=busy||!available;check.setAttribute('aria-label',label);check.onchange=()=>draft.football.events[key]=check.checked;line.append(check,document.createTextNode(label));box.append(line);
   }
-  box=section('connection','Verbindungsdiagnose');
+  box=section('connection','Verbindung');
   const diagnostics=element('dl',undefined,'dashboard-connection-diagnostics');
   for(const [field,label] of [['transport','Übertragungsweg'],['tablet','WebRTC am Tablet'],['tv','WebRTC am TV'],
    ['path','Netzwerkpfad'],['cloud','Firebase'],['pending','Ausstehende Schreibvorgänge'],['confirmed','Letzte bestätigte Speicherung']]){
@@ -250,6 +287,7 @@
   test.onclick=()=>window.KCTabletSync?.testConnection();
   const measurement=element('p','Noch nicht gemessen.');measurement.id='dashboard-connection-result';measurement.setAttribute('role','status');
   box.append(diagnostics,test,measurement);
+  select(selected);
   window.KCTabletSync?.status();
   const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');frame.append(actions,status);
  }

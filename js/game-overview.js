@@ -139,6 +139,17 @@
  // Der manuelle Schalter hat Vorrang vor jedem Spielstand, auch bei getrennten Live-Spielkanälen.
  function requested(state={}){return !!(state.dashboardGameOverview?.revision&&state.dashboardGameOverview.open);}
  function visible(state={}){const view=state.dashboardGameOverview;return view?.revision?!!view.open:!context(state).running;}
- function markup(state={}){const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));return '<section class="tv-game-overview" aria-label="Spielübersicht">'+categories.map(cat=>{const list=gamesIn(cat.key),rows=Math.ceil(list.length/5);return '<section class="tv-game-category" data-overview-category="'+cat.key+'" style="--category-rows:'+rows+'"><h3>'+cat.icon+' '+esc(cat.title)+(cat.key==='sides'?' · Seite gegen Seite':'')+'</h3><div class="tv-category-grid">'+list.map(g=>{const description=g.key==='sichern'?'Seite gegen Seite oder als Einzelspiel':g.key==='gluecksspirale'?'Zweierteams · Ziel '+(Number(state.gluecksspiraleSettings?.target)||50):g.description;return '<article class="tv-game-choice" data-overview-game="'+g.key+'"><span class="tv-game-icon" aria-hidden="true">'+g.icon+'</span><h2>'+esc(g.title)+'</h2><p>'+esc(description)+'</p></article>';}).join('')+'</div></section>';}).join('')+'</section>';}
+ const description=(game,state)=>game.key==='sichern'?'Seite gegen Seite oder als Einzelspiel':
+  game.key==='gluecksspirale'?'Zweierteams · Ziel '+(Number(state.gluecksspiraleSettings?.target)||50):game.description;
+ function markup(state={}){
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return '<section class="tv-game-overview" aria-label="Spielübersicht">'+categories.map(cat=>{
+   const cards=gamesIn(cat.key).map(game=>
+    '<article class="tv-game-choice" data-overview-game="'+esc(game.key)+'"><span class="tv-game-icon" aria-hidden="true">'+
+    esc(game.icon)+'</span><h2>'+esc(game.title)+'</h2><p>'+esc(description(game,state))+'</p></article>');
+   return '<section class="tv-game-category" data-overview-category="'+cat.key+'"><h3>'+esc(cat.icon+' '+cat.title)+
+    (cat.key==='sides'?' · Seite gegen Seite':'')+'</h3><div class="tv-game-carousel">'+cards.join('')+'</div></section>';
+  }).join('')+'</section>';
+ }
  window.KCGameOverview=Object.freeze({catalog,categories,category,gamesIn,showCategory,renderHub,context,requested,visible,markup});
 })();

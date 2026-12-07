@@ -66,7 +66,7 @@ test('real browser: personal table fills the panel for one, seven and sixteen pl
   const baseStyles=[...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m=>m[1]).join('\n');
   const links=[...html.matchAll(/<link[^>]+href="(css\/[^"?]+)[^"]*"[^>]*>/g)].map(m=>fs.readFileSync(m[1],'utf8')).join('\n');
   const scripts=['js/evening-counters.js','js/evening-counter-view.js','js/player-colors.js'].map(p=>fs.readFileSync(p,'utf8')).join('\n');
-  const fixture='<!doctype html><meta charset="utf-8"><style>'+baseStyles+'\n'+links+'</style><article class="panel" id="dashboard-panel-personal" style="width:320px;height:850px"><h2>Spielerstatistik</h2><div class="contents" id="dashboard-personal-throws"></div><p class="kc-personal-hint">Es werden ausschließlich Würfe mit eindeutiger Spielerzuordnung berücksichtigt. Teamwürfe ohne festen Werfer sind nicht enthalten.</p></article><script>'+scripts+`
+  const fixture='<!doctype html><meta charset="utf-8"><style>'+baseStyles+'\n'+links+'</style><article class="panel" id="dashboard-panel-personal" style="width:320px;height:850px"><h2>Spielerstatistik</h2><div class="contents" id="dashboard-personal-throws"></div></article><script>'+scripts+`
    const errors=[],panel=document.getElementById('dashboard-panel-personal'),host=document.getElementById('dashboard-personal-throws');
    const check=(count,height)=>{
     panel.style.height=height+'px';
