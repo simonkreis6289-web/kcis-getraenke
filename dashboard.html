@@ -572,7 +572,8 @@ function renderDashboardSeating(people){
  }
  target.append(counts);
  for(const [side,places,team] of [['left',leftSeats,'T2'],['right',rightSeats,'T1']]){
-  const column=node('div',null,'tv-seat-column tv-seat-column-'+side);
+  const column=document.createElement('div');
+  column.className='tv-seat-column tv-seat-column-'+side;
   column.style.setProperty('--seat-rows',String(Math.max(1,places.length)));
   wrap.append(column);
   places.forEach(number=>{
