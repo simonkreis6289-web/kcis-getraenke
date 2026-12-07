@@ -50,6 +50,34 @@ test('carousel uses the whole catalogue and continues through updates and speed 
  assert.equal(c.KCDashboardLayout.normalize({carouselSeconds:50}).carouselSeconds,20);
 });
 
+test('native coverflow uses the browser timeline and changes speed without restarting the cards',()=>{
+ const {c,document,frames}=fixture(),body=document.getElementById('game-body');
+ body.innerHTML=c.KCGameOverview.markup();
+ const cards=[...body.querySelectorAll('.tv-game-choice')],started=[];
+ for(const card of cards)card.animate=(keyframes,timing)=>{
+  const animation={playbackRate:0,currentTime:0,cancelled:false,cancel(){this.cancelled=true;}};
+  started.push({keyframes,timing,animation});
+  return animation;
+ };
+ c.KCDashboardCarousel.show(body,8);
+ assert.equal(frames.size,0);
+ assert.equal(started.length,cards.length);
+ const {keyframes,timing,animation}=started[0];
+ assert.equal(timing.easing,'linear');
+ assert.equal(keyframes[0].opacity,0);
+ assert.equal(keyframes.at(-1).opacity,0);
+ assert.equal(keyframes.find(frame=>frame.opacity===1).offset*timing.duration,animation.currentTime);
+ assert.equal(animation.playbackRate,1);
+ c.KCDashboardCarousel.show(body,2);
+ assert.equal(started.length,cards.length);
+ assert.equal(animation.currentTime,20000);
+ assert.equal(animation.playbackRate,4);
+ c.KCDashboardCarousel.show(body,2);
+ assert.equal(frames.size,0);
+ c.KCDashboardCarousel.stop();
+ assert(started.every(({animation})=>animation.cancelled));
+});
+
 test('team-only throws replace the panel temporarily and leave its stored values intact',()=>{
  const {c,document}=fixture(),M=c.KCEveningCounters,view=c.KCPersonalThrowsView;
  const value={schema:1,rows:[{name:'Simon',nines:1,wreaths:0,pins:9}],throughs:{schema:1,counts:{Simon:2}}};

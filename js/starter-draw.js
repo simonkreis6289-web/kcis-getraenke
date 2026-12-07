@@ -23,9 +23,13 @@ function cancelDashboardDraw(id){
 function paintDashboardDraw(draw){
  const host=document.getElementById('tv-starter-draw');if(!host)return;
  const frame=window.KCStarterDraw.frame(draw);
- host.hidden=!frame;if(!frame)return;
- host.classList.toggle('is-running',!frame.done);host.dataset.kind=frame.kind;
- document.getElementById('tv-draw-title').textContent=frame.title;
- document.getElementById('tv-draw-value').textContent=frame.value;
- document.getElementById('tv-draw-status').textContent=frame.done?(frame.kind==='game'?'🎲 Ausgewählt: '+frame.value:'🎉 '+frame.value+' beginnt!'):'Auslosung läuft …';
+ if(host.hidden===!!frame)host.hidden=!frame;
+ if(!frame)return;
+ host.classList.toggle('is-running',!frame.done);
+ if(host.dataset.kind!==frame.kind)host.dataset.kind=frame.kind;
+ const status=frame.done?(frame.kind==='game'?'🎲 Ausgewählt: '+frame.value:'🎉 '+frame.value+' beginnt!'):'Auslosung läuft …';
+ for(const [id,value] of [['tv-draw-title',frame.title],['tv-draw-value',frame.value],['tv-draw-status',status]]){
+  const el=document.getElementById(id);
+  if(el.textContent!==value)el.textContent=value;
+ }
 }
