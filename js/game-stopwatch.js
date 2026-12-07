@@ -55,7 +55,8 @@
   }
   function paint(element,watch,at=now()){
     if(!element)return;
-    element.hidden=!watch;
+    const hidden=!watch;
+    if(element.hidden!==hidden)element.hidden=hidden;
     if(!watch)return;
     const status=watch.finished?'Spieldauer':watch.runningSince===null?'Pausiert':'Spielzeit';
     const label=element.querySelector('[data-stopwatch-label]'),time=element.querySelector('time');
