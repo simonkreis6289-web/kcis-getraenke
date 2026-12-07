@@ -44,14 +44,13 @@
   border-radius: 9px;
   margin-bottom: 10px;
 }
-.dashboard-settings-section > summary {
-  cursor: pointer;
-  padding: 12px 14px;
-  border-radius: inherit;
-  background: #edf2f9;
-  font-weight: 750;
-}
-.dashboard-settings-section-body { padding: 8px 14px 14px; }
+.dashboard-settings-tabs{display:flex;flex-wrap:wrap;margin-bottom:12px;gap:4px}
+.dashboard-settings-tabs .kc-admin-tab{white-space:normal;min-height:42px}
+.dashboard-settings-section[hidden]{display:none}
+.dashboard-settings-section-body{padding:12px 14px 14px}
+.dashboard-carousel-setting{display:grid;grid-template-columns:1fr;gap:8px;max-width:480px;font-weight:700}
+.dashboard-carousel-setting input{width:100%;margin:0;accent-color:#253f62}
+.dashboard-carousel-setting output{font-size:.875rem;font-variant-numeric:tabular-nums}
 .dashboard-settings-section-body > label { min-height: 32px; }
 #main-verwaltung input[type=checkbox] {
   width: 18px;

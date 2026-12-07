@@ -40,7 +40,7 @@ test('real app saves panel choices and ordering, reloads them and keeps them on 
   const field=a.document.getElementById('dashboard-mensch-popup-'+key);
   field.value=value;field.oninput();
  }
- for(const [id,value] of [['dashboard-table-height-left','67'],['dashboard-table-height-right','35'],['dashboard-station-seconds','8'],['dashboard-event-toast-color-station','#102030'],['dashboard-event-toast-color-station-end','#305070'],['dashboard-abschreibung-pause','3.2']]){
+ for(const [id,value] of [['dashboard-table-height-left','67'],['dashboard-table-height-right','35'],['dashboard-station-seconds','8'],['dashboard-event-toast-color-station','#102030'],['dashboard-event-toast-color-station-end','#305070'],['dashboard-abschreibung-pause','3.2'],['dashboard-carousel-speed','12']]){
   const field=a.document.getElementById(id);
   field.value=value;field.oninput();
  }
@@ -52,7 +52,8 @@ test('real app saves panel choices and ordering, reloads them and keeps them on 
  assert.equal(a.db.root().dashboardSettings.eventToasts.colors.station,'#102030');
  assert.equal(a.db.root().dashboardSettings.eventToasts.stationGradientEnd,'#305070');
  assert.equal(a.db.root().dashboardSettings.abschreibungPause,3.2);
- const b=fullApp(a.db);await b.select();assert.equal(b.document.getElementById('dashboard-lotto-animation-hit').value,'2.4');assert.equal(b.document.getElementById('dashboard-show-drinks').checked,false);assert.equal(b.document.getElementById('game-row-hold-seconds').value,'2.4');assert.equal(b.document.getElementById('game-row-move-seconds').value,'1.1');assert.equal(b.document.getElementById('dashboard-position-seating').value,'left-top');const saved=copy(b.db?.root?.()?.dashboardSettings||a.db.root().dashboardSettings);assert(await b.c.startNewKegelabend());assert(await b.c.KCSharedSync.waitForUpload());assert.deepEqual(a.db.root().dashboardSettings,saved);
+ assert.equal(a.db.root().dashboardSettings.carouselSeconds,12);
+ const b=fullApp(a.db);await b.select();assert.equal(b.document.getElementById('dashboard-carousel-speed').value,'12');assert.equal(b.document.getElementById('dashboard-lotto-animation-hit').value,'2.4');assert.equal(b.document.getElementById('dashboard-show-drinks').checked,false);assert.equal(b.document.getElementById('game-row-hold-seconds').value,'2.4');assert.equal(b.document.getElementById('game-row-move-seconds').value,'1.1');assert.equal(b.document.getElementById('dashboard-position-seating').value,'left-top');const saved=copy(b.db?.root?.()?.dashboardSettings||a.db.root().dashboardSettings);assert(await b.c.startNewKegelabend());assert(await b.c.KCSharedSync.waitForUpload());assert.deepEqual(a.db.root().dashboardSettings,saved);
 });
 test('ticker birthday window ends at the next bowling date, includes every matching birthday, and does not stop at an earlier tour',()=>{
  const now=new Date('2026-11-16T12:00:00Z'),root={persons:Array.from({length:5},(_,i)=>({name:'P'+i,birthDate:'1990-11-'+(20+i)})).concat([{name:'Outside',birthDate:'1990-11-28'},{name:'Today',birthDate:'1990-11-16'}]),clubTermine:[{type:'kegeln',date:'2026-11-27',time:'20:00',note:'Schrottwichteln'},{type:'tour',date:'2026-11-18',endDate:'2026-11-19',note:'Tour'}]};const next=M.upcoming(root,now);assert.equal(next.birthdays.length,6);assert(!next.birthdays.some(x=>x.note==='Outside'));assert.equal(next.kegeln.date,'2026-11-27');assert.equal(next.tour.date,'2026-11-18');
@@ -78,8 +79,17 @@ test('the actual dashboard highlights the next person and the whole free-throw t
 test('layout choices travel in the direct tablet display frame without changing its base state',()=>{
  const f=ui();f.crypto=require('node:crypto').webcrypto;vm.runInContext(read('js/dashboard-link.js'),f);const settings=selection(['fines','seating']),root={currentEveningStartedAt:'now',eveningResetRevision:2,persons:[],dashboardSettings:settings},before=copy(root),project=f.KCDashboardLink.project(root);assert.deepEqual(copy(project.dashboardSettings),copy(settings));const frame={sequence:3,clock:{time:100},state:project,baseEvening:'now'},merged=f.KCDashboardLink.reconcile(root,frame);assert.deepEqual(copy(merged.dashboardSettings),copy(settings));assert.deepEqual(copy(root),before);
 });
-test('the header ribbon retains the controls and exposes diagnostics in a separate row',()=>{
- const f=ui(),doc=f.document;for(const id of ['fullscreen-btn','dashboard-sound-toggle'])assert(doc.getElementById(id).closest('.dashboard-ribbon'));assert(doc.querySelector('.dashboard-ribbon-info'));assert.equal(doc.querySelector('.dashboard-header .header-status'),null);assert(doc.getElementById('indicator').parentElement.contains(doc.getElementById('clock')));assert(doc.querySelector('.dashboard-header #tv-countdown'));assert(!doc.querySelector('.dashboard-header .header-actions'));assert.equal(doc.querySelectorAll('#connection').length,1);
+test('the compact header, stage picker and footer controls match the original TV layout',()=>{
+ const {document:doc}=ui();
+ for(const id of ['fullscreen-btn','dashboard-sound-toggle','tv-link-check','connection']){
+  assert(doc.getElementById(id).closest('.dashboard-footer .header-actions'));
+ }
+ assert(doc.querySelector('.stage-title #game-select'));
+ assert(doc.querySelector('.dashboard-footer .header-details'));
+ assert.equal(doc.querySelector('.dashboard-ribbon'),null);
+ assert(doc.getElementById('indicator').parentElement.contains(doc.getElementById('clock')));
+ assert(doc.querySelector('.dashboard-header #tv-countdown'));
+ assert.equal(doc.querySelectorAll('#connection').length,1);
 });
 test('ticker safely handles year rollover, ongoing tours, empty calendars and untrusted notes',()=>{
  const now=new Date('2026-12-30T12:00:00Z'),root={persons:[{name:'New Year <img>',birthDate:'1990-01-01'},{name:'Later',birthDate:'1990-01-05'}],clubTermine:[{type:'tour',date:'2026-12-29',endDate:'2027-01-02',note:'<script>Tour</script>'},{type:'kegeln',date:'2027-01-03',time:'20:00'}]},up=M.upcoming(root,now);assert.deepEqual(copy(up.birthdays.map(x=>x.note)),['New Year <img>']);assert.equal(up.tour.date,'2026-12-29');const f=ui();vm.runInContext(read('js/dashboard-layout-tv.js'),f);f.KCDashboardLayoutTV.ticker(root,now);assert(!f.document.querySelector('#dashboard-ticker script,#dashboard-ticker img'));assert(f.document.getElementById('dashboard-ticker').textContent.includes('<script>Tour</script>'));f.KCDashboardLayoutTV.ticker({},now);assert(f.document.getElementById('dashboard-ticker').textContent.includes('Noch kein nächster Kegeltermin'));
@@ -92,8 +102,13 @@ test('Dashboard settings, club documents and general settings have separate navi
  assert(d.getElementById('tab-info').classList.contains('hidden'));
  assert(d.getElementById('tab-dashboard').contains(d.getElementById('kc-dashboard-link')));
  const sections=[...d.querySelectorAll('#dashboard-layout-settings [data-dashboard-section]')];
- assert.deepEqual(sections.map(x=>x.dataset.dashboardSection),['layout','player-rows','ticker','notifications','milestones','football','connection']);
- assert.equal(sections.find(x=>x.dataset.dashboardSection==='milestones').querySelector('summary').textContent,'Meilenstein-Toasts');
+ assert.deepEqual(sections.map(x=>x.dataset.dashboardSection),['layout','games','player-rows','ticker','notifications','milestones','football','connection']);
+ assert.equal(d.querySelector('#dashboard-settings-tab-milestones').textContent,'Meilenstein-Toasts');
+ const games=d.getElementById('dashboard-settings-tab-games');
+ games.onclick();
+ assert.equal(games.getAttribute('aria-selected'),'true');
+ assert(d.getElementById('dashboard-settings-panel-layout').hidden);
+ assert(!d.getElementById('dashboard-settings-panel-games').hidden);
  a.c.showSideTab('verwaltung','info');
  assert(d.getElementById('tab-dashboard').classList.contains('hidden'));
  a.c.KCClubContentApp.infoTab('penalties');

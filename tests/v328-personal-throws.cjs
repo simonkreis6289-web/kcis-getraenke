@@ -72,7 +72,7 @@ test('direct dashboard projection transfers personal values without recalculatin
  assert.equal(row(link.reconcile(firebase,frame),'A').pins,9);
  assert.equal(row(link.reconcile({...firebase,tabletSequence:3},frame),'A'),null);
 });
-test('TV leaderboard renders ranks, avatars, player colors, attributed total and permanent scope notice',()=>{
+test('TV leaderboard renders ranks, avatars, player colors and totals without a permanent scope notice',()=>{
  const {parseHTML}=require('linkedom'),{document}=parseHTML(fs.readFileSync('dashboard.html','utf8'));
  const tv={window:null,document,Intl,Date};tv.window=tv;vm.createContext(tv);
  for(const file of ['evening-counters','evening-counter-view','player-colors'])vm.runInContext(fs.readFileSync('js/'+file+'.js','utf8'),tv);
@@ -83,7 +83,7 @@ test('TV leaderboard renders ranks, avatars, player colors, attributed total and
  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map(r=>r.dataset.personalName),['B','A']);
  assert.equal(panel.querySelectorAll('img').length,2);assert.match(panel.querySelector('tbody th').style.borderLeft,/#654321/);
  assert.equal(panel.querySelector('tfoot td:last-child').textContent,'25');
- assert.match(panel.textContent,/Teamwürfe ohne festen Werfer sind nicht enthalten/);
+ assert.equal(panel.querySelector(".kc-personal-hint,.kc-personal-team-notice"),null);
  value.rows[0].pins=20;tv.KCPersonalThrowsView.tv(value,people,()=>document.createElement('img'));
  assert.deepEqual([...panel.querySelectorAll('tbody tr')].map(r=>r.dataset.personalName),['A','B']);
 });

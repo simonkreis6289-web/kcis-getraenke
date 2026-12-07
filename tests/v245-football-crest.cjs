@@ -115,10 +115,10 @@ test('simultaneous goals from both leagues remain separate, animate independentl
  assert(!boxes[1].isConnected);
 });
 
-test('both dashboards omit the main app link and retain their ribbon controls',()=>{
+test('both dashboards omit the main app link and retain their footer controls',()=>{
  for(const file of ['dashboard.html','dashboard-compat.html']){
   const {document}=parseHTML(read(file));
-  const ribbon=document.querySelector('.dashboard-header .dashboard-ribbon');
+  const ribbon=document.querySelector('.dashboard-footer .header-actions');
   assert(ribbon);
   assert.equal(document.querySelector('a[href="getraenke-abrechnung.html"]'),null);
   for(const id of ['dashboard-sound-toggle','tv-link-check','fullscreen-btn'])assert(ribbon.querySelector('#'+id));

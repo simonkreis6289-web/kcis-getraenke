@@ -8,19 +8,10 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
 .dashboard .dashboard-footer{grid-column:1/-1;grid-row:3;display:flex;align-items:center;min-width:0;gap:12px;border:1px solid #c7d0dc;border-radius:7px;background:#f1f4f8;padding:0 6px 0 0;min-height:0;color:#213550}
 .dashboard-ticker[hidden]{display:none!important}.dashboard-ticker{flex:1;min-width:0;overflow:hidden;height:100%;display:flex;align-items:center;border-radius:7px;outline-offset:-2px}.dashboard-ticker-track{display:flex;width:max-content;will-change:transform;animation:dashboard-ticker var(--ticker-duration,30s) linear infinite}.dashboard-ticker-copy{display:flex;align-items:center;gap:56px;padding-right:56px;flex:none;white-space:nowrap;font-size:var(--ticker-font-size,18px);font-weight:600;line-height:1.3}.dashboard-ticker-copy>[hidden]{display:none!important}.dashboard-ticker:hover .dashboard-ticker-track,.dashboard-ticker:focus .dashboard-ticker-track{animation-play-state:paused}
 @keyframes dashboard-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.dashboard-ribbon,.dashboard-ribbon-info{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-width:0;color:#213550}
-.dashboard-ribbon{position:relative;grid-row:2;flex-wrap:wrap;border-top:1px solid #c7d0dc;padding-top:5px}
-.dashboard .dashboard-header{row-gap:5px}
-.dashboard-ribbon button,.dashboard-ribbon select{min-height:30px;padding:4px 9px;border:1px solid #adbdd0;border-radius:6px;background:#fff;color:#213550;font:inherit;font-size:clamp(10px,.85vw,14px);font-weight:700;cursor:pointer;transition:background-color .16s ease,color .16s ease}
-.dashboard-ribbon button:hover,.dashboard-ribbon button[aria-expanded=true],.dashboard-ribbon button[aria-pressed=true],.dashboard-ribbon select.is-manual{background:#dcecff;border-color:#789abc;color:#163d67}
-.dashboard-ribbon-game{min-width:0;display:flex;align-items:center;gap:6px;font-weight:800;font-size:clamp(10px,.85vw,14px)}
-.dashboard-ribbon-game select{max-width:min(48vw,245px)}
-.dashboard-ribbon-info{grid-row:3;flex-wrap:wrap;gap:4px 12px;padding:3px 4px 0;font-size:clamp(9px,.8vw,13px)}
-.dashboard-ribbon-info[hidden]{display:none}
-.dashboard-ribbon-info .dashboard-audio-settings,.dashboard-ribbon-info .dashboard-sound-tests{display:flex;flex-wrap:wrap;align-items:center;gap:4px}
-.dashboard-ribbon-info .dashboard-audio-settings input{max-width:90px}
-.dashboard-ribbon .tv-link-check[aria-disabled=true]{cursor:wait}
-.tv-link-feedback{position:absolute;right:0;top:calc(100% + 6px);bottom:auto;z-index:10;width:360px;max-width:90vw;pointer-events:none;white-space:pre-line}
+.dashboard-footer .header-actions{flex:none;gap:5px;margin:0;position:relative}.dashboard-footer .header-details>summary,.dashboard-footer .dashboard-sound-toggle,.dashboard-footer .tv-link-check,.dashboard-footer .fullscreen-btn{min-height:25px;padding:3px 8px;font-size:11px;line-height:1.35;border-radius:5px}.dashboard-footer .header-details>summary{color:#213550;background:#fff;border-color:#afbdd0}.dashboard-footer .fullscreen-btn{background:#f5b638;color:#192333;border-color:#d69b22}.dashboard-footer .header-detail-menu{top:auto;bottom:calc(100% + 10px);right:0;max-height:min(75vh,600px);overflow:auto}
+.dashboard-footer .tv-link-check{background:#fff;color:#213550;border:1px solid #afbdd0;font-weight:700;white-space:nowrap;cursor:pointer}
+.dashboard-footer .tv-link-check[aria-disabled=true]{cursor:wait}
+.tv-link-feedback{position:absolute;right:0;bottom:calc(100% + 10px);z-index:10;width:360px;max-width:90vw;pointer-events:none;white-space:pre-line}
 .tv-link-feedback.is-visible{padding:10px 12px;background:#fff;color:#213550;border:1px solid #afbdd0;border-radius:7px;box-shadow:0 4px 12px #15294033;font-size:14px;font-weight:600}
 
 #dashboard-seating .tv-seat{position:relative}#dashboard-seating .tv-seat.is-current-thrower{background:#ffe064!important;color:#172b44!important;border:3px solid #bd7500;box-shadow:inset 0 0 0 1px #fff5b0;z-index:1}#dashboard-seating .tv-seat.is-current-team{background:#cfeeff!important;color:#123956!important;border:2px solid #167fb3;box-shadow:inset 0 0 0 1px #fff}#dashboard-seating .seat-turn-flag{position:absolute;right:2px;top:1px;font-size:10px;font-weight:900;color:#8f5600}#dashboard-seating .is-current-team .seat-turn-flag{color:#126493}
@@ -142,11 +133,11 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
 }
 .football-clock[hidden] { display: none; }
 
-#dashboard-seating.seat-avatars-only .tv-seat{justify-content:center;padding:2px;gap:0}
-#dashboard-seating.seat-avatars-only .seat-name,
-#dashboard-seating.seat-avatars-only .seat-team-dot,
-#dashboard-seating.seat-avatars-only .seat-turn-flag{display:none}
-#dashboard-seating.seat-avatars-only .seat-avatar{flex-shrink:1;max-width:100%;max-height:100%}
+#dashboard-seating.seat-compact .tv-seat{padding:1px 2px;gap:2px;font-size:clamp(8px,.82vw,12px)}
+#dashboard-seating.seat-compact .seat-team-dot{display:none}
+#dashboard-seating.seat-compact .seat-avatar{width:15px;height:15px;flex-basis:15px}
+#dashboard-seating.seat-compact .seat-avatar-initials{font-size:8px}
+#dashboard-seating.seat-compact .tv-seat-counts{gap:4px}
 
 /* Player colors belong to the game-specific frames and markers, not duplicate dots. */
 #game-body [data-dashboard-player]::before{content:none;display:none}
@@ -164,3 +155,12 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
 .dashboard .panel>h2{padding:5px 10px;line-height:1.15;border-bottom-width:1px;flex:none}
 .kc-club-event-toast.is-milestone{background-image:linear-gradient(120deg,#ffffff35,transparent 55%,#00000012);box-shadow:0 12px 45px #081b3a66,inset 0 0 0 2px #ffffff55}
 .kc-club-event-toast.is-milestone .kc-toast-person-text>strong{letter-spacing:.025em}
+
+
+.stage-controls{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.stage-controls #game-select{max-width:100%;min-width:0}
+@media(max-width:850px){
+ .dashboard .stage-title{padding:6px;gap:5px}
+ .stage-controls #game-select{max-width:24vw}
+ .stage-controls .tag{font-size:9px}
+}
