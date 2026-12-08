@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="de">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <meta name="theme-color" content="#172b47">
+ <title>KC Wurfstation</title>
+ <link rel="icon" href="icon-192.png">
+ <link rel="manifest" href="wurfstation.webmanifest">
+ <link rel="stylesheet" href="css/station.css?v=20261208-v363">
+ <link rel="stylesheet" href="css/wurfstation.css?v=20261208-v363">
+</head>
+<body class="station">
+ <header class="station-header">
+  <img src="icon-192.png" width="46" height="46" alt="">
+  <div><p>KC Invaliden Schwadron</p><h1>Wurfstation</h1></div>
+ </header>
+ <main id="station-main">
+  <p id="wurf-status" class="station-status" role="status">Wurfstation wird geladen …</p>
+  <form id="wurf-pair" class="station-card" hidden>
+   <h2>Wurfgerät verbinden</h2>
+   <label for="wurf-device">Gerätename</label>
+   <input id="wurf-device" value="Wurfstation" maxlength="80" required>
+   <button class="station-primary">Kopplung anfragen</button>
+  </form>
+  <p id="wurf-feedback" class="station-feedback" aria-live="polite" hidden></p>
+  <section id="wurf-board" class="station-card" aria-label="Wurfeingabe" hidden></section>
+ </main>
+ <script src="js/kranz-policy.js?v=20261208-v363"></script>
+ <script src="js/game-overview.js?v=20261208-v363"></script>
+ <script src="js/shared-sync-core.js?v=20261208-v363"></script>
+ <script src="js/games/individual-core.js?v=20261208-v363"></script>
+ <script src="js/games/additional-core.js?v=20261208-v363"></script>
+ <script src="js/games/expansion-core.js?v=20261208-v363"></script>
+ <script src="js/games/club-games-view.js?v=20261208-v363"></script>
+ <script src="js/games/club-games-core.js?v=20261208-v363"></script>
+ <script src="js/games/extra-core.js?v=20261208-v363"></script>
+ <script src="js/games/sechstage-core.js?v=20261208-v363"></script>
+ <script src="js/games/table-games-core.js?v=20261208-v363"></script>
+ <script src="js/wurf-core.js?v=20261208-v363"></script>
+ <script type="module">
+  import './js/firebase.js?v=20261208-v363';
+  import {startWurfStation} from './js/wurf-station.js?v=20261208-v363';
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  startWurfStation().catch(error=>{
+   document.getElementById('wurf-status').textContent=error.message||'Die Wurfstation konnte nicht geladen werden.';
+  });
+ </script>
+</body>
+</html>

@@ -1,22 +1,27 @@
-const CACHE_NAME = 'kcis-cache-v362';
+const CACHE_NAME = 'kcis-cache-v363';
 
 const ASSETS = [
   './',
   './manifest.json',
-  './js/release.js?v=20261207-v362',
+  './js/release.js?v=20261208-v363',
   './icon-192.png',
   './icon-512.png',
   './getraenkestation.html',
+  './wurfstation.html',
+  './wurfstation.webmanifest',
+  './js/wurf-station.js?v=20261208-v363',
+  './js/wurf-core.js?v=20261208-v363',
+  './css/wurfstation.css?v=20261208-v363',
   './station.webmanifest',
   './station-icon-192.png',
   './station-icon-512.png',
-  './css/station.css?v=20261207-v362',
-  './js/station-entry.js?v=20261207-v362',
+  './css/station.css?v=20261208-v363',
+  './js/station-entry.js?v=20261208-v363',
   './js/station-client.js',
-  './js/drink-ledger.js?v=20261207-v362',
-  './js/evening-counters.js?v=20261207-v362',
-  './js/evening-counter-view.js?v=20261207-v362',
-  './css/evening-counters.css?v=20261207-v362',
+  './js/drink-ledger.js?v=20261208-v363',
+  './js/evening-counters.js?v=20261208-v363',
+  './js/evening-counter-view.js?v=20261208-v363',
+  './css/evening-counters.css?v=20261208-v363',
   './sounds/bowling-strike.mp3',
   './sounds/gutter-plop.mp3'
 ];
@@ -73,15 +78,16 @@ self.addEventListener('fetch', event => {
    * Startseite zurück.
    */
   if (request.mode === 'navigate') {
+    const wurf = url.origin === self.location.origin && url.pathname.endsWith('/wurfstation.html');
     const station = url.origin === self.location.origin && url.pathname.endsWith('/getraenkestation.html');
     event.respondWith(fetch(request, {cache:'no-store'}).then(response=>{
-      if(station&&response.ok){
+      if((station||wurf)&&response.ok){
         const copy=response.clone();
-        event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put('./getraenkestation.html',copy)));
+        event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(wurf?'./wurfstation.html':'./getraenkestation.html',copy)));
       }
       return response;
     }).catch(async ()=>{
-      return (await caches.match(station?'./getraenkestation.html':'./')) || Response.error();
+      return (await caches.match(wurf?'./wurfstation.html':station?'./getraenkestation.html':'./')) || Response.error();
     }));
 
     return;

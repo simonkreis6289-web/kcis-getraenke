@@ -80,7 +80,7 @@ function startPlusminusGame() {
   persistState();
 }
 
-async function applyPlusminusThrow(value,isGosse=false) {
+async function applyPlusminusThrow(value,isGosse=false,kranzValue=undefined) {
   ensurePlusminusState();const players=getPlusminusPlayers();
   if(!plusminusState.active||!players.length||plusminusState.busy)return;
   const player=players[plusminusState.currentPlayerIndex];if(!player)return;
@@ -88,7 +88,7 @@ async function applyPlusminusThrow(value,isGosse=false) {
   const slot=plusminusState.selectedSlot;
   if(slot<0||slot>4||row[slot]){showToast('Bitte ein freies Kästchen wählen','error');return;}
   const pins=Number(value);if(!Number.isInteger(pins)||pins<0||pins>12)return;
-  const scored=pins===12&&window.KCKranzUI?await KCKranzUI.select('plusminus'):pins;if(scored===null)return;
+  const scored=pins===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('plusminus')):pins;if(scored===null)return;
   plusminusState.busy=true;
   try{
     const roll={value:pins,isGosse:!!isGosse,...(pins===12?{kranzValue:scored}:{})};

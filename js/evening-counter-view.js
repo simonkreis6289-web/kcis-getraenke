@@ -80,17 +80,8 @@
  }
  function tv(value,people,avatar,withoutThrower=false){
   const host=document.getElementById('dashboard-personal-throws');if(!host)return;
-  if(withoutThrower){
-   if(host.dataset.stamp==='team-throws')return;
-   host.dataset.stamp='team-throws';
-   delete host.dataset.tableSize;
-   const message=document.createElement('p');
-   message.className='kc-personal-team-notice';
-   message.textContent='Bei diesem Spiel ist keine eindeutige Wurfzuordnung zu einzelnen Spielern möglich.';
-   host.replaceChildren(message);
-   return;
-  }
-  const rows=liveRows(value,people).map(r=>({...r,throughs:value?.throughs?.schema===1?(value.throughs.counts?.[r.name]||0):null})),stamp=JSON.stringify([value?.partial,rows,people.map(p=>[p.name,p.playerColor,p.avatarData,p.avatar])]);
+  const unassigned=withoutThrower||!!value?.unassigned?.length;
+  const rows=liveRows(value,people).map(r=>({...r,throughs:value?.throughs?.schema===1?(value.throughs.counts?.[r.name]||0):null})),stamp=JSON.stringify([value?.partial,unassigned,rows,people.map(p=>[p.name,p.playerColor,p.avatarData,p.avatar])]);
   if(host.dataset.stamp===stamp){fitTv();return;}host.dataset.stamp=stamp;
   const previousRows=[...host.querySelectorAll('[data-personal-name]')];
   const size=host.clientWidth+'x'+host.clientHeight;
@@ -98,6 +89,11 @@
   const origins=new Map(canAnimate?previousRows.map(el=>[el.dataset.personalName,el.getBoundingClientRect?.().top||0]):[]);
   host.dataset.tableSize=size;
   host.innerHTML=table(rows,[['nines','9er'],['wreaths','Kränze'],['throughs','Durchgeworfen'],['pins','Pins']],'pins',true);
+  if(unassigned){
+   const message=document.createElement('p');message.className='kc-personal-team-notice';
+   message.textContent='Persönliche Summen unvollständig · Ältere Teamwürfe ohne Namen fehlen.';
+   host.prepend(message);
+  }
   fitTv();
   for(const el of host.querySelectorAll('[data-personal-name]')){
    const name=el.dataset.personalName,p=people.find(x=>x.name===name)||{name},th=el.querySelector('th'),color=window.KCPlayerColors?.forPerson(p)||'#8094ad';
@@ -134,8 +130,8 @@
  }
  function live(value,people=[]){
   const host=document.getElementById('personal-throws-live');if(!host)return;
-  const rows=liveRows(value,people),stamp=JSON.stringify([rows,liveSort,value?.partial]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
-  host.innerHTML=table(rows,fields,liveSort,true);
+  const rows=liveRows(value,people),stamp=JSON.stringify([rows,liveSort,value?.partial,value?.unassigned?.length]);if(host.dataset.stamp===stamp)return;host.dataset.stamp=stamp;
+  host.innerHTML=(value?.unassigned?.length?'<p>Persönliche Summen unvollständig · Ältere Teamwürfe ohne Namen fehlen.</p>':'')+table(rows,fields,liveSort,true);
  }
  function annual(archives,settings,custom,from,to,people){
   if(custom&&(from&&!KCBirthdays.parse(from)||to&&!KCBirthdays.parse(to)||from&&to&&from>to))throw Error('Bitte einen gültigen Zeitraum wählen.');

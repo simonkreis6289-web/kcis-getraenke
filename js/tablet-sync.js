@@ -167,6 +167,7 @@
     const previous={seq:s.seq,pending:s.pending,root:s.root};
     const merged=new Map((s.pending?.documents||[]).map(x=>[x.path,x]));for(const doc of docs)merged.set(doc.path,doc);
     const operation=id();
+    window.KCWurf?.track(previous.root,state,operation,C.equal);
     if(!clockOnly&&window.KCEveningLogbook){
       const audit=KCEveningLogbook.documents(previous.root,state,{club:s.club,opId:operation,sequence:s.seq+1,source:meta.method==='processDrinkStationCommand'?'Getränkestation':'Hauptapp',method:meta.method,documents:docs},[...merged.values()]);
       for(const row of audit)merged.set(row.path,row);
@@ -331,7 +332,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     const filled=args.slice(),count=api.__syncArity[method];while(filled.length<count)filled.push(undefined);filled[count]={preview:unit.preview,base:C.clone(unit.before),eveningStartedAt:unit.before.currentEveningStartedAt||''};
     const result=Promise.resolve().then(()=>raw[method](...filled));unit.promises.push(result);return result;
   }
-  function finish(action,globals,method){
+  function finish(action,globals,method,prepareOnly=false){
     if(current!==action.session)throw Error('Club wurde gewechselt. Eingabe verworfen.');
     const root='clubs/'+current.club+'/state/current',draft=C.clone(action.preview.data.get(root)),docs=[];
     for(const change of action.preview.writes.values()){
@@ -349,11 +350,87 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
       if(changed.length===1){draft.dashboardActiveGame=changed[0];draft.dashboardGameOverview={...draft.dashboardGameOverview,selectedGame:changed[0]};}
     }
     if(window.KCEveningCounters)draft.eveningCounters=KCEveningCounters.transition(action.before,draft,C.games);
-    const state=C.totals(draft,window.KCGameFinePolicy);stage(state,docs,false,{method});
+    const state=C.totals(draft,window.KCGameFinePolicy);
+    if(prepareOnly)return {state,docs};
+    stage(state,docs,false,{method});
     for(const change of docs)current.docCache.set(change.path,change.deleted?null:C.clone(change.value));
     project(state);if(method==='saveLivePersonStatus'){renderAnwesenheit();updateStats();}return state;
   }
   function local(fn){const promise=localTail.catch(()=>{}).then(fn);localTail=promise.catch(()=>{});return promise;}
+  async function booking(task){
+    const session=current;
+    return local(async()=>{
+      if(!ready||current!==session||!navigator.onLine||!(await drain(session,true)))
+        throw Error('Wurf wartet auf eine bestätigte Firebase-Verbindung.');
+      const rootPath='clubs/'+session.club+'/state/current';
+      for(let attempt=0;attempt<3;attempt++){
+        const saved=C.normalizeGameData(await cloudRequest(raw.readTabletDocument(session.club,rootPath)));
+        if(current!==session||!saved)throw Error('Der Kegelabend wurde gewechselt.');
+        receive(saved);
+        if(session.pending||session.inflight)throw Error('Offene Tablet-Buchungen bitte zuerst synchronisieren.');
+        const admission=await task.admit(saved);
+        if(!admission)return false;
+        if(current!==session)throw Error('Der Club wurde gewechselt.');
+        const {operation,run,command,guard,rejection}=admission;
+        const action={session,before:C.clone(saved),promises:[],messages:[],opened:new Set(),confirmedThrow:true};
+        action.preview=preview(action.before);
+        unit=action;
+        try{
+          let draft={state:C.clone(saved),docs:[]},failure=rejection;
+          if(!failure){
+            try{
+              await run();
+              await Promise.all(action.promises);
+              const after=snapshot();
+              draft=finish(action,task.game&&window.KCGameStopwatch?.updateLegacy(task.game,action.before,after)||after,null,true);
+              if(task.game&&C.equal(C.clean(saved[task.game+'State']),C.clean(draft.state[task.game+'State']))){
+                const error=action.messages.find(msg=>msg[1]==='error');
+                if(!command&&!error)return false;
+                throw Error(error?.[0]||'Wurf konnte nicht übernommen werden.');
+              }
+            }catch(error){
+              if(!command)throw error;
+              failure=error.message;
+              draft={state:C.clone(saved),docs:[]};
+              project(saved);
+            }
+          }
+          window.KCWurf.track(saved,draft.state,operation,C.equal);
+          const sequence=(Number(saved.tabletSequence)||0)+1;
+          const context={method:'commitTabletBatch',source:command?'Wurfstation':'Hauptapp',opId:operation,eveningStartedAt:saved.currentEveningStartedAt||'',base:{},sideOperations:[],metaBase:{}};
+          const batch={
+            sequence,baseSequence:sequence-1,baseRevision:Number(saved.syncRevision)||0,
+            state:C.clean(draft.state),documents:draft.docs,wurfCommand:command?{...command,rejection:failure||''}:null,
+            wurfGuard:!failure?guard:null
+          };
+          let result;
+          try{result=await cloudRequest(raw.commitTabletBatch(session.club,batch,context));}
+          catch(error){
+            if(error.code==='sync-conflict')throw error;
+            result=await cloudRequest(raw.getSharedReceipt(session.club,operation)).then(row=>row?.result,()=>null);
+            if(!result)throw error;
+          }
+          if(result?.sequence!==sequence)throw Error('Firebase hat den Wurf noch nicht bestätigt.');
+          const confirmed=context.confirmedState||await cloudRequest(raw.readTabletDocument(session.club,rootPath));
+          if(current!==session)return !failure;
+          window.KCPenaltyBookingToasts?.committed(saved,confirmed);
+          receive(confirmed);
+          if(!failure&&!command)sharedOriginalToast?.('Wurf gebucht','success');
+          return !failure;
+        }catch(error){
+          if(current===session)project(saved);
+          if(error.code==='sync-conflict'&&!task.remote){
+            const latest=await cloudRequest(raw.readTabletDocument(session.club,rootPath));
+            if(current===session)receive(latest);
+          }
+          if(error.code!=='sync-conflict'||attempt===2||!task.remote)throw error;
+        }finally{
+          unit=null;applyReceived(session);status();
+        }
+      }
+      return false;
+    });
+  }
   async function adoptFirebaseState(){
     const s=current;
     if(!s?.directConflict||s.uploading||s.recovering||!navigator.onLine)return false;
@@ -413,9 +490,10 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   async function waitForUpload(){await localTail;if(!ready)return false;persist();return drain(current,true);}
   async function reconnect(){if(!current)return false;if(!ready)return prepare(current.club,createEmptyClubData());current.nextRetryAt=0;return drain(current,true);}
   function install(value){api=value;raw={...value};for(const name of Object.keys(api.__syncArity||{}))if(name!=='commitTabletBatch')api[name]=(...args)=>write(name,args);installActions();status();}
+  const wurfModalTurns=new Map();
   function installActions(){
     const entries={
-      tannenbaum:['startTannenbaumSetup','handleTannenbaumThrow','confirmTannenbaumPenaltyPlayer','confirmTannenbaumKranzNumber','confirmTannenbaumRestore','finishTannenbaumGame','resetTannenbaumGame','undoLastTannenbaumThrow','startTannenbaumGame'],darts:['startDartsGame','resetDartsGame','handleDartsThrow','confirmDartsPenaltyPlayer','finishDartsRound','undoDartsRound','finishDartsGame','confirmDartsScoreSetup','deleteDartsThrow'],lotterie:['startLotterieGame','startLotterieGameFinal','generateLotterieAmounts','resetLotterieGame','confirmLotterieThrow','confirmLotterieThrower','applyLotterieThrow','saveLotterieThrow','deleteLotterieThrow','finishLotterieGame','updateLotterieAmount','prepareLotterieColumns','updateLotteriePreStartAmount'],tiberius:['startTiberiusGameFinal','resetTiberiusGame','confirmTiberiusThrower','continueTiberiusAfterThrower','handleTiberiusThrow','undoLastTiberiusThrow','confirmTiberiusHitPenalty','finishTiberiusGame','prepareTiberiusColumns','updateTiberiusPreStartTarget','generateTiberiusTargets','updateTiberiusTarget'],mensch:['startMenschGameFinal','applyMenschThrow','finishMenschGame','undoMenschThrow','resetMenschGame'],plusminus:['startPlusminusGame','applyPlusminusThrow','undoPlusminusThrow','confirmPlusminusSlotEdit','finishPlusminusGame','resetPlusminusGame','togglePlusminusSmartGosse','choosePlusminusSlot'],sichern:['startSichernGame','sichernThrow','sichernSave','finishSichernGame','undoSichernThrow'],fuchsjagd:['startFuchsjagdGame','applyFuchsjagdThrow','finishFuchsjagd','undoFuchsjagdThrow'],tor:['startTorGame','torThrow','undoTorThrow']
+      tannenbaum:['startTannenbaumSetup','confirmTannenbaumRestore','finishTannenbaumGame','resetTannenbaumGame','undoLastTannenbaumThrow','startTannenbaumGame'],darts:['startDartsGame','resetDartsGame','finishDartsRound','undoDartsRound','finishDartsGame','confirmDartsScoreSetup','deleteDartsThrow'],lotterie:['startLotterieGame','startLotterieGameFinal','generateLotterieAmounts','resetLotterieGame','confirmLotterieThrow','confirmLotterieThrower','applyLotterieThrow','saveLotterieThrow','deleteLotterieThrow','finishLotterieGame','updateLotterieAmount','prepareLotterieColumns','updateLotteriePreStartAmount'],tiberius:['startTiberiusGameFinal','resetTiberiusGame','confirmTiberiusThrower','continueTiberiusAfterThrower','handleTiberiusThrow','undoLastTiberiusThrow','confirmTiberiusHitPenalty','finishTiberiusGame','prepareTiberiusColumns','updateTiberiusPreStartTarget','generateTiberiusTargets','updateTiberiusTarget'],mensch:['startMenschGameFinal','applyMenschThrow','finishMenschGame','undoMenschThrow','resetMenschGame'],plusminus:['startPlusminusGame','applyPlusminusThrow','undoPlusminusThrow','confirmPlusminusSlotEdit','finishPlusminusGame','resetPlusminusGame','togglePlusminusSmartGosse','choosePlusminusSlot'],sichern:['startSichernGame','sichernThrow','sichernSave','finishSichernGame','undoSichernThrow'],fuchsjagd:['startFuchsjagdGame','applyFuchsjagdThrow','finishFuchsjagd','undoFuchsjagdThrow'],tor:['startTorGame','undoTorThrow']
     };
     for(const [key,names] of Object.entries(entries))for(const name of names){
       const fn=window[name];
@@ -443,9 +521,48 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
       const fn=window[name];
       if(typeof fn==='function')window[name]=function(...args){
         modalBases.set(key||(args[0]==='hoch'?'haushoch':'haustief'),C.clone(server?.[(key||(args[0]==='hoch'?'haushoch':'haustief'))+'State']));
+        if(window.KCWurf)wurfModalTurns.set(key||(args[0]==='hoch'?'haushoch':'haustief'),KCWurf.context(server,key||(args[0]==='hoch'?'haushoch':'haustief')));
         if(unit)unit.opened.add(key||(args[0]==='hoch'?'haushoch':'haustief'));
         return fn.apply(this,args);
       };
+    }
+    if(window.KCWurfApp){
+      const renders=['renderAll','renderTorGame','renderTannenbaum','renderDarts','renderLotterie','renderTiberius',
+        'renderHausGame','renderMenschGame','renderPlusminusGame','renderSichernGame','renderFuchsjagdGame',
+        'renderSechsGame','renderIndividualGame','renderExtraGame','renderTableGame','renderStrafen','updateStats'];
+      for(const name of renders){
+        const original=window[name];
+        if(typeof original!=='function'||original.confirmedThrowRender)continue;
+        const wrapped=function(...args){if(!unit?.confirmedThrow)return original.apply(this,args);};
+        wrapped.confirmedThrowRender=true;
+        window[name]=wrapped;
+      }
+      const guards={
+        handleTiberiusThrow:[()=> 'tiberius'],
+        confirmLotterieThrow:[()=> 'lotterie',args=>!args[1]],
+        hausThrow:[args=>args[0]==='hoch'?'haushoch':'haustief'],
+        applyMenschThrow:[()=> 'mensch'],applyPlusminusThrow:[()=> 'plusminus'],
+        confirmPlusminusSlotEdit:[()=> 'plusminus'],
+        sichernThrow:[()=> 'sichern'],applyFuchsjagdThrow:[()=> 'fuchsjagd'],
+        indRun:[args=>args[0],args=>args[1]==='throw'],
+        tableRun:[args=>args[0],args=>args[1]==='throw'],
+        sechsRun:[()=> 'sechstage',args=>args[0]==='throw']
+      };
+      for(const [name,[getKey,isThrow=()=>true]] of Object.entries(guards)){
+        const original=window[name];
+        if(typeof original!=='function'||original.confirmedThrow)continue;
+        const wrapped=function(...args){
+          if(unit||!window.KCWurfAdmin?.coupled||!isThrow(args))return original.apply(this,args);
+          const key=getKey(args);
+          const modal={confirmLotterieThrow:'lotterie-throw-modal',hausThrow:'haus-throw-modal',
+            handleTiberiusThrow:'tiberius-throw-modal',confirmPlusminusSlotEdit:'plusminus-edit-modal'}[name];
+          const isOpen=modal&&!document.getElementById(modal)?.classList.contains('hidden')&&document.getElementById(modal);
+          const turn=isOpen?wurfModalTurns.get(key):undefined;
+          return KCWurfApp.mainLegacy(key,args,(...values)=>original.apply(this,values),turn);
+        };
+        wrapped.confirmedThrow=true;
+        window[name]=wrapped;
+      }
     }
     if(typeof showToast==='function'){
       sharedOriginalToast=showToast;
@@ -459,7 +576,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     }
   }
 
-  window.KCTabletSync=Object.freeze({logbookDocuments(){return [current?.inflight,current?.pending].flatMap(batch=>(batch?.documents||[]).filter(d=>d.value?.kind?.startsWith('evening-log')).map(d=>C.clone(d)));},testConnection,status,install,begin,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
+  window.KCTabletSync=Object.freeze({logbookDocuments(){return [current?.inflight,current?.pending].flatMap(batch=>(batch?.documents||[]).filter(d=>d.value?.kind?.startsWith('evening-log')).map(d=>C.clone(d)));},booking,testConnection,status,install,begin,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
   document.addEventListener('click',e=>{if(ready&&!unit&&!current?.recovering)return;if(e.target?.closest?.('#shared-sync-status,.tor-person-backdrop,.kc-kranz-backdrop,.modal-overlay,.haus-modal-overlay'))return;const b=e.target?.closest?.('button,input,select,textarea');if(!b||b.closest('#club-start-screen'))return;const code=b.getAttribute('onclick')||'';if(/^(showMainTab|showSideTab|goToClubSelection|close|kcClose|KCSharedSync)/.test(code))return;e.preventDefault();e.stopImmediatePropagation();},true);
   window.addEventListener('online',()=>{status();void reconnect();});
   window.addEventListener('offline',()=>{if(current?.pending||current?.inflight)current.error='Tablet ist offline';status();});

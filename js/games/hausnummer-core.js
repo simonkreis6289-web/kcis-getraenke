@@ -86,7 +86,7 @@ function hausNextPlayer(mode) {
     if(incomplete.includes(names[idx])){s.currentPlayerIndex=idx;break;}
   }
 }
-async function hausThrow(mode,pins,isGosse=false,chosenPlace=null) {
+async function hausThrow(mode,pins,isGosse=false,chosenPlace=null,kranzValue=undefined) {
   const s=ensureHausState(mode);
   if(!s.active||s.busy)return;
   const name=s.playerOrder[s.currentPlayerIndex],row=s.rows[name];
@@ -96,7 +96,7 @@ async function hausThrow(mode,pins,isGosse=false,chosenPlace=null) {
   const free=row.map((x,i)=>x?null:i).filter(x=>x!==null);
   const place=chosenPlace===null ? (free.length===1?free[0]:Number(document.getElementById('haus-'+mode+'-place')?.value)) : Number(chosenPlace);
   if(!free.includes(place)){showToast('Bitte eine freie Stelle wählen','error');return;}
-  const scored=n===12&&!isGosse&&window.KCKranzUI?await KCKranzUI.select(hausId(mode)):n;if(scored===null)return;
+  const scored=n===12&&!isGosse&&window.KCKranzUI?(kranzValue??await KCKranzUI.select(hausId(mode))):n;if(scored===null)return;
   s.busy=true;
   try {
     const throwData={value:n,isGosse:!!isGosse,physicalThrow:KCThrows.physical(n,isGosse?'gosse':undefined),...(n===12&&!isGosse&&window.KCKranzUI?{kranzValue:scored}:{})};

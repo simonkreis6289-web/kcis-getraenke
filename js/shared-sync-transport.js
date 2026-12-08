@@ -249,7 +249,7 @@
         const hasTabletLog=[...writes.values()].some(row=>row.value?.kind==='evening-log-page');
         if(window.KCEveningLogbook&&!(context.method==='commitTabletBatch'&&hasTabletLog)){
           const documents=[...writes.values()].map(row=>({path:path(row.target),value:row.value,deleted:row.deleted}));
-          for(const row of KCEveningLogbook.documents(root,next,{club,opId:id,sequence:revision,method:context.method,source:context.method==='processDrinkStationCommand'?'Getränkestation':'Hauptapp',documents})){
+          for(const row of KCEveningLogbook.documents(root,next,{club,opId:id,sequence:revision,method:context.method,source:context.source||(context.method==='processDrinkStationCommand'?'Getränkestation':'Hauptapp'),documents})){
             writes.set(row.path,{target:doc(db,...row.path.split('/')),value:row.value});
           }
         }

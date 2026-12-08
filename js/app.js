@@ -5555,6 +5555,7 @@ function showSideTab(mainKey, subKey, el) {
   if (subKey === 'termingruende') kcRenderTerminGruende();
   if (subKey === 'dashboard') kcShowInfo();
   if (subKey === 'getraenkestation') window.KCStationAdmin?.show();
+  if (subKey === 'wurfstation') window.KCWurfAdmin?.show();
   if(typeof renderGameFineSettings==='function')renderGameFineSettings();
   if (['info','notizen'].includes(subKey)) window.KCClubContentApp?.render();
   if (subKey === 'gruppen-einstellungen' && typeof renderGroupSettings === 'function') renderGroupSettings();

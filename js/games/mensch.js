@@ -120,7 +120,7 @@ function getMenschLoserGroups(winnerName, scoreMap, players) {
   return groups;
 }
 
-async function applyMenschThrow(value,kind='') {
+async function applyMenschThrow(value,kind='',kranzValue=undefined) {
   ensureMenschState();
   const players=getMenschPlayers();
   if(!menschState.active||!players.length||menschState.busy)return;
@@ -128,7 +128,7 @@ async function applyMenschThrow(value,kind='') {
   try {
     const current=players[menschState.currentIndex];if(!current)return;
     const pins=Number(value); if(!Number.isInteger(pins)||pins<0||pins>12)return;
-    const scored=pins===12&&window.KCKranzUI?await KCKranzUI.select('mensch'):pins;if(scored===null)return;
+    const scored=pins===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('mensch')):pins;if(scored===null)return;
     const before = {player:current.name,pins,oldScores:{...menschState.scores},oldIndex:menschState.currentIndex, oldWinner:menschState.winner,physicalThrow:KCThrows.physical(pins,kind|| (pins===0?'gosse':undefined))};
     const roll={pins,isGosse:kind==='miss'?false:pins===0,kind:kind||undefined};
     if (!(await changeSoloThrowPenalty(current.name,null,roll))) return;

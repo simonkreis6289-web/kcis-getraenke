@@ -65,11 +65,11 @@ function startSichernGame(){
 }
 function sichernSnapshot(){const s=sichernState;return {secured:{...s.secured},open:{...s.open},teamTurns:{...s.teamTurns},teamTurnVersion:s.teamTurnVersion,currentIndex:s.currentIndex,turnThrows:s.turnThrows.slice(),throwHistory:s.throwHistory.slice(),finished:s.finished,active:s.active,winner:s.winner,ranking:Array.isArray(s.ranking)?s.ranking.slice():[],message:s.message};}
 function sichernAdvance(){const s=sichernState;s.turnThrows=[];s.currentIndex=(s.currentIndex+1)%s.order.length;}
-async function sichernThrow(pins,kind=''){
+async function sichernThrow(pins,kind='',kranzValue=undefined){
   ensureSichernState();const s=sichernState;if(!s.active||s.busy)return;
   pins=Number(pins);if(!Number.isInteger(pins)||pins<0||pins>12)return;
   const key=sichernCurrent(),name=sichernThrower();if(!name)return;
-  const scored=pins===12&&window.KCKranzUI?await KCKranzUI.select('sichern'):pins;if(scored===null)return;
+  const scored=pins===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('sichern')):pins;if(scored===null)return;
   s.busy=true;
   try{
     const roll={pins,isGosse:kind==='miss'?false:pins===0,kind:kind||undefined};

@@ -78,24 +78,24 @@ test('native coverflow uses the browser timeline and changes speed without resta
  assert(started.every(({animation})=>animation.cancelled));
 });
 
-test('team-only throws replace the panel temporarily and leave its stored values intact',()=>{
+test('personal statistics stay visible during team games and mark only actual unattributed legacy throws',()=>{
  const {c,document}=fixture(),M=c.KCEveningCounters,view=c.KCPersonalThrowsView;
  const value={schema:1,rows:[{name:'Simon',nines:1,wreaths:0,pins:9}],throughs:{schema:1,counts:{Simon:2}}};
- const before=JSON.stringify(value);
- const people=[{name:'Simon',present:true}];
+ const before=JSON.stringify(value),people=[{name:'Simon',present:true}];
  const host=document.getElementById('dashboard-personal-throws');
+ const games={
+  tor:{active:true,history:[{kind:'pins',pins:6}]},
+  darts:{active:true,roundThrows:{T1:[{hit:'6'}]}},
+  tannenbaum:{active:true,history:[{number:6}]}
+ };
  for(const {key} of c.KCGameOverview.catalog){
-  const missing=M.hasUnassignedTeamThrows(key,{active:true,eveningStartedAt:'current'},'current');
-  assert.equal(!!missing,['tor','tannenbaum','darts'].includes(key),key);
+  assert.equal(M.hasUnassignedTeamThrows(key,{active:true},'current'),false,key);
+  const missing=M.hasUnassignedTeamThrows(key,games[key],'current');
+  assert.equal(missing,Object.hasOwn(games,key),key);
   view.tv(value,people,null,missing);
-  assert.equal(!!host.querySelector('.kc-personal-team-notice'),!!missing,key);
- }
- view.tv(value,people,null,M.hasUnassignedTeamThrows('tor',{active:true}));
- assert(!host.querySelector('table'));
- for(const game of [null,{active:false},{active:true,finished:true},{active:true,eveningStartedAt:'prior'}]){
-  view.tv(value,people,null,M.hasUnassignedTeamThrows('tor',game,'current'));
-  assert(host.querySelector('table'));
+  assert.equal(!!host.querySelector('.kc-personal-team-notice'),missing,key);
   assert.match(host.querySelector('tbody').textContent,/Simon1029/);
  }
+ assert.equal(M.hasUnassignedTeamThrows('tor',{active:true,history:[{kind:'pins',pins:6,thrower:'Simon'}]}),false);
  assert.equal(JSON.stringify(value),before);
 });

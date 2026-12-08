@@ -80,11 +80,11 @@ async function fuchsjagdFinalize(s){
  if(typeof recordCompletedGame==='function')recordCompletedGame('fuchsjagd',s);
  return true;
 }
-async function applyFuchsjagdThrow(pins,kind=''){
+async function applyFuchsjagdThrow(pins,kind='',kranzValue=undefined){
  ensureFuchsjagdState();const s=fuchsjagdState;if(!s.active||s.busy)return;
  pins=Number(pins);if(!Number.isInteger(pins)||pins<0||pins>12)return;
  const thrower=fuchsjagdCurrentThrower();if(!thrower)return;
- const scored=pins===12&&window.KCKranzUI?await KCKranzUI.select('fuchsjagd'):pins;if(scored===null)return;
+ const scored=pins===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('fuchsjagd')):pins;if(scored===null)return;
  s.busy=true;
  try{
   const roll={pins,isGosse:kind==='miss'?false:pins===0,kind:kind||undefined};

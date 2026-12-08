@@ -1,0 +1,24 @@
+.kc-wurf-names, .wurf-buttons, .wurf-rack, .station .club-game-rack {
+  display: grid;
+  gap: .55rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-block: .8rem;
+}
+.kc-wurf-names { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+.kc-wurf-names button, .wurf-buttons button, .wurf-rack button {
+  min-height: 48px;
+  overflow-wrap: anywhere;
+}
+.wurf-rack, .station .club-game-rack { max-width: 22rem; margin-inline: auto; }
+.wurf-rack button, .station .club-game-pin { min-height: 56px; border-radius: 50%; }
+.wurf-buttons [aria-pressed="true"], .wurf-rack [aria-pressed="true"] {
+  background: #dceaff;
+  border-color: #1e56a0;
+  color: #172b47;
+}
+.wurf-rack button:disabled { opacity: .35; }
+#wurf-board h2 { margin-top: 0; }
+#wurf-board button { touch-action: manipulation; }
+
+.station .club-game-rack { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.55rem; margin-block:.8rem; }
+.station .club-game-pin small { display:block; }
