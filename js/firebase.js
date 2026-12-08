@@ -319,6 +319,21 @@ window.firestoreApi = {
         ?window.KCHotfixRecovery?.repairPhysical332(batch.state,window.KCSharedCore)||batch.state:batch.state;
       const docs=batch.documents.map(row=>{if(typeof row.path!=='string'||!row.path.startsWith('clubs/'+clubId+'/')&&row.path!=='clubs/'+clubId||row.path.split('/').length%2)throw Error('Ungültiger Tablet-Dokumentpfad');return {...row,ref:doc(db,...row.path.split('/'))};});
       const beforeDocs=await Promise.all(docs.map(row=>tx.get(row.ref)));
+      if(batch.wurfGuard){
+        const check=batch.wurfGuard.validated?KCWurf.check:KCWurf.checkTurn;
+        check(current,batch.wurfGuard.evening,batch.wurfGuard.payload,!!batch.wurfCommand);
+      }
+      if(batch.wurfCommand){
+        const {id,rejection,uid,generation}=batch.wurfCommand;
+        const ref=doc(db,'clubs',clubId,'wurfCommands',id);
+        const [request,control]=await Promise.all([tx.get(ref),tx.get(doc(db,'clubs',clubId,'wurfControl','current'))]);
+        const original=request.exists()?request.data():null;
+        if(original?.status!=='queued'||original.uid!==uid||original.generation!==generation||
+           !rejection&&(!control.exists()||control.data().uid!==uid||control.data().generation!==generation))
+          throw window.KCSharedCore.conflict(['Wurfstation']);
+        tx.set(ref,{...original,status:rejection?'rejected':'applied',result:{description:rejection||'Wurf gebucht'}});
+      }
+
       const timestamps=value=>{if(value&&typeof value==='object'&&value._methodName==='serverTimestamp')return serverTimestamp();if(Array.isArray(value))return value.map(timestamps);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).map(([k,v])=>[k,timestamps(v)]));return value;};
       const serialize=value=>timestamps(window.KCSharedCore.normalizeGameData(value));
       tx.set(target,{...current,...serialize(batchState),tabletSequence:batch.sequence,tabletClock:{...(window.KCSharedClock?.captureTablet?.()||{time:window.KCSharedClock?.now()??Date.now()}),sequence:batch.sequence,serverAt:serverTimestamp()}});

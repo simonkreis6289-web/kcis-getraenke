@@ -86,18 +86,18 @@ for(const key of ['haushoch','haustief','plusminus','mensch','sichern','fuchsjag
   else if(['mensch','sichern','fuchsjagd'].includes(key))await a.c[{mensch:'applyMenschThrow',sichern:'sichernThrow',fuchsjagd:'applyFuchsjagdThrow'}[key]](kind==='kranz'?12:pins,kind==='miss'?'miss':'');
   else if(key==='lotterie'){a.run("lotterieEdit={person:'A',colIndex:0}");await a.c.confirmLotterieThrow(kind==='kranz'?12:pins,null,kind==='miss'?'miss':'');}
   else if(key==='tiberius')await a.c.handleTiberiusThrow(kind==='miss'?'durchgeworfen':kind==='kranz'?12:pins);
-  else if(['tannenbaum','darts'].includes(key)){
-   await a.c.gameInputThrow(key,kind==='kranz'?12:pins,kind==='gosse');
-   if(penaltyKey){a.document.getElementById(key+'-penalty-player-select').value='A';await a.c[key==='darts'?'confirmDartsPenaltyPlayer':'confirmTannenbaumPenaltyPlayer']();}
-  }else{
-   if(kind==='pins')a.run('torState.selected='+JSON.stringify(Array.from({length:pins},(_,i)=>i+1)));
-   const pending=a.c.torThrow(kind);for(let i=0;i<30&&!a.document.querySelector('.tor-person-backdrop')&&penaltyKey;i++)await new Promise(r=>setImmediate(r));
-   if(penaltyKey){const modal=a.document.querySelector('.tor-person-backdrop');assert(modal);const buttons=[...modal.querySelectorAll('button')];buttons[0].onclick();buttons.find(b=>/Buchen/.test(b.textContent)).onclick();}
-   await pending;
+  else {
+   const pending=key==='tor'?(()=>{
+    if(kind==='pins')a.run('torState.selected='+JSON.stringify(Array.from({length:pins},(_,i)=>i+1)));
+    return a.c.torThrow(kind);
+   })():a.c.gameInputThrow(key,kind==='kranz'?12:pins,kind==='gosse');
+   for(let i=0;i<30&&!a.document.querySelector('.kc-wurf-names');i++)await new Promise(r=>setImmediate(r));
+   const name=[...a.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.textContent==='A');
+   assert(name,key+' asks for the thrower');name.onclick();await pending;
   }
   const after=copy(a.run('getFirestoreState()'));assert.equal(after.eveningCounters.throws,1,key+' '+kind+' throw recorded');assert.deepEqual(after.eveningCounters,expected,key+' '+kind+' physical metrics');
   if(penaltyKey){assert.equal(after.persons.find(p=>p.name===(kind==='gosse'?'A':'B')).strafen[penaltyKey],1,key+' '+kind+' fine');}
-  if(['tannenbaum','darts','tor'].includes(key)&&!penaltyKey)assert.equal(after.personalThrows.rows.length,0,key+' unassigned normal throw');else assert.equal(after.personalThrows.rows.find(p=>p.name==='A').throws,1,key+' personal throw');
+  assert.equal(after.personalThrows.rows.find(p=>p.name==='A').throws,1,key+' personal throw');
   const undo={haushoch:()=>a.c.undoHausThrow('hoch'),haustief:()=>a.c.undoHausThrow('tief'),plusminus:()=>a.c.undoPlusminusThrow(),mensch:()=>a.c.undoMenschThrow(),sichern:()=>a.c.undoSichernThrow(),fuchsjagd:()=>a.c.undoFuchsjagdThrow(),lotterie:()=>a.c.undoLotterieThrow(),tiberius:()=>a.c.undoLastTiberiusThrow(),tannenbaum:()=>a.c.undoLastTannenbaumThrow(),darts:()=>a.c.undoDartsAction(),tor:()=>a.c.undoTorThrow()};await undo[key]();
   assert.equal(after.personalThrows.throughs.counts.A||0,kind==='miss'?1:0,key+' personally attributed through throw');
   const reverted=copy(a.run('getFirestoreState()'));assert.equal(reverted.personalThrows.throughs.counts.A||0,0);assert.deepEqual(reverted.eveningCounters,copy(M.empty()),key+' '+kind+' undo counters');assert.equal(reverted.personalThrows.rows.length,0,key+' '+kind+' undo personal');assert(reverted.persons.every(p=>Object.values(p.strafen).every(n=>n===0)),key+' '+kind+' undo fines');

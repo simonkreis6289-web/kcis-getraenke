@@ -633,10 +633,10 @@ function closeLotterieThrowModal() {
 }
 
 async function confirmLotterieThrow(
-  value, undo = null, kind = ''
+  value, undo = null, kind = '', kranzValue = undefined
 ) {
   ensureLotterieState();
-  const scored=!undo&&value===12&&window.KCKranzUI?await KCKranzUI.select('lotterie'):value;if(!undo&&scored===null)return;
+  const scored=!undo&&value===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('lotterie')):value;if(!undo&&scored===null)return;
 
   const personName =
     undo ? undo.personName : lotterieEdit.person;

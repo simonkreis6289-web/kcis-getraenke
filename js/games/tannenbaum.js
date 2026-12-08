@@ -65,6 +65,9 @@ function openTannenbaumThrowModal(team) {
   if(typeof gameSetupTeamMap==='function'&&!tannenbaumState.active&&!tannenbaumState.history?.length)tannenbaumState.participantTeams=gameSetupTeamMap('tannenbaum');
 
   tannenbaumThrowTeam = team;
+  const turn=window.KCWurfApp?.modalTurn('tannenbaum');
+  const choose=(kind,pins)=>KCWurfApp.modalChoice('tannenbaum',team,{kind,...(pins===undefined?{}:{pins})},turn);
+
 
   const title = document.getElementById('tannenbaum-throw-title');
   const grid = document.getElementById('tannenbaum-number-grid');
@@ -85,10 +88,10 @@ function openTannenbaumThrowModal(team) {
 
     if (n === 9) {
       btn.onclick = () => {
-        openTannenbaumPenaltyPlayerModal('9er', team, 9);
+        return turn?choose('9er'):openTannenbaumPenaltyPlayerModal('9er',team,9);
       };
     } else {
-      btn.onclick = () => handleTannenbaumThrow(n);
+      btn.onclick = () => turn?choose('pins',n):handleTannenbaumThrow(n);
     }
 
     grid.appendChild(btn);
@@ -99,7 +102,7 @@ function openTannenbaumThrowModal(team) {
   kranzBtn.className = 'tannenbaum-number-btn special kranz';
   kranzBtn.innerHTML = '👑<br><span>Kranz</span>';
   kranzBtn.onclick = () => {
-    openTannenbaumPenaltyPlayerModal('kranz', team, null);
+    return turn?choose('kranz'):openTannenbaumPenaltyPlayerModal('kranz',team,null);
   };
   grid.appendChild(kranzBtn);
 
@@ -108,16 +111,26 @@ function openTannenbaumThrowModal(team) {
   gosseBtn.className = 'tannenbaum-number-btn special gosse';
   gosseBtn.innerHTML = '💀<br><span>Gosse</span>';
   gosseBtn.onclick = () => {
-    openTannenbaumPenaltyPlayerModal('gosse', team, null);
+    return turn?choose('gosse'):openTannenbaumPenaltyPlayerModal('gosse',team,null);
   };
   grid.appendChild(gosseBtn);
+  if(turn){
+    const zero=document.createElement('button');zero.type='button';zero.className='tannenbaum-number-btn';
+    zero.textContent='0 · Durchgeworfen';zero.onclick=()=>choose('miss');grid.append(zero);
+  }
+
 
   document
     .getElementById('tannenbaum-throw-modal')
     ?.classList.remove('hidden');
 }
   
-function openTannenbaumPenaltyPlayerModal(type, team, number = null) {
+async function openTannenbaumPenaltyPlayerModal(type, team, number = null) {
+  if(window.KCWurfApp){
+    closeTannenbaumThrowModal();
+    return KCWurfApp.chooseTeam('tannenbaum',team,{kind:type==='durchgeworfen'?'miss':type});
+  }
+
   pendingTannenbaumPenaltyThrow = {
     type,
     team,
@@ -248,16 +261,16 @@ function refreshTannenbaumPenaltyUI() {
   }
 }
   
-async function confirmTannenbaumPenaltyPlayer() {
+async function confirmTannenbaumPenaltyPlayer(command=null) {
   ensureTannenbaumState();
 
-  if (!pendingTannenbaumPenaltyThrow) return;
+  if (!command&&!pendingTannenbaumPenaltyThrow) return;
 
   const select = document.getElementById(
     'tannenbaum-penalty-player-select'
   );
 
-  const personName = select?.value || '';
+  const personName = command?.thrower || select?.value || '';
 
   if (!personName) {
     showToast('Bitte Person auswählen', 'error');
@@ -268,7 +281,7 @@ async function confirmTannenbaumPenaltyPlayer() {
     type,
     team,
     number
-  } = pendingTannenbaumPenaltyThrow;
+  } = command||pendingTannenbaumPenaltyThrow;
 
   document
     .getElementById('tannenbaum-penalty-player-modal')
@@ -287,6 +300,7 @@ async function confirmTannenbaumPenaltyPlayer() {
 
     pendingTannenbaumPenaltyThrow = null;
 
+    if(command)return confirmTannenbaumKranzNumber(command.kranzValue);
     if(window.KCKranzUI){const value=await KCKranzUI.select('tannenbaum');if(value===null){pendingTannenbaumKranzChoice=null;return;}return confirmTannenbaumKranzNumber(value);}
     openTannenbaumKranzNumberModal();
     return;
@@ -303,7 +317,7 @@ const booking = await bookTannenbaumPenalty(
 
   if (type === '9er' && number === 9) {
     tannenbaumThrowTeam = team;
-    handleTannenbaumThrow(9,personName,'9er');
+    handleTannenbaumThrow(9,personName,'9er',team);
 
       const latestEntry = tannenbaumState.history?.[0];
 
@@ -669,7 +683,7 @@ const booking = await bookTannenbaumPenalty(
 
   tannenbaumThrowTeam = team;
 
-  handleTannenbaumThrow(number,thrower,'kranz');
+  handleTannenbaumThrow(number,thrower,'kranz',team);
 
   const latestEntry = tannenbaumState.history?.[0];
 
@@ -865,17 +879,26 @@ function resetTannenbaumGame() {
 }
 
 
-function handleTannenbaumThrow(number,personName='',specialType='') {
+function applyTannenbaumThrow({kind,pins,thrower,kranzValue}){
+  const team=tannenbaumState.currentTeam;
+  if(kind==='pins')return handleTannenbaumThrow(pins,thrower,'',team);
+  return confirmTannenbaumPenaltyPlayer({type:kind==='miss'?'durchgeworfen':kind,team,number:kind==='9er'?9:0,thrower,kranzValue});
+}
+
+function handleTannenbaumThrow(number,personName='',specialType='',assignedTeam=null) {
+  if(window.KCWurfApp&&!assignedTeam){
+    const team=tannenbaumThrowTeam;
+    closeTannenbaumThrowModal();
+    return KCWurfApp.chooseTeam('tannenbaum',team,{kind:'pins',pins:number});
+  }
   dashboardActiveGame = "tannenbaum";
   ensureTannenbaumState();
   if(typeof gameSetupTeamMap==='function'&&!tannenbaumState.participantTeams)tannenbaumState.participantTeams=gameSetupTeamMap('tannenbaum');
   tannenbaumState.active = true;
   if (!tannenbaumState.startedAt) tannenbaumState.startedAt = new Date().toISOString();
 
-  const team = tannenbaumThrowTeam;
+  const team = assignedTeam||tannenbaumThrowTeam;
   if (!team) return;
-
-  // No additional player selection for unassigned ordinary team throws.
   const otherTeam = getOtherTeam(team);
   const own = tannenbaumState.teams[team];
   const other = tannenbaumState.teams[otherTeam];

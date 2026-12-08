@@ -1,7 +1,11 @@
 import {stationClient} from './station-client.js';
 
-const $=id=>document.getElementById('kc-station-'+id);
-const client=stationClient();
+function manage(kind){
+const isWurf=kind==='wurf',device=isWurf?'Wurfstation':'Getränkehandy';
+const $=id=>document.getElementById((isWurf?'kc-wurf-':'kc-station-')+id);
+const client=stationClient(false,kind);
+const storageKey=club=>'kc-'+(isWurf?'wurf':'station')+'-pairing-'+club;
+
 let club='', signedIn=false, control=null, pairing=null, presence=null, code='', busy=false, draining=false;
 let queue=[], stops=[], stopPairing=null, managementError='';
 const errorText=error=>error?.code==='permission-denied'?'Firebase hat den Zugriff verweigert. Prüfe die Spielleitungsfreigabe und die Firestore-Regeln.':error?.message||'Firebase antwortet nicht.';
@@ -13,7 +17,7 @@ function render(){
  $('login').hidden=signedIn;
  $('management').hidden=!signedIn;
  $('status').textContent=managementError||(!signedIn?'Mit einem freigegebenen Spielleitungskonto anmelden.':
-  !club?'Bitte einen Club öffnen.':control?.uid?(control.label||'Getränkehandy')+' · '+(Date.now()-fresh<85000?'Verbunden':'Kein aktueller Kontakt'):'Kein Getränkehandy freigegeben');
+  !club?'Bitte einen Club öffnen.':control?.uid?(control.label||device)+' · '+(Date.now()-fresh<85000?'Verbunden':'Kein aktueller Kontakt'):'Keine Gerätefreigabe vorhanden');
  $('last').textContent=date(fresh);
  $('pair').disabled=busy||!signedIn||!club||!navigator.onLine;
  $('revoke').disabled=busy||!control?.uid||!navigator.onLine;
@@ -25,10 +29,10 @@ function render(){
  $('reject').hidden=pairing?.status!=='requested';
  $('approve').disabled=busy;$('reject').disabled=busy;
  $('request').textContent=pairing?.status==='requested'?'Anfrage von '+pairing.label+' · bitte am Tablet bestätigen.':
-  'Mit dem Getränkehandy scannen. Gültig bis '+date(time(pairing?.expiresAt))+'.';
+  'Mit dem Gerät scannen. Gültig bis '+date(time(pairing?.expiresAt))+'.';
 }
 function drawCode(){
- const url=new URL('getraenkestation.html',location.href);
+ const url=new URL(isWurf?'wurfstation.html':'getraenkestation.html',location.href);
  url.hash=new URLSearchParams({club,code}).toString();
  const qr=window.qrcode(0,'M');
  qr.addData(url.href);qr.make();
@@ -46,7 +50,7 @@ function watchPairing(){
  drawCode();
  stopPairing=client.watchPairing(club,code,value=>{
   pairing=value;
-  if(['approved','rejected'].includes(value?.status))localStorage.removeItem('kc-station-pairing-'+club);
+  if(['approved','rejected'].includes(value?.status))localStorage.removeItem(storageKey(club));
   render();
  },error=>{managementError=errorText(error);render();});
 }
@@ -56,7 +60,7 @@ function connect(){
  for(const stop of stops)stop();
  stops=[];stopPairing?.();stopPairing=null;pairing=null;control=null;presence=null;queue=[];code='';club=next;
  if(club){
-  code=localStorage.getItem('kc-station-pairing-'+club)||'';
+  code=localStorage.getItem(storageKey(club))||'';
   watchPairing();
   const failed=error=>{managementError=errorText(error);render();};
   stops=[
@@ -78,7 +82,8 @@ async function drain(){
  try{
   await flush();
   if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
-  await window.firestoreApi.processDrinkStationCommand(target,id);
+  if(isWurf){const entry=queue.find(row=>row.id===id);if(entry)await window.KCWurfApp.process(target,entry);}
+  else await window.firestoreApi.processDrinkStationCommand(target,id);
   await flush();
   queue=queue.filter(row=>row.id!==id||target!==club);
   if(target===club&&selectedClub()===target)renderAll();
@@ -108,22 +113,23 @@ $('pair').onclick=()=>action(async()=>{
  const target=club;
  const next=await client.createPairing(target);
  if(target!==club)return;
- code=next;localStorage.setItem('kc-station-pairing-'+club,code);watchPairing();
+ code=next;localStorage.setItem(storageKey(club),code);watchPairing();
 });
 $('approve').onclick=()=>action(async()=>{await flush();await client.approve(club,code,true);});
 $('reject').onclick=()=>action(()=>client.approve(club,code,false));
-$('revoke').onclick=()=>{if(confirm('Buchungsrechte des Getränkehandys widerrufen?'))void action(async()=>{await flush();await client.revoke(club);});};
+$('revoke').onclick=()=>{if(confirm('Buchungsrechte für dieses Gerät widerrufen?'))void action(async()=>{await flush();await client.revoke(club);});};
 $('reset').onclick=()=>action(async()=>{
  if(control?.uid){await flush();await client.revoke(club);}
  if(pairing?.status==='requested'&&time(pairing.expiresAt)>Date.now())await client.approve(club,code,false);
- localStorage.removeItem('kc-station-pairing-'+club);code='';watchPairing();
+ localStorage.removeItem(storageKey(club));code='';watchPairing();
 });
 client.onAuth(async identity=>{
  signedIn=!!identity&&(await identity.getIdTokenResult()).claims.kcOperator===true;
  connect();
  if(signedIn)void window.KCTabletSync?.reconnect();
 });
-window.KCStationAdmin={
+const administration={
+ get coupled(){return !!control?.uid&&club===selectedClub();},
  show(){connect();render();},
  async beforeClose(){
   try{
@@ -140,3 +146,7 @@ window.KCStationAdmin={
  }
 };
 setInterval(()=>{connect();if(club)render();void drain();},3000);
+return administration;
+}
+window.KCStationAdmin=manage('drink');
+if(document.getElementById('kc-wurf-login'))window.KCWurfAdmin=manage('wurf');

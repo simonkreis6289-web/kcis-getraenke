@@ -18,20 +18,21 @@ export async function tabletFirebaseAuth(){
 
 const confirmed=(listener,snapshot)=>{if(!snapshot.metadata.fromCache&&!snapshot.metadata.hasPendingWrites)listener(snapshot);};
 
-export function stationClient(device=false){
- const app=device?initializeApp(getApp().options,'kc-drink-device'):getApp();
+export function stationClient(device=false,kind='drink'){
+ const app=device?initializeApp(getApp().options,'kc-'+kind+'-device'):getApp();
+ const prefix=kind==='wurf'?'wurf':'station';
  const auth=getAuth(app),db=getFirestore(app);
  const clubRef=(club,...path)=>{
   if(!validClub(club))throw Error('Ungültiger Club.');
   return doc(db,'clubs',club,...path);
  };
- const control=club=>clubRef(club,'stationControl','current');
+ const control=club=>clubRef(club,prefix+'Control','current');
  const pairing=(club,code)=>{
   if(!validCode(code))throw Error('Ungültiger Kopplungscode.');
-  return clubRef(club,'stationPairings',code);
+  return clubRef(club,prefix+'Pairings',code);
  };
- const command=(club,id)=>clubRef(club,'stationCommands',id);
- const place=club=>collection(db,'clubs',club,'stationCommands');
+ const command=(club,id)=>clubRef(club,prefix+'Commands',id);
+ const place=club=>collection(db,'clubs',club,prefix+'Commands');
  const value=snap=>snap.exists()?snap.data():null;
  const watch=(ref,next,error)=>onSnapshot(ref,{includeMetadataChanges:true},snap=>confirmed(next,snap),error);
  const watchDoc=(ref,next,error)=>watch(ref,snap=>next(value(snap)),error);
@@ -46,7 +47,7 @@ export function stationClient(device=false){
   signOut:()=>signOut(auth),onAuth:next=>onIdTokenChanged(auth,next),
   watchControl:(club,next,error)=>watchDoc(control(club),next,error),
   watchPairing:(club,code,next,error)=>watchDoc(pairing(club,code),next,error),
-  watchPresence:(club,next,error)=>watchDoc(clubRef(club,'stationPresence','current'),next,error),
+  watchPresence:(club,next,error)=>watchDoc(clubRef(club,prefix+'Presence','current'),next,error),
   watchRoot:(club,next,error,offline)=>onSnapshot(clubRef(club,'state','current'),{includeMetadataChanges:true},snapshot=>{
    if(snapshot.metadata.fromCache)offline?.();
    else confirmed(row=>next(value(row)),snapshot);
@@ -83,7 +84,7 @@ export function stationClient(device=false){
   async revoke(club){await setDoc(control(club),{uid:'',label:'',generation:challenge(),pairedAt:serverTimestamp(),pairingCode:''});},
   async heartbeat(club,configuration){
    const identity=await user();
-   await setDoc(clubRef(club,'stationPresence','current'),{uid:identity.uid,generation:configuration.generation,at:serverTimestamp()});
+   await setDoc(clubRef(club,prefix+'Presence','current'),{uid:identity.uid,generation:configuration.generation,at:serverTimestamp()});
   },
   async submit(club,id,entry){
    const identity=await user(),ref=command(club,id);
@@ -98,6 +99,7 @@ export function stationClient(device=false){
    });
   },
   async readCommand(club,id){return value(await getDocFromServer(command(club,id)));},
+  async readRoot(club){return value(await getDocFromServer(clubRef(club,'state','current')));},
   async readControl(club){return value(await getDocFromServer(control(club)));}
  };
 }

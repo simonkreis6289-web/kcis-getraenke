@@ -80,6 +80,9 @@ function openDartsThrowModal(team) {
   }
 
   dartsThrowTeam = team;
+  const turn=window.KCWurfApp?.modalTurn('darts');
+  const choose=(kind,pins)=>KCWurfApp.modalChoice('darts',team,{kind,...(pins===undefined?{}:{pins})},turn);
+
 
   const title = document.getElementById('darts-throw-title');
   const grid = document.getElementById('darts-number-grid');
@@ -97,9 +100,9 @@ function openDartsThrowModal(team) {
     btn.innerHTML = `${n}<br><span style="font-size:0.72rem;">${value} Punkte</span>`;
 
     if (n === 9) {
-      btn.onclick = () => openDartsPenaltyPlayerModal('9er', team, value);
+      btn.onclick = () => turn?choose('9er'):openDartsPenaltyPlayerModal('9er',team,value);
     } else {
-      btn.onclick = () => handleDartsThrow(String(n));
+      btn.onclick = () => turn?choose('pins',n):handleDartsThrow(String(n));
     }
 
     grid.appendChild(btn);
@@ -110,7 +113,7 @@ function openDartsThrowModal(team) {
   const kranzBtn = document.createElement('button');
   kranzBtn.className = 'darts-number-btn kranz';
   kranzBtn.textContent = window.KCKranzUI?KCKranzUI.label('darts'):('Kranz ('+kranzValue+')');
-  kranzBtn.onclick = () => openDartsPenaltyPlayerModal('kranz', team, kranzValue);
+  kranzBtn.onclick = () => turn?choose('kranz'):openDartsPenaltyPlayerModal('kranz',team,kranzValue);
   grid.appendChild(kranzBtn);
 
   [
@@ -120,7 +123,7 @@ function openDartsThrowModal(team) {
     const btn = document.createElement('button');
     btn.className = 'darts-number-btn kranz';
     btn.innerHTML = `${item.label}<br><span style="font-size:0.72rem;">0 Punkte</span>`;
-    btn.onclick = () => openDartsPenaltyPlayerModal(item.type, team, item.points);
+    btn.onclick = () => turn?choose(item.type==='durchgeworfen'?'miss':item.type):openDartsPenaltyPlayerModal(item.type,team,item.points);
     grid.appendChild(btn);
   });
 
@@ -132,7 +135,12 @@ function closeDartsThrowModal() {
   dartsThrowTeam = null;
 }
 
-function openDartsPenaltyPlayerModal(type, team, points) {
+async function openDartsPenaltyPlayerModal(type, team, points) {
+  if(window.KCWurfApp){
+    closeDartsThrowModal();
+    return KCWurfApp.chooseTeam('darts',team,{kind:type==='durchgeworfen'?'miss':type});
+  }
+
   pendingDartsPenalty = { type, team, points };
 
   const title = document.getElementById('darts-penalty-player-title');
@@ -166,10 +174,10 @@ function closeDartsPenaltyPlayerModal() {
   pendingDartsPenalty = null;
 }
 
-async function confirmDartsPenaltyPlayer() {
-  if (!pendingDartsPenalty||dartsPenaltyBusy) return;
+async function confirmDartsPenaltyPlayer(command=null) {
+  if ((!command&&!pendingDartsPenalty)||dartsPenaltyBusy) return;
 
-  const personName =
+  const personName = command?.thrower ||
     document.getElementById(
       'darts-penalty-player-select'
     )?.value || '';
@@ -186,12 +194,12 @@ async function confirmDartsPenaltyPlayer() {
     type,
     team,
     points:rawPoints
-  } = pendingDartsPenalty;
+  } = command||pendingDartsPenalty;
   if(type==='milestone'){
     dartsThrowTeam=team;closeDartsPenaltyPlayerModal();
     return handleDartsThrow(String(rawPoints),personName);
   }
-  const points=type==='kranz'&&window.KCKranzUI?await KCKranzUI.select('darts'):rawPoints;if(points===null)return;
+  const points=command?rawPoints:type==='kranz'&&window.KCKranzUI?await KCKranzUI.select('darts'):rawPoints;if(points===null)return;
 
   const key = getPenaltyKeyByType(type);
 
@@ -281,14 +289,17 @@ async function confirmDartsPenaltyPlayer() {
   }finally{dartsPenaltyBusy=false;}
 }
 
-async function handleDartsThrow(hitKey,personName='') {
+async function handleDartsThrow(hitKey,personName='',assignedTeam=null) {
   ensureDartsState();
 
-  const team = dartsThrowTeam;
+  const team = assignedTeam||dartsThrowTeam;
 
   if (!['T1','T2'].includes(team)||!dartsState.active||dartsState.winner) return;
 
-  // Ordinary team throws stay unassigned; statistics never request an extra thrower.
+  if(window.KCWurfApp&&!assignedTeam){
+    closeDartsThrowModal();
+    return KCWurfApp.chooseTeam('darts',team,{kind:'pins',pins:Number(hitKey)});
+  }
 
   const rawValue = parseInt(
     dartsState.valueMap[hitKey] ??
@@ -316,6 +327,13 @@ async function handleDartsThrow(hitKey,personName='') {
     `${getTeamLabel(team)} +${value} Punkte`,
     'success'
   );
+}
+
+function applyDartsThrow({kind,pins,thrower,kranzValue}){
+  const team=dartsState.currentTeam;
+  if(kind==='pins')return handleDartsThrow(String(pins),thrower,team);
+  const points=kind==='kranz'?kranzValue:kind==='9er'?dartsState.valueMap[9]??9:0;
+  return confirmDartsPenaltyPlayer({type:kind==='miss'?'durchgeworfen':kind,team,points,thrower});
 }
 
 function getDartsRoundTotal(team) {

@@ -496,7 +496,7 @@ function tiberiusNextThrower(){
  tiberiusState.currentPlayerIndex=((Number(tiberiusState.currentPlayerIndex)||0)+1)%length;
  renderAll();persistState();return true;
 }
-async function handleTiberiusThrow(value){
+async function handleTiberiusThrow(value,kranzValue=undefined){
  ensureTiberiusState();
  if(!tiberiusState.active||tiberiusState.finished||tiberiusAutoBusy)return;
  if(window.KCSharedSync&&!window.KCSharedSync.ready){showToast('Firebase nicht bestätigt. Bitte zuerst Verbindung wiederherstellen.','error');return;}
@@ -513,7 +513,7 @@ async function handleTiberiusThrow(value){
  }
  const thrower=tiberiusThrower();
  if(!thrower){showToast('Kein aktueller Werfer vorhanden','error');return;}
- const scored=value==='durchgeworfen'?0:value===12&&window.KCKranzUI?await KCKranzUI.select('tiberius'):value;
+ const scored=value==='durchgeworfen'?0:value===12&&window.KCKranzUI?(kranzValue??await KCKranzUI.select('tiberius')):value;
  if(scored===null)return;
  const oldScore=Number(tiberiusState.score)||0,newScore=oldScore+Number(scored);
  const list=tiberiusState.playerOrder.slice();

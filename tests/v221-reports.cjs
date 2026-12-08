@@ -132,8 +132,17 @@ test('every game can open its own settings and return to its start page; Tagesku
 });
 test('Darts and Tannenbaum undo remove the exact own Kranz event and its associated fines',async()=>{
  const db=database({[rootPath]:initial()}),a=fullApp(db);await a.select();a.run("persons[0].tisch='T1';persons[1].tisch='T2';extraGameSettings={...extraGameSettings,kranzRules:{darts:{mode:'fixed',value:8},tannenbaum:{mode:'fixed',value:8}}};persistState()");
- await a.c.startDartsGame();a.c.openDartsPenaltyPlayerModal('kranz','T1',8);a.document.getElementById('darts-penalty-player-select').value='A';await a.c.confirmDartsPenaltyPlayer();assert.equal(a.run('penaltyStatsLog.length'),1);assert.equal(a.run('persons[1].strafen.nine'),1);await a.c.deleteDartsThrow('T1',0);assert.equal(a.run('penaltyStatsLog.length'),0);assert.equal(a.run('persons[1].strafen.nine'),0);
- await a.c.startTannenbaumSetup();a.c.openTannenbaumPenaltyPlayerModal('kranz','T1',null);a.document.getElementById('tannenbaum-penalty-player-select').value='A';await a.c.confirmTannenbaumPenaltyPlayer();assert.equal(a.run('penaltyStatsLog.length'),1);assert.equal(a.run('persons[1].strafen.nine'),1);await a.c.undoLastTannenbaumThrow();assert.equal(a.run('penaltyStatsLog.length'),0);assert.equal(a.run('persons[1].strafen.nine'),0);
+ async function assign(pending){
+  for(let i=0;i<20&&!a.document.querySelector('.kc-wurf-names');i++)await new Promise(resolve=>setImmediate(resolve));
+  const player=a.document.querySelector('.kc-wurf-names button');
+  assert(player);player.onclick();assert(await pending);
+ }
+ await a.c.startDartsGame();await assign(a.c.openDartsPenaltyPlayerModal('kranz','T1',8));
+ assert.equal(a.run('penaltyStatsLog.length'),1);assert.equal(a.run('persons[1].strafen.nine'),1);
+ await a.c.deleteDartsThrow('T1',0);assert.equal(a.run('penaltyStatsLog.length'),0);assert.equal(a.run('persons[1].strafen.nine'),0);
+ await a.c.startTannenbaumSetup();await assign(a.c.openTannenbaumPenaltyPlayerModal('kranz','T1',null));
+ assert.equal(a.run('penaltyStatsLog.length'),1);assert.equal(a.run('persons[1].strafen.nine'),1);
+ await a.c.undoLastTannenbaumThrow();assert.equal(a.run('penaltyStatsLog.length'),0);assert.equal(a.run('persons[1].strafen.nine'),0);
 });
 test('correcting a Lotterie Kranz to a nine and then a normal throw does not accumulate own hits',async()=>{
  const db=database({[rootPath]:initial()}),a=fullApp(db);await a.select();a.run("extraGameSettings={...extraGameSettings,kranzRules:{lotterie:{mode:'fixed',value:8}}};persistState()");a.document.getElementById('lotterie-column-count').value='1';await a.c.prepareLotterieColumns();await a.c.startLotterieGameFinal('A');

@@ -70,6 +70,11 @@ function assertDashboard(db,key){
  Object.defineProperty(d.document.getElementById('game-select'),'value',{value:key,writable:true});d.c.window.dashboardTest.connect('club','Test');
  assert(!d.document.querySelector('#game-body .placeholder'),key+' TV renders a game');assert(d.document.getElementById('game-body').textContent.includes('A'),key+' TV renders participants');
 }
+async function assignThrow(app,promise,name){
+ for(let i=0;i<20&&!app.document.querySelector('.kc-wurf-names');i++)await new Promise(resolve=>setImmediate(resolve));
+ const person=[...app.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.textContent===name);
+ assert(person);person.onclick();return promise;
+}
 const legacyCases={
  tannenbaum:async a=>{await a.c.startTannenbaumSetup();await a.c.finishTannenbaumGame();},
  darts:async a=>{await a.c.startDartsGame();a.run('dartsState.scores.T1=1;dartsState.roundThrows.T1=[{value:2,thrower:"A",createdAt:new Date().toISOString()}]');await a.c.finishDartsRound();},
@@ -81,7 +86,7 @@ const legacyCases={
  haustief:async a=>{await a.c.startHausGame('tief');for(let i=0;i<12;i++)await a.c.hausThrow('tief',1+i%4,false,Math.floor(i/4));},
  sichern:async a=>{await a.c.startSichernGame();a.run('sichernState.secured.A=sichernState.target');await a.c.finishSichernGame('A');},
  fuchsjagd:async a=>{await a.c.startFuchsjagdGame();for(let i=0;i<4;i++){await a.c.applyFuchsjagdThrow(1);await a.c.applyFuchsjagdThrow(1);await a.c.applyFuchsjagdThrow(3);}},
- tor:async a=>{await a.c.startTorGame();a.run('Object.assign(torState,{coinPending:false,current:"T1",standing:[1],selected:[1],scores:{T1:4,T2:0}})');await a.c.torThrow('pins');}
+ tor:async a=>{await a.c.startTorGame();a.run('Object.assign(torState,{coinPending:false,current:"T1",standing:[1],selected:[1],scores:{T1:4,T2:0}});persistState()');await assignThrow(a,a.c.torThrow('pins'),'A');}
 };
 test('legacy game header buttons switch the actual turn without adding penalties or throws',{timeout:60000},async()=>{
  const db=database({[rootPath]:roster()}),a=fullApp(db);await a.select();
@@ -123,10 +128,9 @@ test('shared undo reverses a Lotterie correction, a Darts penalty and a winning 
  assert.equal(db.root().persons[0].strafen.gosse,0);
  await undo('lotterie');assert.equal(db.root().lotterieState.throws.A[0],null);
 
- await a.c.startDartsGame();a.run('dartsThrowTeam="T1"');await a.c.handleDartsThrow('1');
- a.run('pendingDartsPenalty={type:"gosse",team:"T2",points:0}');
- a.document.getElementById('darts-penalty-player-select').innerHTML='<option value="B">B</option>';
- await a.c.confirmDartsPenaltyPlayer();
+ await a.c.startDartsGame();a.run('dartsThrowTeam="T1"');
+ await assignThrow(a,a.c.handleDartsThrow('1'),'A');
+ await assignThrow(a,a.c.openDartsPenaltyPlayerModal('gosse','T2',0),'B');
  assert.equal(a.run('persons[1].strafen.gosse'),1);
  await undo('darts');
  assert.equal(db.root().persons[1].strafen.gosse,0);

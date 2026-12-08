@@ -34,11 +34,10 @@
   return {gutters:+gutter,nines:+nine,wreaths:+wreath,throws:1,pins:wreath?8:gutter||kind==='miss'||kind==='durchgeworfen'?0:nine?9:Number.isInteger(n)&&n>=0&&n<=9?n:0,...(kind==='vorbei'?{notThrough:true}:{})};
  }
  function session(key,s){const v=key==='tannenbaum'&&s?.closedRound?.state?s.closedRound.state:s;return v?.id||v?.startedAt||'';}
- // These inputs record the team on ordinary throws and only ask for names on selected events.
  const teamThrowGames=new Set(['tannenbaum','darts','tor']);
  function hasUnassignedTeamThrows(key,game,evening){
-  return teamThrowGames.has(key)&&!!game?.active&&!game.finished&&
-   (!game.eveningStartedAt||!evening||game.eveningStartedAt===evening);
+  return teamThrowGames.has(key)&&(!game?.eveningStartedAt||!evening||game.eveningStartedAt===evening)
+   &&entries(key,game).some(([,stats,name])=>stats.throws&&!name);
  }
  // IDs are stable under correction and undo, independent of scoring and penalty receipts.
  function entries(key,s,legacy=false){
@@ -219,9 +218,18 @@
    add(rows,1);
   }
   const m=manual(after);add(manual(before),-1);add(m,1);for(const [id] of m)remaining.add(id);
-  after.personalThrows={...previous,schema:1,partial:previous?.partial??true,rows:[...totals].filter(([,r])=>r.throws>0).map(([name,r])=>({name,...normalize(r)})),excluded:[...excluded].filter(id=>remaining.has(id)),throughs:{schema:1,since:throughs?.since||'V338',counts:Object.fromEntries(Object.entries(throughCounts).map(([name,n])=>[name,Math.max(0,n)])),excluded:[...throughExcluded].filter(id=>remaining.has(id))}};
+  const unassigned=new Set(previous?.unassigned||[]);
+  for(const key of teamThrowGames){
+   const a=before[key+'State'],b=after[key+'State'];
+   for(const [id,,name] of entries(key,b))if(!name)unassigned.add(id);
+   if(session(key,a)===session(key,b)){
+    const present=new Set(entries(key,b).map(([id])=>id));
+    for(const [id,,name] of entries(key,a))if(!name&&!present.has(id))unassigned.delete(id);
+   }
+  }
+  after.personalThrows={...previous,schema:1,partial:previous?.partial??true,unassigned:[...unassigned],rows:[...totals].filter(([,r])=>r.throws>0).map(([name,r])=>({name,...normalize(r)})),excluded:[...excluded].filter(id=>remaining.has(id)),throughs:{schema:1,since:throughs?.since||'V338',counts:Object.fromEntries(Object.entries(throughCounts).map(([name,n])=>[name,Math.max(0,n)])),excluded:[...throughExcluded].filter(id=>remaining.has(id))}};
  }
- function personalArchive(value){return value?.schema===1?{schema:1,partial:!!value.partial,rows:value.rows||[],...(value.throughs?{throughs:{schema:1,since:value.throughs.since,counts:{...value.throughs.counts}}}:{})}:null;}
+ function personalArchive(value){return value?.schema===1?{schema:1,partial:!!value.partial,...(value.unassigned?.length?{unassignedCount:value.unassigned.length}:{}),rows:value.rows||[],...(value.throughs?{throughs:{schema:1,since:value.throughs.since,counts:{...value.throughs.counts}}}:{})}:null;}
  function transition(before,after,gameKeys){
   personalTransition(before,after,gameKeys);
   if(before.eveningResetOp!==after.eveningResetOp&&after.eveningResetOp){after.eveningCounterExcluded={};after.eveningMilestones={seen:before.currentEveningStartedAt===after.currentEveningStartedAt?before.eveningMilestones?.seen||[]:[],events:[],serial:before.eveningMilestones?.serial||0};return empty();}
