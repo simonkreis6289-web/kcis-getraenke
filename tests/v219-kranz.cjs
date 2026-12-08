@@ -3,6 +3,8 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),copy=x=>x===un
 // Reuse the real app / optimistic Firestore transaction harness without registering its tests twice.
 const src=read('tests/v215-shared-sync.cjs'),harness=src.slice(src.indexOf('function database('),src.indexOf("test('two devices increment")),appCode=src.slice(src.indexOf('function fullApp('),src.indexOf("test('the complete app boots"));
 const {database,initial,apiClient,context,fullApp}=new Function('read','copy','assert','vm','parseHTML','require','evening','rootPath','personPath',harness.replace("['js/game-fine-policy.js'","['js/kranz-policy.js','js/game-fine-policy.js'")+appCode+';return {database,initial,apiClient,context,fullApp};')(read,copy,assert,vm,parseHTML,require,evening,rootPath,personPath);
+const fullTabletApp=new Function('read','copy','assert','vm','parseHTML','require','evening','rootPath','personPath',
+ harness+appCode.replace('KC_TABLET_MODE:false','KC_TABLET_MODE:true')+';return fullApp;')(read,copy,assert,vm,parseHTML,require,evening,rootPath,personPath);
 const people=['A','B','C','D'].map((name,i)=>({name,present:true,tisch:i<2?'T1':'T2'})),catalog=[{key:'gosse',label:'Gosse'},{key:'nine',label:'9er / Kranz'}],ctx={people,catalog,now:evening,eveningStartedAt:evening,groups:{},club:'Club'};
 let sequence=0;
 function engines(){const c={console};c.window=c;vm.createContext(c);for(const p of ['js/kranz-policy.js','js/games/sechstage-core.js','js/games/table-games-core.js','js/games/individual-core.js','js/games/extra-core.js'])vm.runInContext(read(p),c);return c;}
@@ -29,7 +31,7 @@ for(const key of ['sechstage','blackjack','gluecksspirale','siebener','hindernis
  }
 });
 test('good-cut target rule still hits the current configured target',()=>{const c=engines(),g=game(c,'guterschnitt',{mode:'target'}),target=g.state.config.targets[0];g.run('throw',{kind:'kranz'});assert.equal(g.state.history[0].pins,target);assert.equal(g.state.history[0].hit,true);});
-async function app(settings={}){const value=initial();value.extraGameSettings={kranzRules:settings};value.persons.forEach((p,i)=>p.tisch=i?'T2':'T1');const db=database({[rootPath]:value}),a=fullApp(db);await a.select();return {...a,db};}
+async function app(settings={},tablet=false){const value=initial();value.extraGameSettings={kranzRules:settings};value.persons.forEach((p,i)=>p.tisch=i?'T2':'T1');const db=database({[rootPath]:value}),a=(tablet?fullTabletApp:fullApp)(db);await a.select();return {...a,db};}
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
 function selectValue(el,value){for(const o of el.querySelectorAll('option')){if(o.value===String(value))o.setAttribute('selected','');else o.removeAttribute('selected');}}
 async function answer(a,number){for(let i=0;i<10&&!a.document.querySelector('.kc-kranz-backdrop');i++)await flush();const b=[...a.document.querySelectorAll('.kc-kranz-choices button')].find(b=>Number(b.textContent)===number);assert(b,'Kranz dialog is visible');b.click();}
@@ -75,8 +77,12 @@ test('Lotterie and Tiberius keep a Kranz distinct from a numerical nine',async()
  a.document.getElementById('tiberius-column-count').value='1';await a.c.prepareTiberiusColumns();await a.c.startTiberiusGameFinal('A');await a.c.handleTiberiusThrow(12);assert.equal(a.db.root().tiberiusState.score,8);selectValue(a.document.getElementById('tiberius-thrower-select'),'A');await a.c.confirmTiberiusThrower();assert.equal(a.db.root().persons[1].strafen.nine,2);assert.equal(a.db.root().penaltyStatsLog.at(-1).type.toLowerCase(),'kranz');
 });
 test('low house number uses the chosen score and Tor keeps its one-goal clearing rule',async()=>{
- const a=await app({haustief:{mode:'fixed',value:12},tor:{mode:'fixed',value:8}});await a.c.startHausGame('tief');await a.c.hausThrow('tief',12,false,0);assert.equal(a.db.root().haustiefState.rows.A[0].kranzValue,12);
- await a.c.startTorGame();a.run('torState.coinPending=false;persistState()');await a.c.KCSharedSync.flush();await a.c.applyTorThrow({kind:'kranz',pins:[],thrower:'A',kranzValue:await a.c.KCKranzUI.select('tor')});await a.c.KCSharedSync.flush();assert.equal(a.db.root().torState.scores.T1,1);assert.equal(a.db.root().torState.history[0].kranzValue,8);assert.equal(a.db.root().torState.history[0].kind,'kranz');assert.equal(a.db.root().torState.standing.length,9);
+ const a=await app({haustief:{mode:'fixed',value:12},tor:{mode:'fixed',value:8}},true);
+ await a.c.startHausGame('tief');await a.c.hausThrow('tief',12,false,0);assert(await a.c.KCTabletSync.waitForUpload());assert.equal(a.db.root().haustiefState.rows.A[0].kranzValue,12);
+ await a.c.startTorGame();a.run('torState.coinPending=false;persistState()');assert(await a.c.KCTabletSync.waitForUpload());
+ const pending=a.c.torThrow('kranz');for(let i=0;i<10&&!a.document.querySelector('.kc-wurf-names');i++)await flush();
+ const button=a.document.querySelector('.kc-wurf-names button');assert(button);button.onclick();assert(await pending);
+ assert.equal(a.db.root().torState.scores.T1,1);assert.equal(a.db.root().torState.history[0].kranzValue,8);assert.equal(a.db.root().torState.history[0].kind,'kranz');assert.equal(a.db.root().torState.standing.length,9);
 });
 test('a free Kranz correction changes the score without doubling its fine and undo refunds it',async()=>{
  const a=await app({plusminus:{mode:'choose'}});await a.c.startPlusminusGame();let p=a.c.applyPlusminusThrow(12);await answer(a,8);await p;a.c.openPlusminusSlotEdit('A',0);p=a.c.confirmPlusminusSlotEdit(12);await answer(a,9);await p;assert.equal(a.db.root().plusminusState.rows.A[0].kranzValue,9);assert.equal(a.db.root().persons[1].strafen.nine,1);await a.c.undoPlusminusThrow();assert.equal(a.db.root().persons[1].strafen.nine,0);
