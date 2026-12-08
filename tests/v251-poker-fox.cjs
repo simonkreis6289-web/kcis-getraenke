@@ -93,7 +93,7 @@ test('Fuchsjagd clears visible throws on FIRST throw of each new hunter in app a
  assert.equal(c.fuchsjagdState.tableStartIndex,2);
  assert.equal(c.fuchsjagdState.throws.length,3);
  assert.equal(document.querySelectorAll('#fuchs-board tbody tr').length,1);
- assert.equal(document.querySelector('#fuchs-board tbody tr td:nth-child(2)').textContent,'B');
+ assert.equal(document.querySelector('#fuchs-board tbody tr [data-solo-player-label]').textContent,'B');
  assert.equal(c.fuchsjagdState.phase,'fox');
  await c.applyFuchsjagdThrow(3); // fox A continues; table stays visible
  assert.equal(document.querySelectorAll('#fuchs-board tbody tr').length,2);
