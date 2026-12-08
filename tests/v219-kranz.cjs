@@ -82,6 +82,8 @@ test('low house number uses the chosen score and Tor keeps its one-goal clearing
  await a.c.startTorGame();a.run('torState.coinPending=false;persistState()');assert(await a.c.KCTabletSync.waitForUpload());
  const pending=a.c.torThrow('kranz');for(let i=0;i<10&&!a.document.querySelector('.kc-wurf-names');i++)await flush();
  const button=a.document.querySelector('.kc-wurf-names button');assert(button);button.onclick();assert(await pending);
+ assert.equal(a.c.KCTabletSync.server.torState.scores.T1,1);
+ assert(await a.c.KCTabletSync.waitForUpload());
  assert.equal(a.db.root().torState.scores.T1,1);assert.equal(a.db.root().torState.history[0].kranzValue,8);assert.equal(a.db.root().torState.history[0].kind,'kranz');assert.equal(a.db.root().torState.standing.length,9);
 });
 test('a free Kranz correction changes the score without doubling its fine and undo refunds it',async()=>{

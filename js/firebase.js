@@ -215,7 +215,7 @@ window.firestoreApi = {
   },
   subscribeDashboardOffers(clubId,onData){
     const offers=query(collection(db,'clubs',clubId,'documents'),where('kind','==','dashboardLink'));
-    return onSnapshot(offers,snap=>{
+    return onSnapshot(offers,{includeMetadataChanges:true},snap=>{
       if(!snap.metadata?.fromCache)onData(snap.docs.filter(row=>row.id.startsWith('dashboard_link_')).map(row=>row.data()).filter(row=>row.offer&&!row.answer));
     },()=>{});
   },

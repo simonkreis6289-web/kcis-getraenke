@@ -18,13 +18,24 @@ test('the deployed signaling API negotiates and probes with fractional server ti
   });
   const source=fs.readFileSync('js/firebase.js','utf8').replace(/^import[\s\S]*?from .*?;\s*/gm,'');
   const api=new Function('window','sdk',
-   'const {initializeApp,getFirestore,doc,setDoc,getDoc,getDocFromServer,deleteDoc,onSnapshot,serverTimestamp,collection,getDocs,runTransaction}=sdk;\n'+source+'\nreturn window.firestoreApi;')(
+   'const {initializeApp,getFirestore,doc,setDoc,getDoc,getDocFromServer,deleteDoc,onSnapshot,serverTimestamp,collection,getDocs,runTransaction,query,where}=sdk;\n'+source+'\nreturn window.firestoreApi;')(
     {KCSharedClock:{configure(){},now:()=>now}}, {...sdk,initializeApp:()=>({}),getFirestore:()=>db});
   const signal=(action,connectionId)=>api.sendDashboardSignal('signal-club',{
    action,viewerId:'tv',connectionId,source:'tablet',description:{type:action,sdp:'v=0 '+action}});
   assert.equal(await assertSucceeds(signal('offer','first')),true);
   assert(Number.isSafeInteger((await sdk.getDocFromServer(target)).data().expiresAt));
   assert.equal(await assertSucceeds(signal('offer','second')),true);
+  let stop,timer;
+  try{
+   const ready=new Promise((resolve,reject)=>{
+    timer=setTimeout(()=>reject(Error('The tablet did not receive the confirmed offer')),3000);
+    stop=api.subscribeDashboardOffers('signal-club',rows=>{
+     if(rows.some(row=>row.connectionId==='second'))resolve();
+    });
+   });
+   await ready;
+  }finally{clearTimeout(timer);stop?.();}
+
   assert.equal(await signal('answer','first'),false,'a stale answer cannot replace a fresh offer');
   assert.equal(await assertSucceeds(signal('answer','second')),true);
   const saved=(await sdk.getDocFromServer(target)).data();
