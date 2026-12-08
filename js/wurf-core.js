@@ -149,6 +149,18 @@
   }else if(!['gosse','miss','9er','vorbei'].includes(payload.kind)||payload.kind==='9er'&&(!turn.team||turn.key==='tor')||payload.kind==='vorbei'&&!['hektik','duell'].includes(turn.key))throw Error('Ungültige Wurfart.');
   return turn;
  }
+ function stationView(root){
+  const current=context(root);
+  let turn=null,follow=null;
+  if(current){
+   const {state,...details}=current;
+   turn=details;
+   if(current.key==='tageskurs')turn.pinCents=state.config.pinCents;
+   follow=followUp(current);
+  }
+  const persons=(root?.persons||[]).map(({name,isGuest,isDrinksOnly})=>({name,isGuest,isDrinksOnly}));
+  return {turn,follow,persons,groupSettings:root?.groupSettings||{},sequence:Number(root?.tabletSequence)||0};
+ }
  function track(before,after,operation,equal){
   if(active(before)!==active(after))after.wurfFocus=operation;
   const result={...before.wurfTurns};
@@ -161,5 +173,5 @@
   if(Object.keys(result).length)after.wurfTurns=result;
   else if(after.wurfTurns)delete after.wurfTurns;
  }
- window.KCWurf=Object.freeze({active,context,envelope,checkTurn,check,followUp,actionFields,track,torPositions,changed});
+ window.KCWurf=Object.freeze({active,context,stationView,envelope,checkTurn,check,followUp,actionFields,track,torPositions,changed});
 })();

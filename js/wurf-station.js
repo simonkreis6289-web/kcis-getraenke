@@ -1,7 +1,7 @@
-import {stationClient,validClub,validCode} from './station-client.js?v=20261208-v366';
+import {stationClient,validClub,validCode} from './station-client.js?v=20261208-v367';
 
 const $=id=>document.getElementById('wurf-'+id);
-const clubKey='kc-wurf-club',pendingKey='kc-wurf-pending';
+const clubKey='kc-wurf-club',pendingKey='kc-wurf-lan-pending';
 const element=(tag,text,className)=>{
  const node=document.createElement(tag);node.textContent=text;
  if(className)node.className=className;
@@ -37,15 +37,13 @@ export async function startWurfStation(){
  const club=fromQR?query.get('club'):localStorage.getItem(clubKey),code=fromQR?query.get('code'):'';
  if(!validClub(club)){$('status').textContent='Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.';return;}
  const identity=await client.user();
- let root,control,pairing,online=false,sending=false,stopReceipt,feedback='',error='',result=null;
+ let root,control,pairing,direct=false,link,linkGeneration='',feedback='',error='',result=null;
  let draft={stamp:'',pins:[],place:null,shot:null};
- let waitingForRevision=0;
- const waitingForRoot=()=>waitingForRevision>Number(root?.syncRevision||0);
  let pending;
  try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch{pending=null;}
  if(pending?.club!==club||pending?.uid!==identity.uid)pending=null;
  const paired=()=>control?.uid===identity.uid;
- const context=()=>KCWurf.context(root);
+ const context=()=>root?.turn;
  const stamp=turn=>turn?JSON.stringify([turn.evening,turn.key,turn.turn,turn.focus,turn.name,turn.team,turn.names,turn.places]):'';
  function render(){
   const turn=context(),turnStamp=stamp(turn);
@@ -54,12 +52,12 @@ export async function startWurfStation(){
    draft={stamp:turnStamp,pins:[],place:turn?.defaultPlace??null,shot:null};
   }
   $('pair').hidden=!code||paired()||pairing?.status!=='open';
-  $('status').textContent=error||(paired()?(online&&navigator.onLine?'Verbunden':'Offline · warte auf Firebase'):
+  $('status').textContent=error||(paired()?(direct?'Direkt mit Tablet verbunden':'Pausiert · warte auf WLAN-Direktverbindung'):
    pairing?.status==='requested'?'Kopplungsanfrage wartet auf Freigabe am Tablet.':
    pairing?.status==='rejected'?'Kopplungsanfrage abgelehnt.':
    'Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.');
   const status=$('status');
-  status.dataset.connection=paired()&&online&&navigator.onLine&&!error?'live':'waiting';
+  status.dataset.connection=paired()&&direct&&!error?'live':'waiting';
   const notice=$('feedback');
   notice.classList.toggle('error',!!feedback&&!result);
   const message=result?.name?result.name+' · '+feedback:feedback;
@@ -75,8 +73,8 @@ export async function startWurfStation(){
   }
   notice.hidden=!feedback;
   const board=$('board');board.hidden=!paired();board.replaceChildren();
-  if(!paired())return;
-  if(!turn&&!pending&&!waitingForRoot()){board.append(element('h2','Kein Spiel aktiv','wurf-empty'));return;}
+  if(!paired()||!direct)return;
+  if(!turn&&!pending){board.append(element('h2','Kein Spiel aktiv','wurf-empty'));return;}
   if(turn){
    const game=window.KCGameOverview?.catalog.find(game=>game.key===turn.key);
    const header=element('header','','wurf-game-title');
@@ -93,15 +91,10 @@ export async function startWurfStation(){
   }
   if(pending){
    board.append(element('p','Wurf wartet auf Bestätigung durch das Tablet.','wurf-waiting'));
-   if(!sending)board.append(button('Status prüfen / erneut senden',()=>void send(),{disabled:!navigator.onLine}));
+   board.append(button('Status prüfen / erneut senden',send));
    return;
   }
-  if(waitingForRoot()){
-   board.append(element('p','Aktueller Spielzug wird geladen …','wurf-waiting'));
-   return;
-  }
-  if(!online||!navigator.onLine)return;
-  const follow=KCWurf.followUp(turn);
+  const follow=root.follow;
   if(follow){
    board.append(element('h3',follow.label));
    const extra=element('div','','wurf-buttons');
@@ -175,7 +168,7 @@ export async function startWurfStation(){
    board.append(element('h3','Gefallene Kegel antippen'));
    const rack=element('div','','wurf-lane');
    rack.innerHTML=clubGameRack({standing:turn.rack,selected:draft.pins,buttons:true,
-    prices:turn.key==='tageskurs'?turn.state.config.pinCents:undefined});
+    prices:turn.pinCents});
    for(const pin of rack.querySelectorAll('button[data-club-pin]')){
     pin.removeAttribute('onclick');pin.onclick=()=>{
      const n=Number(pin.dataset.clubPin);
@@ -210,78 +203,73 @@ export async function startWurfStation(){
   }
   board.append(buildGameThrowKeypad(keys,null,{showUnavailable:false}));
  }
- function finish(id,receipt){
-  if(pending?.id!==id||!receipt||!['applied','rejected'].includes(receipt.status))return;
-  const {entry}=pending;
-  const revision=Number(receipt.syncRevision);
-  waitingForRevision=revision>0?revision:Infinity;
-  stopReceipt?.();stopReceipt=null;pending=null;localStorage.removeItem(pendingKey);
+ function updateView(view){
+  if(view&&(!root||view.sequence>=root.sequence))root=view;
+ }
+ function finish(receipt){
+  if(pending?.id!==receipt?.id||!['applied','rejected'].includes(receipt.status))return;
+  const shot=pending.payload;
+  updateView(receipt.view);
+  pending=null;localStorage.removeItem(pendingKey);
   draft={stamp:'',pins:[],place:null,shot:null};
-  const shot=entry.payload;
   result=receipt.status==='applied'
    ?(shot.action?{kind:'action',icon:'✓',title:'Übernommen'}:{...throwDisplay(shot),name:shot.thrower||shot.player})
    :null;
-  feedback=receipt.status==='applied'?(shot.action?'Spielauswahl gebucht':'Wurf gebucht'):(receipt.result?.description||'Wurf abgelehnt');
+  feedback=receipt.status==='applied'?'Am Tablet gespeichert':(receipt.description||'Wurf abgelehnt');
   render();
-  if(!Number.isFinite(waitingForRevision)){
-   // Older receipts did not carry a revision. Keep their compatibility read.
-   void client.readRoot(club).then(latest=>{
-    if(waitingForRevision!==Infinity)return;
-    if(latest){
-     waitingForRevision=0;
-     updateRoot(latest);
-    }else{online=false;render();}
-   }).catch(()=>{online=false;render();});
+ }
+ function send(){
+  if(!pending||!direct)return;
+  if(!link.sendMessage({type:'throw',id:pending.id,evening:pending.evening,payload:pending.payload})){
+   direct=false;
+   feedback='Direktverbindung unterbrochen. Der Auftrag kann nach dem Wiederverbinden geprüft werden.';
+   render();
   }
  }
- function watchReceipt(){
-  stopReceipt?.();
-  const id=pending?.id;
-  if(id)stopReceipt=client.watchCommand(club,id,row=>finish(id,row),()=>{});
- }
- async function send(){
-  if(!pending||sending||!navigator.onLine)return;
-  const request=pending;
-  sending=true;render();
-  try{
-   const row=await client.submit(club,request.id,request.entry);
-   if(row)finish(request.id,row);
-  }catch(err){
-   if(pending?.id!==request.id)return;
-   const row=await client.readCommand(club,request.id).catch(()=>null);
-   if(pending?.id!==request.id)return;
-   if(row)finish(request.id,row);
-   else if(err.code==='permission-denied'){
-    stopReceipt?.();stopReceipt=null;pending=null;localStorage.removeItem(pendingKey);
-    feedback='Wurf abgelehnt. Bitte Kegelabend und Gerätefreigabe prüfen.';
-   }else feedback='Firebase hat den Auftrag noch nicht bestätigt. Bitte Status erneut prüfen.';
-  }finally{sending=false;render();}
- }
- async function submit(turn,fields){
-  if(pending||sending||waitingForRoot()||!paired()||!online||!navigator.onLine)return;
+ function submit(turn,fields){
+  if(pending||!paired()||!direct||stamp(turn)!==stamp(context()))return;
   const payload=KCWurf.envelope(turn,fields);
-  try{
-   KCWurf.check(root,turn.evening,payload,true);
-   const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,
-    entry:{evening:turn.evening,generation:control.generation,payload}};
-   localStorage.setItem(pendingKey,JSON.stringify(request));
-   pending=request;feedback='';result=null;watchReceipt();await send();
-  }catch(err){feedback=err.message;result=null;render();}
+  const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,generation:control.generation,evening:turn.evening,payload};
+  try{localStorage.setItem(pendingKey,JSON.stringify(request));}
+  catch{feedback='Wurfauftrag konnte nicht auf dem Gerät gespeichert werden.';result=null;render();return;}
+  pending=request;feedback='';result=null;render();send();
  }
  function heartbeat(){if(paired()&&navigator.onLine)void client.heartbeat(club,control).catch(()=>{});}
- const failed=()=>{error='Keine Wurffreigabe für dieses Gerät.';render();};
+ function stopLink(){
+  const previous=link;link=null;linkGeneration='';direct=false;
+  root=null;previous?.close();
+ }
+ const failed=()=>{stopLink();error='Keine Wurffreigabe für dieses Gerät.';render();};
  function watchControl(){
   client.watchControl(club,value=>{
    control=value;error='';
-   if(paired()){localStorage.setItem(clubKey,club);heartbeat();}
+   if(!paired())stopLink();
+   else if(linkGeneration!==control.generation){
+    stopLink();linkGeneration=control.generation;
+    if(pending&&pending.generation!==linkGeneration){pending=null;localStorage.removeItem(pendingKey);}
+    localStorage.setItem(clubKey,club);heartbeat();
+    const generation=linkGeneration;
+    link=window.KCWurfLink?.create({
+     role:'viewer',club,control,api:window.firestoreApi,
+     onStatus(status){
+      if(generation!==linkGeneration||direct===status.direct)return;
+      direct=status.direct;
+      if(!direct)root=null;
+      render();
+     },
+     onFrame(frame){
+      if(generation!==linkGeneration)return;
+      updateView(frame.state);render();
+     },
+     onMessage(message){
+      if(generation===linkGeneration&&message?.type==='receipt')finish(message);
+     }
+    });
+    if(!link)error='Dieser Browser kann keine WLAN-Direktverbindung aufbauen.';
+   }
    render();
   },failed);
  }
- function updateRoot(value){
-  if(Number(value?.syncRevision||0)>=Number(root?.syncRevision||0))root=value;
-  online=true;render();
- }
- client.watchRoot(club,updateRoot,failed,()=>{online=false;render();});
  if(code){
   client.watchPairing(club,code,value=>{
    pairing=value;
@@ -297,10 +285,7 @@ export async function startWurfStation(){
    finally{submit.disabled=false;}
   };
  }else watchControl();
- watchReceipt();
- if(pending)void send();
- addEventListener('online',()=>{heartbeat();if(pending)void send();render();});
- addEventListener('offline',()=>{online=false;render();});
+ addEventListener('online',()=>{heartbeat();link?.refresh();});
  setInterval(heartbeat,30000);
  render();
 }

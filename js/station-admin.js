@@ -8,6 +8,43 @@ const storageKey=club=>'kc-'+(isWurf?'wurf':'station')+'-pairing-'+club;
 
 let club='', signedIn=false, control=null, pairing=null, presence=null, code='', busy=false, draining=false;
 let queue=[], stops=[], stopPairing=null, managementError='';
+let link=null,linkGeneration='',direct=false;
+const enabled=()=>isWurf&&!!club&&localStorage.getItem('kc-wurf-lan-'+club)==='true';
+function stopLink(){
+ const current=link;link=null;linkGeneration='';direct=false;current?.close();
+}
+function publish(target,root,conflict){
+ if(!isWurf||target!==club||!link)return;
+ if(conflict){stopLink();render();return;}
+ if(root)link.publish(KCWurf.stationView(root),Number(root.tabletSequence)||0);
+}
+function connectLink(){
+ if(!enabled()||!control?.uid||!window.KCTabletSync?.ready||window.KCTabletSync.localConflict){
+  stopLink();return;
+ }
+ if(linkGeneration===control.generation)return;
+ stopLink();
+ const target=club,generation=control.generation;
+ linkGeneration=generation;
+ link=window.KCWurfLink?.create({
+  role:'publisher',club:target,control,api:window.KCTabletSync.originalApi,
+  onStatus(status){if(linkGeneration===generation){direct=status.direct;render();}},
+  async onMessage(request,reply,isOpen){
+   if(request?.type!=='throw')return;
+   const authorized=()=>!!link&&isOpen()&&enabled()&&club===target&&selectedClub()===target&&control?.generation===generation&&
+    !window.kcEveningResetBusy;
+   if(!authorized())return;
+   try{
+    await window.KCWurfApp.processLocal(target,request,authorized);
+    if(authorized())reply({type:'receipt',id:request.id,status:'applied',view:KCWurf.stationView(window.KCTabletSync.server)});
+   }catch(error){
+    if(authorized())reply({type:'receipt',id:request.id,status:'rejected',description:errorText(error),
+     view:KCWurf.stationView(window.KCTabletSync.server)});
+   }
+  }
+ });
+ publish(target,window.KCTabletSync.server,false);
+}
 const errorText=error=>error?.code==='permission-denied'?'Firebase hat den Zugriff verweigert. Prüfe die Spielleitungsfreigabe und die Firestore-Regeln.':error?.message||'Firebase antwortet nicht.';
 const time=value=>value?.toMillis?.()||0;
 const date=value=>value?new Date(value).toLocaleString('de-DE'):'—';
@@ -18,8 +55,13 @@ function render(){
  $('management').hidden=!signedIn;
  $('status').textContent=managementError||(!signedIn?'Mit einem freigegebenen Spielleitungskonto anmelden.':
   !club?'Bitte einen Club öffnen.':control?.uid?(control.label||device)+' · '+(Date.now()-fresh<85000?'Verbunden':'Kein aktueller Kontakt'):'Keine Gerätefreigabe vorhanden');
+ if(isWurf){
+  $('enabled').checked=enabled();
+  if(signedIn&&club&&!managementError)$('status').textContent=!enabled()?'KC Wurf ausgeschaltet':
+   direct?'Direkt im WLAN verbunden':control?.uid?'Warte auf die WLAN-Direktverbindung':'Kein Wurfgerät gekoppelt';
+ }
  $('last').textContent=date(fresh);
- $('pair').disabled=busy||!signedIn||!club||!navigator.onLine;
+ $('pair').disabled=busy||!signedIn||!club||!navigator.onLine||(isWurf&&!enabled());
  $('revoke').disabled=busy||!control?.uid||!navigator.onLine;
  $('reset').disabled=busy||!signedIn||!club;
  $('signout').disabled=busy;
@@ -57,6 +99,7 @@ function watchPairing(){
 function connect(){
  const next=signedIn?selectedClub():'';
  if(next===club)return;
+ stopLink();
  for(const stop of stops)stop();
  stops=[];stopPairing?.();stopPairing=null;pairing=null;control=null;presence=null;queue=[];code='';club=next;
  if(club){
@@ -64,10 +107,10 @@ function connect(){
   watchPairing();
   const failed=error=>{managementError=errorText(error);render();};
   stops=[
-   client.watchControl(club,value=>{control=value;managementError='';render();void drain();},failed),
-   client.watchPresence(club,value=>{presence=value;render();},failed),
-   client.watchQueued(club,value=>{queue=value;void drain();},failed)
+   client.watchControl(club,value=>{control=value;managementError='';if(isWurf)connectLink();render();void drain();},failed),
+   client.watchPresence(club,value=>{presence=value;render();},failed)
   ];
+  if(!isWurf)stops.push(client.watchQueued(club,value=>{queue=value;void drain();},failed));
  }
  render();
 }
@@ -75,21 +118,16 @@ async function flush(){
  if(!window.KCTabletSync?.ready||!(await window.KCTabletSync.waitForUpload()))throw Error('Offene Tablet-Buchungen müssen zuerst von Firebase bestätigt werden.');
 }
 async function drain(){
- if(draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
+ if(isWurf||draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
     !window.KCTabletSync?.ready||window.kcEveningResetBusy)return;
  const target=club,id=queue[0].id;
  draining=true;
  try{
-  if(isWurf){
-   const entry=queue[0];
-   await window.KCWurfApp.process(target,entry,control);
-  }else{
-   await flush();
-   if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
-   await window.firestoreApi.processDrinkStationCommand(target,id);
-   await flush();
-   if(target===club&&selectedClub()===target)renderAll();
-  }
+  await flush();
+  if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
+  await window.firestoreApi.processDrinkStationCommand(target,id);
+  await flush();
+  if(target===club&&selectedClub()===target)renderAll();
   queue=queue.filter(row=>row.id!==id||target!==club);
  }catch(error){if(target===club)managementError=errorText(error);}
  finally{draining=false;render();if(club===target&&queue.length&&queue[0].id!==id)void drain();}
@@ -112,6 +150,11 @@ $('login').addEventListener('submit',event=>{
   }finally{password.value='';}
  });
 });
+if(isWurf)$('enabled').onchange=()=>{
+ if(!club)return;
+ localStorage.setItem('kc-wurf-lan-'+club,String($('enabled').checked));
+ connectLink();render();
+};
 $('signout').onclick=()=>action(async()=>{if(control)await flush();await client.signOut();});
 $('pair').onclick=()=>action(async()=>{
  const target=club;
@@ -133,7 +176,8 @@ client.onAuth(async identity=>{
  if(signedIn)void window.KCTabletSync?.reconnect();
 });
 const administration={
- get coupled(){return !!control?.uid&&club===selectedClub();},
+ get coupled(){return direct&&enabled()&&club===selectedClub();},
+ publish,
  show(){connect();render();},
  async beforeClose(){
   try{
@@ -149,7 +193,7 @@ const administration={
   finally{busy=false;render();}
  }
 };
-setInterval(()=>{connect();if(club)render();void drain();},3000);
+setInterval(()=>{connect();if(isWurf&&club)connectLink();if(club)render();void drain();},3000);
 return administration;
 }
 window.KCStationAdmin=manage('drink');
