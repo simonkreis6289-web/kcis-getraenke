@@ -254,13 +254,14 @@ test('individual player labels use the stored accent, an avatar and one starter 
  const context={window:null};context.window=context;vm.createContext(context);
  for(const file of ['js/player-colors.js','js/game-overview.js','js/game-player-rows.js'])vm.runInContext(read(file),context);
  const {document}=parseHTML('<table><tbody'+context.KCPlayerRows.group('boerse',{players:['A','B'],startPlayers:['B','A']})+'>'+
-  '<tr data-player-row="A"><th>A</th><td>118,5</td></tr><tr data-player-row="B"><th>B</th><td>3</td></tr></tbody></table>');
+  '<tr data-player-row="A"><th><span class="kc-avatar-image" aria-hidden="true"></span>A</th><td>118,5</td></tr><tr data-player-row="B"><th>B</th><td>3</td></tr></tbody></table>');
  context.document=document;
  const table=document.querySelector('table');
  context.KCPlayerRows.styleSoloRows(table,[{name:'B',playerColor:'#123456'}]);
  context.KCPlayerRows.styleSoloRows(table,[{name:'B',playerColor:'#123456'}]);
  assert.equal(table.querySelectorAll('.solo-player-label').length,2);
- assert.equal(table.querySelectorAll('.solo-player-avatar').length,2);
+ assert.equal(table.querySelectorAll('.solo-player-avatar').length,1);
+ assert.equal(table.querySelectorAll('.kc-avatar-image').length,1);
  assert.equal(table.querySelectorAll('.player-start-marker').length,1);
  assert.equal(table.querySelector('[data-player-row="B"] th').style.getPropertyValue('--solo-player-color'),'#123456');
  assert(table.querySelector('[data-player-row="B"] th .player-start-marker'));

@@ -47,7 +47,7 @@
     label.style.setProperty('--solo-player-color',window.KCPlayerColors?.forPerson(person)||'#405ab0');
     const flag=label.querySelector('.player-start-marker');
     if(flag&&flag.parentElement!==label)label.prepend(flag);
-    if(label.querySelector('.seat-avatar,.gs-avatar,.haus-avatar,.exp-avatar,.solo-player-avatar'))return;
+    if(label.querySelector('.seat-avatar,.gs-avatar,.kc-avatar-image,.haus-avatar,.exp-avatar,.solo-player-avatar'))return;
     const image=document.createElement('span');
     image.className='solo-player-avatar';
     if(avatar)image.append(avatar(person,name));
