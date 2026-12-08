@@ -101,13 +101,15 @@
    }
   }
  }
- async function process(club,entry){
+ async function process(club,entry,confirmedControl){
   if(club!==clubId())return false;
   const command={id:entry.id,uid:entry.uid,generation:entry.generation};
   const guard={evening:entry.evening,payload:entry.payload,validated:true};
-  return sync().booking({game:entry.payload.game,remote:true,async admit(saved){
+  return sync().booking({game:entry.payload.game,remote:true,async admit(saved,attempt){
    const api=sync().originalApi;
-   const [record,control]=await Promise.all([
+   // The live queue and its control snapshot are confirmed by Firestore.
+   // If the transaction detects a conflict, read both documents again before retrying.
+   const [record,control]=attempt===0&&confirmedControl?.uid===entry.uid&&confirmedControl.generation===entry.generation?[entry,confirmedControl]:await Promise.all([
     api.readTabletDocument(club,'clubs/'+club+'/wurfCommands/'+entry.id),
     api.readTabletDocument(club,'clubs/'+club+'/wurfControl/current')
    ]);

@@ -80,15 +80,19 @@ async function drain(){
  const target=club,id=queue[0].id;
  draining=true;
  try{
-  await flush();
-  if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
-  if(isWurf){const entry=queue.find(row=>row.id===id);if(entry)await window.KCWurfApp.process(target,entry);}
-  else await window.firestoreApi.processDrinkStationCommand(target,id);
-  await flush();
+  if(isWurf){
+   const entry=queue[0];
+   await window.KCWurfApp.process(target,entry,control);
+  }else{
+   await flush();
+   if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
+   await window.firestoreApi.processDrinkStationCommand(target,id);
+   await flush();
+   if(target===club&&selectedClub()===target)renderAll();
+  }
   queue=queue.filter(row=>row.id!==id||target!==club);
-  if(target===club&&selectedClub()===target)renderAll();
  }catch(error){if(target===club)managementError=errorText(error);}
- finally{draining=false;render();}
+ finally{draining=false;render();if(club===target&&queue.length&&queue[0].id!==id)void drain();}
 }
 async function action(fn){
  if(busy)return;

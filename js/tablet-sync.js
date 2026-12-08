@@ -360,15 +360,16 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   async function booking(task){
     const session=current;
     return local(async()=>{
-      if(!ready||current!==session||!navigator.onLine||!(await drain(session,true)))
+      if(!ready||current!==session||!navigator.onLine||
+         (session.uploading||session.inflight||session.pending)&&!(await drain(session,true)))
         throw Error('Wurf wartet auf eine bestätigte Firebase-Verbindung.');
       const rootPath='clubs/'+session.club+'/state/current';
       for(let attempt=0;attempt<3;attempt++){
-        const saved=C.normalizeGameData(await cloudRequest(raw.readTabletDocument(session.club,rootPath)));
+        const saved=attempt===0?session.root:C.normalizeGameData(await cloudRequest(raw.readTabletDocument(session.club,rootPath)));
         if(current!==session||!saved)throw Error('Der Kegelabend wurde gewechselt.');
-        receive(saved);
+        if(attempt>0)receive(saved);
         if(session.pending||session.inflight)throw Error('Offene Tablet-Buchungen bitte zuerst synchronisieren.');
-        const admission=await task.admit(saved);
+        const admission=await task.admit(saved,attempt);
         if(!admission)return false;
         if(current!==session)throw Error('Der Club wurde gewechselt.');
         const {operation,run,command,guard,rejection}=admission;
@@ -420,11 +421,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
           return !failure;
         }catch(error){
           if(current===session)project(saved);
-          if(error.code==='sync-conflict'&&!task.remote){
-            const latest=await cloudRequest(raw.readTabletDocument(session.club,rootPath));
-            if(current===session)receive(latest);
-          }
-          if(error.code!=='sync-conflict'||attempt===2||!task.remote)throw error;
+          if(error.code!=='sync-conflict'||attempt===(task.remote?2:1)||current!==session)throw error;
         }finally{
           unit=null;applyReceived(session);status();
         }

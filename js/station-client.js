@@ -88,13 +88,20 @@ export function stationClient(device=false,kind='drink'){
   },
   async submit(club,id,entry){
    const identity=await user(),ref=command(club,id);
+   const request={...entry,uid:identity.uid,status:'queued',createdAt:serverTimestamp()};
+   if(kind==='wurf'){
+    // Rules permit this station to create only. A retry resolves the same
+    // command ID through the receipt listener or the caller's read on error.
+    await setDoc(ref,request);
+    return null;
+   }
    return runTransaction(db,async tx=>{
     const existing=value(await tx.get(ref));
     if(existing){
      if(existing.uid!==identity.uid)throw Error('Die Buchungs-ID ist bereits vergeben.');
      return existing;
     }
-    tx.set(ref,{...entry,uid:identity.uid,status:'queued',createdAt:serverTimestamp()});
+    tx.set(ref,request);
     return null;
    });
   },

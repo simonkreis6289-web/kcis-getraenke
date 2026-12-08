@@ -7,11 +7,11 @@
  <title>KC Wurfstation</title>
  <link rel="icon" href="wurf-icon-192.png">
  <link rel="apple-touch-icon" href="wurf-icon-192.png">
- <link rel="manifest" href="wurfstation.webmanifest?v=20261208-v365">
- <link rel="stylesheet" href="css/station.css?v=20261208-v365">
- <link rel="stylesheet" href="css/game-inputs.css?v=20261208-v365">
- <link rel="stylesheet" href="css/club-games.css?v=20261208-v365">
- <link rel="stylesheet" href="css/wurfstation.css?v=20261208-v365">
+ <link rel="manifest" href="wurfstation.webmanifest?v=20261208-v366">
+ <link rel="stylesheet" href="css/station.css?v=20261208-v366">
+ <link rel="stylesheet" href="css/game-inputs.css?v=20261208-v366">
+ <link rel="stylesheet" href="css/club-games.css?v=20261208-v366">
+ <link rel="stylesheet" href="css/wurfstation.css?v=20261208-v366">
 </head>
 <body class="station wurf-station">
  <header class="station-header">
@@ -29,23 +29,23 @@
   <div id="wurf-feedback" class="station-feedback" role="status" hidden></div>
   <section id="wurf-board" class="station-card" aria-label="Wurfeingabe" hidden></section>
  </main>
- <script src="js/dashboard-event-toasts.js?v=20261208-v365"></script>
- <script src="js/game-throw-keypad.js?v=20261208-v365"></script>
- <script src="js/kranz-policy.js?v=20261208-v365"></script>
- <script src="js/game-overview.js?v=20261208-v365"></script>
- <script src="js/shared-sync-core.js?v=20261208-v365"></script>
- <script src="js/games/individual-core.js?v=20261208-v365"></script>
- <script src="js/games/additional-core.js?v=20261208-v365"></script>
- <script src="js/games/expansion-core.js?v=20261208-v365"></script>
- <script src="js/games/club-games-view.js?v=20261208-v365"></script>
- <script src="js/games/club-games-core.js?v=20261208-v365"></script>
- <script src="js/games/extra-core.js?v=20261208-v365"></script>
- <script src="js/games/sechstage-core.js?v=20261208-v365"></script>
- <script src="js/games/table-games-core.js?v=20261208-v365"></script>
- <script src="js/wurf-core.js?v=20261208-v365"></script>
+ <script src="js/dashboard-event-toasts.js?v=20261208-v366"></script>
+ <script src="js/game-throw-keypad.js?v=20261208-v366"></script>
+ <script src="js/kranz-policy.js?v=20261208-v366"></script>
+ <script src="js/game-overview.js?v=20261208-v366"></script>
+ <script src="js/shared-sync-core.js?v=20261208-v366"></script>
+ <script src="js/games/individual-core.js?v=20261208-v366"></script>
+ <script src="js/games/additional-core.js?v=20261208-v366"></script>
+ <script src="js/games/expansion-core.js?v=20261208-v366"></script>
+ <script src="js/games/club-games-view.js?v=20261208-v366"></script>
+ <script src="js/games/club-games-core.js?v=20261208-v366"></script>
+ <script src="js/games/extra-core.js?v=20261208-v366"></script>
+ <script src="js/games/sechstage-core.js?v=20261208-v366"></script>
+ <script src="js/games/table-games-core.js?v=20261208-v366"></script>
+ <script src="js/wurf-core.js?v=20261208-v366"></script>
  <script type="module">
-  import './js/firebase.js?v=20261208-v365';
-  import {startWurfStation} from './js/wurf-station.js?v=20261208-v365';
+  import './js/firebase.js?v=20261208-v366';
+  import {startWurfStation} from './js/wurf-station.js?v=20261208-v366';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   startWurfStation().catch(error=>{
    document.getElementById('wurf-status').textContent=error.message||'Die Wurfstation konnte nicht geladen werden.';
