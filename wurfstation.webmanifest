@@ -3,7 +3,7 @@
   "name": "KC Wurfstation",
   "short_name": "KC Wurf",
   "start_url": "./wurfstation.html",
-  "scope": "./",
+  "scope": "./wurfstation.html",
   "display": "standalone",
   "background_color": "#f0f4f9",
   "theme_color": "#172b47",

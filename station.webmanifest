@@ -3,7 +3,7 @@
   "name": "KC Getränkestation",
   "short_name": "KC Theke",
   "start_url": "./getraenkestation.html",
-  "scope": "./",
+  "scope": "./getraenkestation.html",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f5f2eb",
