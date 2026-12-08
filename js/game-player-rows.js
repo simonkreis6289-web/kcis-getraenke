@@ -52,7 +52,9 @@
     image.className='solo-player-avatar';
     if(avatar)image.append(avatar(person,name));
     else if(typeof gameSetupAvatar==='function')image.innerHTML=gameSetupAvatar(name);
-    else image.textContent=name.slice(0,2).toUpperCase();
+    const initials=image.querySelector('.seat-avatar-initials,.gs-avatar>span')||image;
+    initials.dataset.soloInitials=initials.textContent.trim()||name.slice(0,2).toUpperCase();
+    if(initials!==image)initials.textContent='';
     label.prepend(image);
   }
   function styleSoloRows(root,people=[],avatar){

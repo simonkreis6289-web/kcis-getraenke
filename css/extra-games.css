@@ -479,6 +479,7 @@ th.player-start-slot,td.player-start-slot{text-align:left}
   background:#dce7ef;
 }
 .solo-player-label .solo-player-avatar>* {width:100%;height:100%}
+.solo-player-avatar[data-solo-initials]::before,.solo-player-avatar [data-solo-initials]::before {content:attr(data-solo-initials)}
 .solo-player-label .exp-person.player-start-slot {padding-left:0!important}
 .solo-player-label .exp-rank {margin-left:.35em}
 #game-body .solo-player-label {font-size:clamp(14px,1.5vw,25px)}
