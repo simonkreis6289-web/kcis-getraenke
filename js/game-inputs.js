@@ -63,17 +63,6 @@ function legacyGameInput(key){
  if(key==='tiberius')numbers+=gameInputButton('Durchgeworfen',"handleTiberiusThrow('durchgeworfen')");
  return '<div class="gi-turn"><span class="gi-turn-label">Am Wurf</span><strong>'+context+'</strong>'+(['tannenbaum','darts'].includes(key)?'<small>Teamwechsel automatisch nach jedem Wurf</small>':'')+'</div>'+options+'<div class="gi-source-pinpad">'+numbers+'</div>';
 }
-function buildGameThrowKeypad(buttons,zeroAction=null){
- const pad=document.createElement('div'),numbers=document.createElement('div'),specials=document.createElement('div'),extras=document.createElement('div');pad.className='game-pinpad';numbers.className='game-pinpad-numbers';specials.className='game-pinpad-specials';extras.className='game-pinpad-extras';const digits=new Map(),kinds=new Map();let miss=null;
- for(const button of buttons){const text=button.textContent.trim(),lower=text.toLocaleLowerCase('de'),match=(button.firstChild?.nodeType===3?button.firstChild.textContent.trim():text).match(/^(\d+)(?:er)?(?:\s|\/|$)/),pin=button.dataset.pin!==undefined?Number(button.dataset.pin):match?Number(match[1]):NaN;button.type='button';button.classList.add('gi-throw');
-  if(/gosse|^g$/.test(lower)){kinds.set('gosse',button);continue;}if(/kranz/.test(lower)){kinds.set('kranz',button);continue;}if(/vorbei|fehlwurf|durchgeworfen/.test(lower)){miss=button;continue;}
-  if(Number.isInteger(pin)&&pin>=0&&pin<=9){digits.set(pin,button);continue;}extras.append(button);
- }
- if(!digits.has(0)){if(miss)digits.set(0,miss);else if(zeroAction){const zero=document.createElement('button');zero.type='button';zero.className='gi-throw';zero.onclick=zeroAction;digits.set(0,zero);}}
- for(const n of [1,2,3,4,5,6,7,8,9,0]){let button=digits.get(n);if(!button){button=document.createElement('button');button.type='button';button.disabled=true;button.className='gi-throw';}button.dataset.pin=String(n);button.classList.add('gi-throw');button.setAttribute('aria-label',button.dataset.throwLabel?button.dataset.throwLabel+' · '+button.dataset.gameScore+' im Spiel':n+' Holz');button.innerHTML='<span class="game-pin-circle" aria-hidden="true">'+giEscape(button.dataset.gameScore??n)+'</span><span class="game-pin-caption">'+giEscape(button.dataset.throwLabel||(n===0?'Durchgeworfen':'Holz'))+'</span>';numbers.append(button);}
- for(const kind of ['gosse','kranz']){let button=kinds.get(kind);if(!button){button=document.createElement('button');button.type='button';button.className='gi-throw';button.disabled=true;}const text=button.textContent,detail=text.match(/\([^)]*\)|\d+\s*Punkte/);button.dataset.throwKind=kind;button.setAttribute('aria-label',kind==='gosse'?'Gosse':'Kranz');button.innerHTML='<strong>'+(kind==='gosse'?'Gosse':'Kranz')+'</strong>'+(detail?'<small>'+giEscape(detail[0])+'</small>':'');specials.append(button);}
- pad.append(numbers,specials);if(extras.children.length)pad.append(extras);return pad;
-}
 function normalizeGameThrowDialog(modal,selector){
  if(!modal)return;const source=modal.querySelector(selector)||modal.querySelector('[data-phone-pad]');if(!source||source.querySelector(':scope > .game-pinpad'))return;const buttons=[...source.querySelectorAll('button')];if(!buttons.length)return;
  modal.classList.add('game-throw-dialog');const card=modal.querySelector('.modal,.haus-modal-card');if(card){card.classList.add('game-throw-dialog-card');card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');}
