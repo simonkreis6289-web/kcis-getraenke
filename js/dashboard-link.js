@@ -21,7 +21,12 @@
      !frame.operations?.includes(base.syncOperation))return base;
   const evening=String(base.currentEveningStartedAt||''),next=String(frame.state.currentEveningStartedAt||'');
   if(evening!==next&&(evening!==frame.baseEvening||Number(frame.state.eveningResetRevision||0)<=Number(base.eveningResetRevision||0)))return base;
-  const view={...base};for(const k of [...fields,'penaltyStatsLog','eveningMilestones'])if(Object.hasOwn(frame.state,k))view[k]=frame.state[k];return {...view,directClubDocuments:frame.content||{},tabletClock:{...frame.clock,sequence:frame.sequence}};
+  const view={...base};for(const k of [...fields,'penaltyStatsLog','eveningMilestones'])if(Object.hasOwn(frame.state,k))view[k]=frame.state[k];
+  if(frame.useConfirmedAvatars&&Array.isArray(view.persons)){
+   const avatars=new Map((base.persons||[]).map(person=>[person.name,person.avatarData]));
+   view.persons=view.persons.map(person=>avatars.get(person.name)?{...person,avatarData:avatars.get(person.name)}:person);
+  }
+  return {...view,directClubDocuments:frame.content||{},tabletClock:{...frame.clock,sequence:frame.sequence}};
  }
  // Host-only ICE: keep mDNS names and private/link-local addresses, including tablet hotspot interfaces.
  function localAddress(address){
@@ -63,8 +68,8 @@
    return local&&remote?'peer':'unknown';
   }catch{return 'unknown';}
  }
- function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{}}){
-  const BC=window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
+ function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,projectState=project}){
+  const BC=wurf?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
   if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},close(){}};
   let closed=false,latest=null,bc=null,unsub=null,viewerUnsub=null,busy=false,nextOfferAt=0,viewerPeer=null,serial=0,version=0,attempts=0;
   const created=Date.now(),monotonic=()=>window.performance?.now()??Date.now();
@@ -80,9 +85,9 @@
    if(issue)viewerIssue={code:issue,step:viewerStep};
    for(const listener of directCheck?.listeners||[])notifyViewer(listener);
   }
-  const diagnosticAvailable=!!(api?.subscribeDashboardDiagnostic&&api?.sendDashboardDiagnostic);
-  const source=uid(),peers=new Map(),acks=new Map(),assembling=new Map();let viewerId=uid();
-  try{if(role==='viewer'&&window.sessionStorage){const key='kcis_tv_peer_'+club,saved=window.sessionStorage.getItem(key);if(/^[a-zA-Z0-9_-]{1,80}$/.test(saved||''))viewerId=saved;else window.sessionStorage.setItem(key,viewerId);}}catch{}
+  const diagnosticAvailable=!wurf&&!!(api?.subscribeDashboardDiagnostic&&api?.sendDashboardDiagnostic);
+  const source=uid(),peers=new Map(),acks=new Map(),assembling=new Map();let viewerId=(wurf?'wurf_':'')+uid();
+  try{if(role==='viewer'&&window.sessionStorage){const key=(wurf?'kcis_wurf_peer_':'kcis_tv_peer_')+club,saved=window.sessionStorage.getItem(key);if(/^[a-zA-Z0-9_-]{1,80}$/.test(saved||''))viewerId=saved;else window.sessionStorage.setItem(key,viewerId);}}catch{}
   function viewerDirect(now=Date.now()){
    return viewerPeer?.local===true&&viewerPeer.dc?.readyState==='open'&&
     viewerPeer.heard>0&&now-viewerPeer.heard<10000&&lastViaPeer;
@@ -189,12 +194,21 @@
    if(!peer.local||!peer.hello||peer.dc?.readyState!=='open')return;
    if(peer.dc.bufferedAmount>262144){peer.pending=frame;return;}
    peer.pending=null;
-   const data=JSON.stringify(frame);if(data.length>2097152)return;const n=Math.ceil(data.length/8000),id=source+'_'+(++serial);
+   let data=JSON.stringify(frame);
+   if(!wurf&&data.length>2097152&&Array.isArray(frame.state.persons)){
+    const persons=frame.state.persons.map(({avatarData,...person})=>person);
+    data=JSON.stringify({...frame,state:{...frame.state,persons},useConfirmedAvatars:true});
+   }
+   if(data.length>2097152)return;const n=Math.ceil(data.length/8000),id=source+'_'+(++serial);
    try{for(let i=0;i<n;i++)peer.dc.send(JSON.stringify({kind:'chunk',id,index:i,total:n,data:data.slice(i*8000,(i+1)*8000)}));}catch{peer.pending=frame;}
   }
   function input(raw,peer){
    if(typeof raw!=='string'||raw.length>50000)return;let msg;try{msg=JSON.parse(raw);}catch{return;}
    if(peerMessage(msg,peer))return;
+   if(wurf&&peer.local&&msg.kind==='wurf'&&msg.club===club&&(role==='viewer'||peer.hello)){
+    onMessage?.(msg.data,data=>channelSend(peer,{kind:'wurf',club,data}),()=>peer.local&&peer.dc?.readyState==='open');
+    return;
+   }
    if(!peer.local||role!=='viewer'||msg.kind!=='chunk'||typeof msg.id!=='string'||msg.id.length>160||!Number.isInteger(msg.total)||msg.total<1||msg.total>263||!Number.isInteger(msg.index)||msg.index<0||msg.index>=msg.total||typeof msg.data!=='string'||msg.data.length>8000)return;
    const now=Date.now();for(const [id,row] of assembling)if(now-row.at>10000)assembling.delete(id);if(!assembling.has(msg.id)){if(assembling.size>=3)assembling.delete(assembling.keys().next().value);assembling.set(msg.id,{at:now,total:msg.total,parts:new Map()});}const row=assembling.get(msg.id);if(row.total!==msg.total)return;row.parts.set(msg.index,msg.data);
    if(row.parts.size===row.total){assembling.delete(msg.id);try{received(JSON.parse(Array.from({length:row.total},(_,i)=>row.parts.get(i)).join('')),'peer',peer);}catch{}}
@@ -252,7 +266,7 @@
    finally{clearTimeout(timeout);}
   }
   async function answer(row){
-   if(closed||typeof PC!=='function'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.connectionId||'')||!Number.isFinite(row.expiresAt)||row.expiresAt<stamp()||row.offer?.type!=='offer'||peers.get(row.viewerId)?.id===row.connectionId)return;
+   if(closed||typeof PC!=='function'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.connectionId||'')||!Number.isFinite(row.expiresAt)||row.expiresAt<stamp()||row.offer?.type!=='offer'||row.viewerId.startsWith('wurf_')!==wurf||peers.get(row.viewerId)?.id===row.connectionId)return;
    const remote=lanDescription(row.offer);
    if(!remote)return;
    const previous=peers.get(row.viewerId);if(previous)drop(previous);if(peers.size>=4)return;
@@ -271,7 +285,7 @@
    const now=Date.now();
    if(closed||typeof PC!=='function'||busy||window.navigator?.onLine===false||viewerPeer||now<nextOfferAt)return;
    if(!getBase()?.syncProtocol){if(viewerStep!=='club')viewerProgress('club');return;}
-   busy=true;nextOfferAt=now+Math.min(60000,2000*2**Math.min(attempts++,5));let peer;const connectionId=uid();
+   busy=true;nextOfferAt=now+Math.min(12000,2000*2**Math.min(attempts++,3));let peer;const connectionId=uid();
    let sending=false;
    viewerProgress('network');
    try{
@@ -364,7 +378,11 @@
   refresh();
   return {
    test,refresh,checkDirect,
-   publish(state,sequence,baseEvening='',content={},basis={}){if(closed||role!=='publisher'||!Number.isSafeInteger(sequence)||sequence<0)return;latest={v:1,club,source,version:++version,sequence,baseEvening:String(baseEvening||''),...basis,clock:window.KCSharedClock?.captureTablet?.()||{time:stamp()},state:project(state),content:lean(content)};post({kind:'frame',club,frame:latest});for(const peer of peers.values())send(peer,latest);},
+   sendMessage(data){
+    if(!wurf||role!=='viewer'||!viewerDirect())return false;
+    try{viewerPeer.dc.send(JSON.stringify({kind:'wurf',club,data}));return true;}catch{return false;}
+   },
+   publish(state,sequence,baseEvening='',content={},basis={}){if(closed||role!=='publisher'||!Number.isSafeInteger(sequence)||sequence<0)return;latest={v:1,club,source,version:++version,sequence,baseEvening:String(baseEvening||''),...basis,clock:window.KCSharedClock?.captureTablet?.()||{time:stamp()},state:projectState(state),content:lean(content)};post({kind:'frame',club,frame:latest});for(const peer of peers.values())send(peer,latest);},
    close(){if(closed)return;closed=true;settleDirectCheck('unavailable');clearInterval(interval);window.removeEventListener?.('online',resume);network?.removeEventListener?.('change',resume);if(probe)settleProbe(probe.id,null);try{bc?.close();unsub?.();viewerUnsub?.();for(const off of diagnosticOff)off?.();}catch{}for(const peer of peers.values())closePeer(peer);if(viewerPeer)closePeer(viewerPeer);peers.clear();assembling.clear();acks.clear();}
   };
  }

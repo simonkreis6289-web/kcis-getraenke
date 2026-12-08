@@ -50,7 +50,7 @@ test('Tor records six and nine actual pins by name, retains rack positions and u
  app.run('torState.selected=[1,2,3,4,5,6]');
  const first=app.c.torThrow('pins');
  assert.equal(db.root().torState.history.length,0);
- await selectName(app,'A');assert.equal(await first,true);
+ await selectName(app,'A');assert.equal(await first,true);assert(await app.c.KCTabletSync.waitForUpload());
  assert.deepEqual(db.root().torState.standing,[7,8,9]);
  const spare=shot(db,app,{kind:'pins',pins:[7,8,9],thrower:'A'});
  assert.equal(await app.c.KCWurfApp.process('club',spare.entry),true);
@@ -66,36 +66,50 @@ test('Tor records six and nine actual pins by name, retains rack positions and u
  assert.deepEqual(db.root().personalThrows.rows.map(row=>[row.name,row.pins]),[['A',9]]);
  assert.equal(db.root().persons.find(p=>p.name==='A').strafen.nine,0);
 });
-test('tablet and live station queue book from confirmed snapshots without separate network reads',async()=>{
+function wlanShot(app,fields){
+ const turn=app.c.KCWurf.context(app.c.KCTabletSync.server);
+ return {id:'wurf_'+randomUUID(),evening:turn.evening,payload:copy(app.c.KCWurf.envelope(turn,fields))};
+}
+test('tablet publishes the local throw immediately; a direct phone retry books exactly once even while Firebase is down',async()=>{
  const {db,app}=await setup();
  await startTor(app);
- const reads=[];
- const api=app.c.KCTabletSync.originalApi,readDocument=api.readTabletDocument;
- api.readTabletDocument=(club,path)=>{reads.push(path);return readDocument(club,path);};
+ const published=[];
+ app.c.KCWurfAdmin={coupled:true,publish:(_,root)=>published.push(copy(root))};
+ db.fail(true);
  app.run('torState.selected=[1,2,3,4,5,6]');
  const local=app.c.torThrow('pins');
  await selectName(app,'A');
  assert.equal(await local,true);
- const remote=shot(db,app,{kind:'pins',pins:[7,8,9],thrower:'A'});
- assert.equal(await app.c.KCWurfApp.process('club',remote.entry,control),true);
- assert.equal(remote.receipt().syncRevision,db.root().syncRevision);
- assert.deepEqual(reads.filter(path=>path===rootPath||path.includes('/wurf')),[]);
+ assert.equal(published.at(-1).torState.history[0].pins,6);
+ assert.equal(db.root().torState.history.length,0);
+ const station=wlanShot(app,{kind:'pins',pins:[7,8,9],thrower:'A'});
+ assert.equal(await app.c.KCWurfApp.processLocal('club',station,()=>true),true);
+ assert.equal(app.c.KCWurf.context(published.at(-1)).team,'T2');
+ assert.equal(await app.c.KCWurfApp.processLocal('club',station,()=>true),true);
+ assert.equal(published.at(-1).torState.history.length,2);
+ db.fail(false);assert(await app.c.KCTabletSync.waitForUpload());
  assert.deepEqual(db.root().torState.history.map(row=>row.pins),[6,3]);
 });
-test('simultaneous tablet and paired station on one turn commit only one throw and reject a stale replay',async()=>{
+test('simultaneous tablet and paired WLAN station accept only one input; the tablet keeps working after a drop',async()=>{
  const {db,app}=await setup();
  await startTor(app);
- const remote=shot(db,app,{kind:'pins',pins:[1,2,3,4,5,6],thrower:'A'});
+ const station=wlanShot(app,{kind:'pins',pins:[1,2,3,4,5,6],thrower:'A'});
  app.run('torState.selected=[1,2,3,4,5,6]');
  const tablet=app.c.torThrow('pins');
  await selectName(app,'A');
- await Promise.all([tablet,app.c.KCWurfApp.process('club',remote.entry)]);
- assert.equal(db.root().torState.history.length,1);
- assert.equal(db.root().personalThrows.rows[0].throws,1);
- assert.equal(remote.receipt().status,'rejected');
- assert.match(remote.receipt().result.description,/Spielzug hat sich geändert/);
- assert.equal(await app.c.KCWurfApp.process('club',remote.entry),false);
- assert.equal(db.root().torState.history.length,1);
+ const results=await Promise.allSettled([tablet,app.c.KCWurfApp.processLocal('club',station,()=>true)]);
+ assert.equal(results.filter(result=>result.status==='fulfilled'&&result.value===true).length,1);
+ assert.match(results.find(result=>result.status==='rejected').reason.message,/Spielzug hat sich geändert/);
+ assert.equal(app.c.KCTabletSync.server.torState.history.length,1);
+ const spare=wlanShot(app,{kind:'pins',pins:[7,8,9],thrower:'A'});
+ await assert.rejects(app.c.KCWurfApp.processLocal('club',spare,()=>false),/Direktverbindung wurde beendet/);
+ app.c.KCWurfAdmin={coupled:false};
+ app.run('torState.selected=[7,8,9]');
+ const next=app.c.torThrow('pins');
+ await selectName(app,'A');
+ assert.equal(await next,true);
+ assert(await app.c.KCTabletSync.waitForUpload());
+ assert.equal(db.root().torState.history.length,2);
 });
 test('Darts asks for Kranz value before the name, and cancelling a normal Tannenbaum throw writes nothing',async()=>{
  const {db,app}=await setup();
@@ -103,7 +117,7 @@ test('Darts asks for Kranz value before the name, and cancelling a normal Tannen
  const darts=app.c.gameInputThrow('darts',12);
  assert(!app.document.querySelector('.kc-wurf-names'));
  app.document.querySelector('.kc-kranz-choices button[aria-label="7 zählen"]').onclick();
- await selectName(app,'A');assert.equal(await darts,true);
+ await selectName(app,'A');assert.equal(await darts,true);assert(await app.c.KCTabletSync.waitForUpload());
  const hit=db.root().dartsState.roundThrows.T1[0];
  assert.equal(hit.value,7);assert.equal(hit.physicalThrow.pins,8);assert.equal(hit.thrower,'A');
  await app.c.startTannenbaumSetup();assert(await app.c.KCTabletSync.waitForUpload());
@@ -175,27 +189,28 @@ test('throw station uses its own install and home screen icons',()=>{
  assert.equal(document.querySelector('.station-header img').getAttribute('src'),station.icons[0].src);
 });
 
-test('station confirms a Kranz with the named bowler and advances only after the receipt',async()=>{
+test('station pauses without a direct channel and advances on the tablet receipt',async()=>{
  const {document}=parseHTML(read('wurfstation.html'));
  const eveningRoot={
-  currentEveningStartedAt:evening,dashboardActiveGame:'tannenbaum',syncRevision:1,
+  currentEveningStartedAt:evening,dashboardActiveGame:'tannenbaum',tabletSequence:1,
   persons:[{name:'Simon',present:true,tisch:'T1',isGuest:true},{name:'Daniel',present:true,tisch:'T2',isGuest:true}],
   groupSettings:{T1:{name:'Team Gold'},T2:{name:'Team Blau'}},
   tannenbaumState:{active:true,id:'live',currentTeam:'T1'}
  };
- let root=eveningRoot,resolve,submitted,updateRoot;
+ let callbacks,submitted;
  const client={
   user:async()=>({uid:'station'}),heartbeat:async()=>{},
-  watchControl:(_,callback)=>callback({uid:'station',generation:1}),
-  watchRoot:(_,callback)=>{updateRoot=callback;callback(root);},watchCommand:()=>()=>{},
-  submit:(_,id,entry)=>{submitted=entry;return new Promise(done=>{resolve=done;});},
-  readRoot:async()=>assert.fail('confirmed receipt should use the existing live snapshot')
+  watchControl:(_,callback)=>callback({uid:'station',generation:'gen'}),
+  submit:()=>assert.fail('an isolated phone must never send a Firebase throw')
  };
  const storage=new Map([['kc-wurf-club','club']]);
  const c=vm.createContext({
   document,URLSearchParams,location:{hash:''},navigator:{onLine:true},crypto:{randomUUID},
   localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
-  stationClient:()=>client,validClub:club=>club==='club',validCode:()=>false,addEventListener(){},setInterval(){}
+  stationClient:()=>client,validClub:club=>club==='club',validCode:()=>false,addEventListener(){},setInterval(){},
+  KCWurfLink:{create:options=>{
+   callbacks=options;return {sendMessage:request=>{submitted=request;return true;}};
+  }}
  });
  c.window=c;
  for(const file of ['js/kranz-policy.js','js/wurf-core.js','js/game-throw-keypad.js','js/dashboard-event-toasts.js']){
@@ -204,30 +219,25 @@ test('station confirms a Kranz with the named bowler and advances only after the
  vm.runInContext(read('js/wurf-station.js').replace(/^import .*\n/,'').replace('export async function','async function'),c);
  await c.startWurfStation();
  const button=(selector,label)=>[...document.querySelectorAll(selector)].find(node=>node.textContent.includes(label));
- const kranz=()=>document.querySelector('[data-throw-kind="kranz"]').onclick();
+ const key=()=>document.querySelector('[data-throw-kind="kranz"]');
  const value=()=>button('#wurf-board button','12').onclick();
- kranz();value();button('#wurf-board button','Abbrechen').onclick();
+ assert(!key());
+ callbacks.onFrame({state:c.KCWurf.stationView(eveningRoot)});
+ callbacks.onStatus({direct:true});
+ key().onclick();value();button('#wurf-board button','Abbrechen').onclick();
  assert.equal(submitted,undefined);
- kranz();value();button('.kc-wurf-names button','Simon').onclick();
+ key().onclick();value();button('.kc-wurf-names button','Simon').onclick();
  assert.equal(submitted.payload.kind,'kranz');
  assert.equal(submitted.payload.kranzValue,12);
  assert.equal(submitted.payload.thrower,'Simon');
  const feedback=document.getElementById('wurf-feedback');
  assert(feedback.hidden);
- root={...root,tannenbaumState:{...root.tannenbaumState,currentTeam:'T2'},syncRevision:2};
- resolve({status:'applied',syncRevision:2});
- await flush();
+ const root={...eveningRoot,tannenbaumState:{...eveningRoot.tannenbaumState,currentTeam:'T2'},tabletSequence:2};
+ callbacks.onMessage({type:'receipt',id:submitted.id,status:'applied',view:c.KCWurf.stationView(root)});
  assert.equal(feedback.dataset.kind,'kranz');
- assert.match(feedback.textContent,/Kranz!.*Simon.*Wurf gebucht/);
- assert(!document.querySelector('[data-throw-kind="kranz"]'));
- updateRoot(root);
+ assert.match(feedback.textContent,/Kranz!.*Simon.*Am Tablet gespeichert/);
  assert.equal(document.querySelector('.wurf-turn strong').textContent,'Team Blau');
- kranz();value();button('.kc-wurf-names button','Daniel').onclick();
- updateRoot({...root,syncRevision:3});
- resolve({status:'rejected',syncRevision:3,result:{description:'Der Spielzug hat sich geändert.'}});
- await new Promise(done=>setImmediate(done));
- assert.equal(feedback.dataset.kind,undefined);
- assert(feedback.classList.contains('error'));
- assert.match(feedback.textContent,/Spielzug hat sich geändert/);
- assert(document.querySelector('[data-throw-kind="kranz"]'));
+ callbacks.onStatus({direct:false});
+ assert(!key());
+ assert.match(document.getElementById('wurf-status').textContent,/Pausiert/);
 });

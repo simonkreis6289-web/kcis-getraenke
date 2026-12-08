@@ -36,7 +36,7 @@
  async function main(turn,fields,run,validated=true){
   const payload=KCWurf.envelope(turn,fields),evening=turn.evening,startClub=clubId(),id=operation();
   try{
-   return await sync().booking({game:turn.key,admit(saved){
+   return await sync().booking({game:turn.key,local:true,admit(saved){
     if(clubId()!==startClub)throw Error('Der Club wurde gewechselt.');
     (validated?KCWurf.check:KCWurf.checkTurn)(saved,evening,payload);
     return {operation:id,guard:{evening,payload,validated},run:()=>run(payload)};
@@ -101,6 +101,20 @@
    }
   }
  }
+ async function processLocal(club,request,authorized){
+  if(club!==clubId()||!/^wurf_[a-f0-9-]{36}$/.test(request?.id||'')||!request.payload||JSON.stringify(request.payload).length>3000)throw Error('Ungültiger Wurfauftrag.');
+  return sync().booking({game:request.payload.game,local:true,admit(saved){
+   if(club!==clubId()||!authorized())throw Error('Die Direktverbindung wurde beendet.');
+   const receipt=saved.wurfLocalReceipts?.find(row=>row.id===request.id&&row.evening===saved.currentEveningStartedAt);
+   if(receipt){
+    if(receipt.evening!==request.evening||!window.KCSharedCore.equal(receipt.payload,request.payload))throw Error('Diese Wurf-ID wurde bereits verwendet.');
+    return {replay:true};
+   }
+   const turn=KCWurf.check(saved,request.evening,request.payload,true);
+   const station={id:request.id,evening:request.evening,payload:request.payload};
+   return {operation:'sync_'+request.id,station,run:()=>play(turn,request.payload)};
+  }});
+ }
  async function process(club,entry,confirmedControl){
   if(club!==clubId())return false;
   const command={id:entry.id,uid:entry.uid,generation:entry.generation};
@@ -122,5 +136,5 @@
    return {operation:'sync_'+entry.id,command,guard,rejection,run:()=>play(turn,entry.payload)};
   }});
  }
- window.KCWurfApp=Object.freeze({chooseTeam,modalTurn,modalChoice,mainLegacy,process});
+ window.KCWurfApp=Object.freeze({chooseTeam,modalTurn,modalChoice,mainLegacy,process,processLocal});
 })();

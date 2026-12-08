@@ -213,7 +213,12 @@ window.firestoreApi = {
       tx.set(target,value);return true;
     });
   },
-  subscribeDashboardOffers(clubId,onData){return onSnapshot(collection(db,'clubs',clubId,'documents'),snap=>onData(snap.docs.filter(x=>x.id.startsWith('dashboard_link_')).map(x=>x.data()).filter(x=>x.kind==='dashboardLink'&&x.offer&&!x.answer)),()=>{});},
+  subscribeDashboardOffers(clubId,onData){
+    const offers=query(collection(db,'clubs',clubId,'documents'),where('kind','==','dashboardLink'));
+    return onSnapshot(offers,snap=>{
+      if(!snap.metadata?.fromCache)onData(snap.docs.filter(row=>row.id.startsWith('dashboard_link_')).map(row=>row.data()).filter(row=>row.offer&&!row.answer));
+    },()=>{});
+  },
   subscribeDashboardAnswer(clubId,viewerId,onData,onError=()=>{}){return onSnapshot(doc(db,'clubs',clubId,'documents','dashboard_link_'+viewerId),snap=>onData(snap.exists()?snap.data():null),onError);},
 
   async sendDashboardDiagnostic(clubId,request){
