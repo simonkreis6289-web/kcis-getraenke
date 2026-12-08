@@ -109,7 +109,9 @@ self.addEventListener('fetch', event => {
     request.destination === 'style' ||
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
-    url.pathname.endsWith('.html');
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.webmanifest') ||
+    url.pathname.endsWith('/manifest.json');
 
   event.respondWith(
     fetch(request, {

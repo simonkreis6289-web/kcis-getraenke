@@ -123,3 +123,24 @@ test('older team throws stay unassigned while the first fully named throws remai
  assert.equal(after.torState.history[0].thrower,undefined);
  assert.equal(c.KCEveningCounters.personalArchive(after.personalThrows).unassignedCount,1);
 });
+
+test('each installable app keeps its identity and has an exclusive navigation scope',()=>{
+ const base=new URL('https://example.test/kcis-getraenke/');
+ const apps=[
+  ['manifest.json','getraenke-abrechnung.html','/kcis-getraenke/getraenke-abrechnung.html'],
+  ['station.webmanifest','getraenkestation.html','/getraenkestation.html'],
+  ['wurfstation.webmanifest','wurfstation.html','/wurfstation.html']
+ ].map(([file,page,id])=>{
+  const manifest=JSON.parse(read(file));
+  const start=new URL(manifest.start_url,base);
+  const scope=new URL(manifest.scope,base);
+  const identity=manifest.id?new URL(manifest.id,start.origin+'/'):start;
+  assert.equal(start.href,new URL(page,base).href);
+  assert.equal(identity.pathname,id);
+  assert.equal(scope.pathname,start.pathname);
+  return {start,scope};
+ });
+ for(const app of apps)for(const other of apps){
+  assert.equal(other.start.pathname.startsWith(app.scope.pathname),app===other);
+ }
+});
