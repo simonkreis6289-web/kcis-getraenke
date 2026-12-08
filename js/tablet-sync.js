@@ -388,6 +388,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
                 if(!command&&!error)return false;
                 throw Error(error?.[0]||'Wurf konnte nicht übernommen werden.');
               }
+              project(saved);
             }catch(error){
               if(!command)throw error;
               failure=error.message;

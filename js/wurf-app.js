@@ -73,6 +73,7 @@
   if(payload.action){
    const fields=KCWurf.actionFields(turn,payload);
    if(key==='sichern')return sichernSave();
+   if(key==='tiberius')return handleTiberiusThrow();
    if(key==='blackjack')return tableRun(key,payload.action,fields);
    return indRun(key,payload.action,fields);
   }

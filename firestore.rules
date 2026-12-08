@@ -264,7 +264,7 @@ service cloud.firestore {
         && (('kind' in payload && !('action' in payload) && !('fields' in payload)
               && payload.kind in ['pins','9er','kranz','gosse','miss','vorbei'])
             || ('action' in payload && !('kind' in payload) && payload.fields is map
-              && payload.action in ['place','choose','arrange','retire','stake','announce','card','exchange','secure','stand','timerStart']
+              && payload.action in ['place','choose','arrange','retire','stake','announce','card','exchange','secure','stand','timerStart','resolveHit']
               && payload.fields.keys().hasOnly(['column','add','choice','playerName','order','value','cow','stake','target','indices'])))
         && (!('pins' in payload) || payload.pins is int && payload.pins >= 1 && payload.pins <= 9
             || payload.pins is list && payload.pins.size() > 0 && payload.pins.size() <= 9

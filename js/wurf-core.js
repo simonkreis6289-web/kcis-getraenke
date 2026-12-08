@@ -55,6 +55,9 @@
   const {key,state:s,name}=turn;
   const choice=(label,action,options,extra={})=>({label,action,options,...extra});
   const option=(label,fields={})=>({label,fields});
+  if(key==='tiberius'&&s.pendingHit){
+   return choice('Offener Zieltreffer','resolveHit',[option('Zieltreffer übernehmen')]);
+  }
   if(key==='siebener'&&s.turn?.length===2){
    const add=KCIndividual.sevenAddCount(s,name)<KCIndividual.sevenAddLimit(s);
    return choice('Freie Spalte für beide Würfe wählen','place',KCIndividual.sevenColumns(s).filter(n=>!Object.hasOwn(s.sheet[name],n)).flatMap(column=>[
