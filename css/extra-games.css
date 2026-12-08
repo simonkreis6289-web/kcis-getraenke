@@ -454,3 +454,60 @@ th.player-start-slot,td.player-start-slot{text-align:left}
 @media(prefers-reduced-motion:reduce){
  .haus-schnaps-group { animation:none; }
 }
+
+/* Common player column for individual scoreboards. */
+[data-solo-player-rows] .solo-player-label,
+[data-solo-player-label].solo-player-label {
+  position:relative;
+  border-left:4px solid var(--solo-player-color);
+  padding-left:1.55em!important;
+  text-align:left;
+  font-weight:750;
+  font-size:clamp(15px,1.35vw,23px);
+  line-height:1.15;
+  vertical-align:middle;
+}
+.solo-player-label .player-start-marker {left:.24em}
+.solo-player-label .solo-player-avatar {
+  display:inline-flex;
+  width:1.5em;height:1.5em;
+  vertical-align:middle;
+  margin-right:.28em;
+  align-items:center;justify-content:center;
+  border-radius:50%;
+  overflow:hidden;
+  background:#dce7ef;
+}
+.solo-player-label .solo-player-avatar>* {width:100%;height:100%}
+.solo-player-avatar[data-solo-initials]::before,.solo-player-avatar [data-solo-initials]::before {content:attr(data-solo-initials)}
+.solo-player-label .exp-person.player-start-slot {padding-left:0!important}
+.solo-player-label .exp-rank {margin-left:.35em}
+#game-body .solo-player-label {font-size:clamp(14px,1.5vw,25px)}
+#game-body .exp-boerse .solo-player-label {font-size:var(--exp-font,19px)}
+[data-solo-player-rows] .pfaelzer-current .solo-player-label {box-shadow:none}
+#tab-sichern [data-solo-player-rows][data-player-rows="sichern"] {grid-template-columns:minmax(0,1fr)}
+[data-solo-player-rows][data-player-rows="sichern"]>[data-player-row] {grid-template-columns:minmax(9em,1.5fr) repeat(3,minmax(0,1fr));align-items:center}
+[data-solo-player-rows][data-player-rows="sichern"]>[data-player-row]>:last-child {grid-column:2/-1}
+[data-solo-player-rows][data-player-rows="sichern"] .sichern-card-top {justify-content:flex-start;gap:.45em}
+[data-solo-player-rows][data-player-rows="sichern"] .sichern-card-top>b {margin-left:auto}
+.solo-player-label .new-game-person {
+  border-left:0!important;
+  padding-left:0!important;
+  font-size:inherit!important;
+  justify-content:flex-start;
+}
+.solo-player-label .new-game-person.is-thrower {background:none}
+.extra-fence-name.solo-player-label,
+.abschreibung-name.solo-player-label {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  column-gap:.28em;
+  align-content:center;
+  align-items:center;
+}
+.solo-player-label>.solo-player-avatar {grid-column:1}
+.extra-fence-name.solo-player-label>strong,
+.abschreibung-name.solo-player-label>strong,
+.abschreibung-name.solo-player-label>small,
+.extra-fence-name.solo-player-label::after {grid-column:2}
+.extra-fence-name.solo-player-label>strong::before {content:none}

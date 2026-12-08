@@ -10,14 +10,14 @@ function expansionStart(key){
 function expansionStake(percent=null){
  const s=indGet('boerse'),g=KCExpansionGames,input=document.getElementById('exp-stake');
  if(!s?.active||indBusy.boerse||indPending.boerse)return;
- const stake=percent===null?input?.valueAsNumber:g.quickStake(s,percent);
- if(!g.stakeValid(s,stake)){showToast('Bitte einen gültigen geraden Einsatz eingeben.','error');return;}
+ const stake=percent===null?g.parseStake(input?.value):g.quickStake(s,percent);
+ if(!g.stakeValid(s,stake)){showToast('Bitte einen Einsatz im verfügbaren Bereich eingeben.','error');return;}
  return indAction('boerse','stake',{stake});
 }
 function expansionStepStake(step){
  const input=document.getElementById('exp-stake');
- const value=input.valueAsNumber, min=Number(input.min),max=Number(input.max);
- input.value=Math.min(max,Math.max(min,(Number.isFinite(value)?2*Math.floor(value/2):min)+step));
+ const value=KCExpansionGames.parseStake(input.value),{min,max}=KCExpansionGames.range(indGet('boerse'));
+ input.value=Math.min(max,Math.max(min,(Number.isFinite(value)?value:min)+step)).toLocaleString('de-DE',{useGrouping:false,maximumFractionDigits:2});
 }
 function expansionPlateMode(mode){
  if(gameSetupLocked('platteputzen')||!['solo','pairs'].includes(mode))return;
@@ -41,8 +41,8 @@ function renderExpansionGame(key){
   controls='<div class="extra-controls">';
   if(key==='boerse'){
    const {min,max}=g.range(s),selected=g.stakeValid(s,s.stake);
-   if(max<2)controls+='<button type="button" '+disabled+' onclick="indAction(\'boerse\',\'retire\')">Werfer ausscheiden lassen</button>';
-   else controls+='<div class="exp-stake"><label for="exp-stake">Einsatz (virtuelle Punkte)</label><div class="exp-stake-entry"><button type="button" aria-label="Einsatz um zwei verringern" '+disabled+' onclick="expansionStepStake(-2)">−</button><input id="exp-stake" type="number" inputmode="numeric" min="'+min+'" max="'+max+'" step="2" value="'+(selected?s.stake:min)+'" '+disabled+'><button type="button" aria-label="Einsatz um zwei erhöhen" '+disabled+' onclick="expansionStepStake(2)">+</button><button type="button" class="primary-btn" '+disabled+' onclick="expansionStake()">Bestätigen</button></div><div class="exp-stake-quick">'+[10,25,50,75,100].map(n=>{const points=g.quickStake(s,n);return '<button type="button" class="secondary-btn" aria-pressed="'+(selected&&s.stake===points)+'" '+(busy||!g.stakeValid(s,points)?'disabled':'')+' onclick="expansionStake('+n+')">'+n+' %</button>';}).join('')+'</div></div>';
+   if(max<.01)controls+='<button type="button" '+disabled+' onclick="indAction(\'boerse\',\'retire\')">Werfer ausscheiden lassen</button>';
+   else controls+='<div class="exp-stake"><label for="exp-stake">Einsatz (virtuelle Punkte)</label><div class="exp-stake-entry"><button type="button" aria-label="Einsatz um einen Punkt verringern" '+disabled+' onclick="expansionStepStake(-1)">−</button><input id="exp-stake" type="text" inputmode="decimal" value="'+(selected?s.stake:min).toLocaleString('de-DE',{useGrouping:false,maximumFractionDigits:2})+'" '+disabled+'><button type="button" aria-label="Einsatz um einen Punkt erhöhen" '+disabled+' onclick="expansionStepStake(1)">+</button><button type="button" class="primary-btn" '+disabled+' onclick="expansionStake()">Bestätigen</button></div><div class="exp-stake-quick">'+[10,25,50,75,100].map(n=>{const points=g.quickStake(s,n);return '<button type="button" class="secondary-btn" aria-pressed="'+(selected&&s.stake===points)+'" '+(busy||!g.stakeValid(s,points)?'disabled':'')+' onclick="expansionStake('+n+')">'+n+' %</button>';}).join('')+'</div></div>';
   }
   const forecast=key==='ansagen'?s.forecasts[g.current(s)]:null;
   if(forecast?.target===null){
@@ -68,7 +68,7 @@ function installExpansionSettings(){
   const panel=document.createElement('section');panel.id='game-property-'+key;panel.dataset.gameProperty=key;panel.className='game-settings-card';panel.hidden=true;panel.setAttribute('role','tabpanel');
   const sideGame=KCExpansionGames.isSide(key);
   let fields=sideGame?'<p>Bei klassischer Wertung erhält die unterlegene Mannschaft den 1. Verlierer.</p>':'<fieldset><legend>Verliererwertung</legend>'+[1,2,3].map(n=>'<label><input type="checkbox" data-exp-loser="'+n+'"> '+n+'. Verlierer</label>').join('')+'</fieldset><p>Bei klassischer Wertung gelten eure vorhandenen Strafbeträge für 1./2./3. Verlierer. OnTop ist beim Spielstart standardmäßig aus.</p>';
-  if(key==='boerse')fields+=field('startCapital','Startkapital (virtuelle Punkte)',.01,1000000,.01)+field('rounds','Runden',1,50)+field('minStake','Mindesteinsatz (gerade Punkte)',2,1000000,2)+field('maxStake','Maximaler Einsatz (0 = unbegrenzt)',0,1000000,2)+'<fieldset><legend>Gewinn / Verlust je Einsatz (%)</legend>'+Object.keys(KCExpansionGames.defaults(key).rates).map(k=>field('rate-'+k,({miss:'0 · Durchgeworfen',gosse:'Gosse',kranz:'Kranz'})[k]||k+' Holz',-100,1000,.01)).join('')+'</fieldset><p>Gewinne kommen zusätzlich zum Einsatz hinzu. Punkte werden auf zwei Nachkommastellen gerundet und sind niemals Geldbeträge.</p>';
+  if(key==='boerse')fields+=field('startCapital','Startkapital (virtuelle Punkte)',.01,1000000,.01)+field('rounds','Runden',1,50)+field('minStake','Mindesteinsatz',.01,1000000,.01)+field('maxStake','Maximaler Einsatz (0 = unbegrenzt)',0,1000000,.01)+'<fieldset><legend>Gewinn / Verlust je Einsatz (%)</legend>'+Object.keys(KCExpansionGames.defaults(key).rates).map(k=>field('rate-'+k,({miss:'0 · Durchgeworfen',gosse:'Gosse',kranz:'Kranz'})[k]||k+' Holz',-100,1000,.01)).join('')+'</fieldset><p>Gewinne kommen zusätzlich zum Einsatz hinzu. Punkte werden auf zwei Nachkommastellen gerundet und sind niemals Geldbeträge.</p>';
   else if(window.KCAdditionalGames?.keys.includes(key)){
    const labels={ansagen:'Betrag pro Strich',platteputzen:'Betrag pro verbliebener Zahl',kuhstall:'Betrag pro verbliebenem Milchpunkt'};
    const valuations=[['rank','Klassische Verliererwertung'],['unit',labels[key]]];
@@ -94,7 +94,7 @@ function installExpansionSettings(){
 function renderExpansionSettings(){
  installExpansionSettings();
  for(const key of KCExpansionGames.keys){const panel=document.getElementById('game-property-'+key);if(!panel||panel.contains(document.activeElement))continue;const c=extraConfig(key);
-  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=k.startsWith('rate-')?c.rates[k.slice(5)]:['penaltyCents','unitCents'].includes(k)?c[k]/100:k==='minStake'?Math.max(2,2*Math.ceil(c[k]/2)):k==='maxStake'?2*Math.floor(c[k]/2):c[k];if(el.type==='checkbox')el.checked=value===true;else el.value=value;}
+  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=k.startsWith('rate-')?c.rates[k.slice(5)]:['penaltyCents','unitCents'].includes(k)?c[k]/100:c[k];if(el.type==='checkbox')el.checked=value===true;else el.value=value;}
   for(const el of panel.querySelectorAll('[data-exp-loser]'))el.checked=c.loserRanks.includes(Number(el.dataset.expLoser));
  }
 }
@@ -105,7 +105,7 @@ async function saveExpansionSettings(key){
  if(KCExpansionGames.isSide(key)){config.loserRanks=[1];delete config.colors;delete config.tiebreak;}
  else config.loserRanks=[...panel.querySelectorAll('[data-exp-loser]')].filter(el=>el.checked).map(el=>Number(el.dataset.expLoser));
  if(['platteputzen','ansagen'].includes(key))config.tiebreak=false;
- if(!KCExpansionGames.validSettings(key,config)||key==='boerse'&&(config.minStake%2!==0||config.maxStake%2!==0)){showToast('Bitte Werte und Grenzen prüfen.','error');return false;}
+ if(!KCExpansionGames.validSettings(key,config)){showToast('Bitte Werte und Grenzen prüfen.','error');return false;}
  const club=ACTIVE_CLUB;extraGameSettings={...extraGameSettings,[key]:config};extraSettingsBusy=true;persistState();
  try{const saved=await saveToFirestore(false);if(ACTIVE_CLUB===club)panel.querySelector('[data-exp-settings-status]').textContent=saved?'Für neue Spiele gespeichert.':'Lokal gespeichert; Cloud-Abgleich ausstehend.';return saved;}
  catch(error){showToast(error.message,'error');return false;}

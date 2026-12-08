@@ -156,3 +156,6 @@
 .exp-tv .exp-person.player-start-slot{padding-left:.95em!important;gap:.22em}
 .exp-tv .exp-person .player-start-marker{left:.07em;font-size:.72em}
 .exp-tv .exp-safe-members .exp-person strong{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.exp-boerse.exp-tv .exp-stock-table {flex:1 1 0}
+.exp-boerse.exp-tv .exp-stock-table table {height:100%}

@@ -39,7 +39,7 @@
   s.phase='play';s.startPlayers=s.players.slice();
   if(s.gameKey==='boerse'){
    s.scores=Object.fromEntries(s.players.map(n=>[n,s.config.startCapital]));s.stake=null;
-   if(!ctx.replay||ctx.replay.evenStakeStart){s.evenStakeStart=true;if(s.config.startCapital<2)stockFinish(s);}
+   if(ctx.replay?.evenStakeStart){s.evenStakeStart=true;if(s.config.startCapital<2)stockFinish(s);}
    return;
   }
   if(additions?.keys.includes(s.gameKey)){additions.setup(s,req,ctx,teamRoster);return;}
@@ -52,31 +52,34 @@
   }
  }
  function current(s){if(additions?.keys.includes(s.gameKey))return additions.current(s);if(s.gameKey==='boerse')return s.players[s.index]||'';const t=s.teams?.[s.index];return t?.players[t.turn%t.players.length]||'';}
- function range(s){
-  const capital=s.scores[current(s)]||0,max=2*Math.floor(Math.min(capital,s.config.maxStake||capital)/2);
-  return {min:Math.min(max,Math.max(2,2*Math.ceil(s.config.minStake/2))),max};
+ function range(s,name=current(s)){
+  const capital=s.scores[name]||0,max=Math.min(capital,s.config.maxStake||capital);
+  return {min:Math.min(max,s.config.minStake),max};
  }
- function stakeValid(s,stake){const {min,max}=range(s);return int(stake,Math.max(2,min),max)&&stake%2===0;}
+ function stakeValid(s,stake){const {min,max}=range(s);return number(stake,Math.max(.01,min),max);}
  function quickStake(s,percent){
-  const {max}=range(s),raw=s.scores[current(s)]*percent/100;
-  const rounded=2*Math.floor(raw/2);
-  return Math.min(max,rounded);
+  const {max}=range(s);
+  return Math.min(max,round((s.scores[current(s)]||0)*percent/100));
+ }
+ function parseStake(value){
+  const text=String(value??'').trim();
+  return /^\d+(?:[.,]\d{1,2})?$/.test(text)?Number(text.replace(',','.')):NaN;
  }
  function fields(s,req){
   if(additions?.keys.includes(s.gameKey))return additions.fields(s,req);
-  if(req.action==='retire'&&s.gameKey==='boerse'&&range(s).max<2)return {evenStake:true};
+  if(req.action==='retire'&&s.gameKey==='boerse'&&range(s).max<.01)return {};
   if(req.action==='stake'&&s.gameKey==='boerse'){
-   if(!stakeValid(s,req.stake))throw Error('Einen geraden ganzzahligen Einsatz im verfügbaren Bereich wählen.');
+   if(!stakeValid(s,req.stake))throw Error('Einen Einsatz im verfügbaren Bereich mit bis zu zwei Nachkommastellen wählen.');
    return {stake:req.stake};
   }
   if(req.action==='place'&&s.gameKey==='viergewinnt'){
    if(!s.pending||!int(req.column,0,6)||s.grid[0].cells[req.column])throw Error('Eine freie Spalte für den ausstehenden Stein wählen.');return {column:req.column};
   }
   if(req.action!=='throw')throw Error('Die Wurfreihenfolge wird automatisch geführt.');
-  if(s.gameKey==='boerse'&&!stakeValid(s,s.stake))throw Error('Zuerst einen gültigen geraden Einsatz bestätigen.');
+  if(s.gameKey==='boerse'&&!stakeValid(s,s.stake))throw Error('Zuerst einen gültigen Einsatz bestätigen.');
   if(s.gameKey==='viergewinnt'&&s.pending)throw Error('Zuerst alle ausstehenden Spielsteine setzen.');
   if(!['pins','gosse','miss','kranz'].includes(req.kind)||req.kind==='pins'&&!int(req.pins,1,9))throw Error('Ungültiger tatsächlicher Wurf.');
-  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0,...(s.gameKey==='boerse'?{evenStake:true}:{})};
+  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0};
  }
  function ranked(s,groups){
   s.rankingGroups=groups.map(names=>({names:names.slice()}));s.winners=groups[0]||[];
@@ -154,5 +157,5 @@
  }
  function play(s,e){if(additions?.keys.includes(s.gameKey))return additions.play(s,e,ranked);if(s.gameKey==='boerse')stock(s,e);else if(s.gameKey==='viergewinnt')connect(s,e);else safe(s,e);}
  function summary(key,c){if(additions?.keys.includes(key))return additions.summary(key,c);return key==='boerse'?c.rounds+' Runden · '+c.startCapital+' virtuelle Startpunkte · Verluste und Gewinne auf den Einsatz · Gleichstand teilt den Rang':key==='viergewinnt'?'7 × 6 · 1–7 feste Spalte · 8/9 freie Wahl nach Einstellung · Kranz bis zu zwei Steine · vier in einer Reihe gewinnen':c.digits+' Codeziffern (1–9) · '+(c.commonCode?'gleicher Code':'eigene Codes')+' · '+(c.end==='winner'?'Ende beim ersten Sieger, Rest nach Fortschritt':'Weiterspielen bis die Verlierer eindeutig sind');}
- window.KCExpansionGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,current,fields,play,summary,range,stakeValid,quickStake,seatSides,isSide,win});
+ window.KCExpansionGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,current,fields,play,summary,range,stakeValid,quickStake,parseStake,seatSides,isSide,win});
 })();

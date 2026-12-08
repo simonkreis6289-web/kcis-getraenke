@@ -12,11 +12,12 @@
   function starter(state){
     if(state.gameKey==='gluecksspirale')return state.teams?.[0]?.id||'';
     const first=state.partyAlternating?state.participantTeams?.[state.teamOrder?.[0]]?.[0]:null;
-    const player=first||state.startPlayer||state.starter||state.startTeams?.[0]?.names?.[0]||state.playerOrder?.[0]||state.order?.[0]||state.players?.[state.startIndex||0];
+    const player=first||state.startPlayer||state.starter||state.startTeams?.[0]?.names?.[0]||state.startPlayers?.[0]||state.originalPlayerOrder?.[state.startIndex||0]||state.playerOrder?.[0]||state.order?.[0]||state.players?.[state.startIndex||0];
     return typeof player==='string'?player:player?.name||'';
   }
   function group(key,state,{motionOnly=false,simpleMotion=false,turn=state.history?.length}={}){
-    return ' data-player-rows="'+escape(key)+'" data-player-game="'+escape(state.id||state.startedAt||'')+'"'+
+    const solo=key==='sichern'?state.mode!=='team':key==='platteputzen'?!state.teams:window.KCGameOverview?.category(key)==='solo';
+    return (solo?' data-solo-player-rows':'')+' data-player-rows="'+escape(key)+'" data-player-game="'+escape(state.id||state.startedAt||'')+'"'+
       ' data-player-starter="'+escape(starter(state))+'" data-player-start-label="'+(state.mode==='team'||key==='gluecksspirale'?'Startteam':'Startspieler')+'"'+
       (Number.isInteger(turn)?' data-player-turn="'+turn+'"':'')+(motionOnly?' data-player-motion-only':'')+
       (simpleMotion?' data-player-simple-motion':'');
@@ -39,6 +40,37 @@
     }
   }
 
+  function styleLabel(label,name,people,avatar){
+    if(label.classList.contains('solo-player-label'))return;
+    const person=people.find(p=>p.name===name)||{name};
+    label.classList.add('solo-player-label','player-start-slot');
+    label.style.setProperty('--solo-player-color',window.KCPlayerColors?.forPerson(person)||'#405ab0');
+    const flag=label.querySelector('.player-start-marker');
+    if(flag&&flag.parentElement!==label)label.prepend(flag);
+    if(label.querySelector('.seat-avatar,.gs-avatar,.kc-avatar-image,.haus-avatar,.exp-avatar,.solo-player-avatar'))return;
+    const image=document.createElement('span');
+    image.className='solo-player-avatar';
+    if(avatar)image.append(avatar(person,name));
+    else if(typeof gameSetupAvatar==='function')image.innerHTML=gameSetupAvatar(name);
+    const initials=image.querySelector('.seat-avatar-initials,.gs-avatar>span')||image;
+    initials.dataset.soloInitials=initials.textContent.trim()||name.slice(0,2).toUpperCase();
+    if(initials!==image)initials.textContent='';
+    label.prepend(image);
+  }
+  function styleSoloRows(root,people=[],avatar){
+    const groups=root.matches?.('[data-solo-player-rows]')?[root]:root.querySelectorAll('[data-solo-player-rows]');
+    for(const group of groups){
+      markStarter(group);
+      for(const row of group.children){
+        const name=row.dataset.playerRow;
+        if(!name||row.classList.contains('haus-score-row'))continue;
+        const label=row.querySelector('th,td,.abschreibung-name,.extra-fence-name,.sichern-card-top')||row.firstElementChild;
+        if(label)styleLabel(label,name,people,avatar);
+      }
+    }
+    if(root.matches?.('[data-solo-player-label]'))styleLabel(root,root.dataset.soloPlayerLabel,people,avatar);
+    for(const label of root.querySelectorAll('[data-solo-player-label]'))styleLabel(label,label.dataset.soloPlayerLabel,people,avatar);
+  }
   const timings=settings=>window.KCDashboardLayout?.playerRows(settings?.playerRows)||{holdSeconds:1.5,moveSeconds:0.8};
   let tvSettings;
   function configure(settings){tvSettings=settings;}
@@ -213,7 +245,7 @@
     };
   }
 
-  window.KCPlayerRows=Object.freeze({order,row,group,score,starter,marker,markStarter,createMotion,createCounters,configure,timings});
+  window.KCPlayerRows=Object.freeze({order,row,group,score,starter,marker,markStarter,styleSoloRows,createMotion,createCounters,configure,timings});
   if(typeof document==='undefined'||!document.body||typeof MutationObserver!=='function')return;
   const selector='[data-player-rows]';
   const reduced=()=>!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
@@ -223,6 +255,7 @@
     let dashboard=null;
     for(const record of records)for(const node of record.addedNodes){
       if(node.nodeType!==1||!node.isConnected)continue;
+      if(!node.closest('#game-body'))styleSoloRows(node,typeof persons==='undefined'?[]:persons);
       if(node.matches(selector))update(node);
       for(const parent of node.querySelectorAll(selector))update(parent);
       if(record.target.id==='game-body')dashboard=record.target;

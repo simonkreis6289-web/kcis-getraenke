@@ -1,27 +1,27 @@
-const CACHE_NAME = 'kcis-cache-v363';
+const CACHE_NAME = 'kcis-cache-v364';
 
 const ASSETS = [
   './',
   './manifest.json',
-  './js/release.js?v=20261208-v363',
+  './js/release.js?v=20261208-v364',
   './icon-192.png',
   './icon-512.png',
   './getraenkestation.html',
   './wurfstation.html',
   './wurfstation.webmanifest',
-  './js/wurf-station.js?v=20261208-v363',
-  './js/wurf-core.js?v=20261208-v363',
-  './css/wurfstation.css?v=20261208-v363',
+  './js/wurf-station.js?v=20261208-v364',
+  './js/wurf-core.js?v=20261208-v364',
+  './css/wurfstation.css?v=20261208-v364',
   './station.webmanifest',
   './station-icon-192.png',
   './station-icon-512.png',
-  './css/station.css?v=20261208-v363',
-  './js/station-entry.js?v=20261208-v363',
+  './css/station.css?v=20261208-v364',
+  './js/station-entry.js?v=20261208-v364',
   './js/station-client.js',
-  './js/drink-ledger.js?v=20261208-v363',
-  './js/evening-counters.js?v=20261208-v363',
-  './js/evening-counter-view.js?v=20261208-v363',
-  './css/evening-counters.css?v=20261208-v363',
+  './js/drink-ledger.js?v=20261208-v364',
+  './js/evening-counters.js?v=20261208-v364',
+  './js/evening-counter-view.js?v=20261208-v364',
+  './css/evening-counters.css?v=20261208-v364',
   './sounds/bowling-strike.mp3',
   './sounds/gutter-plop.mp3'
 ];

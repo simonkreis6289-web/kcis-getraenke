@@ -836,7 +836,7 @@ function renderTiberius() {
     const live = getTiberiusPenaltyForPerson(p.name);
 
     return `
-      <tr class="${p.name===activeThrower?'tiberius-current-row':''}">
+      <tr${window.KCPlayerRows?.row(p.name)||''} class="${p.name===activeThrower?'tiberius-current-row':''}">
         <td class="sticky-name player-start-slot">
           ${window.KCPlayerRows?.marker(p.name===tiberiusState.startPlayer)||''}
           <strong title="${p.name}">${tiberiusFunnyName(p.name)}</strong>
@@ -858,7 +858,7 @@ function renderTiberius() {
             ${headerCols}
           </tr>
         </thead>
-        <tbody>
+        <tbody${window.KCPlayerRows?.group('tiberius',tiberiusState)||''} data-player-static>
           ${bodyRows}
         </tbody>
       </table>

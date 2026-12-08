@@ -43,17 +43,23 @@ test('fixed sides derive from actual seats, ignore the old manual payload and su
  const free=fixture('tresor',{},['A','B','C','D'],{pairs:[{names:['A','D']},{names:['B','C']}]});
  assert.deepEqual(copy(free.s.teams.map(t=>t.players)),[['A','D'],['B','C']]);
 });
-test('stock stakes are strictly even at the transaction boundary, percent shortcuts floor, and residual capital eliminates',()=>{
- const g=fixture('boerse',{startCapital:99,rounds:2});
- for(const invalid of [-2,0,1,25,54.88,99,100,'24'])assert.throws(()=>g.send('stake',{stake:invalid}),/geraden/);
- assert.equal(exp.quickStake(g.s,25),24);assert.equal(exp.quickStake(g.s,100),98);
- const fraction=fixture('boerse',{startCapital:54.88});assert.equal(exp.quickStake(fraction.s,100),54);
- g.send('stake',{stake:98});const effect=g.throw('gosse');
+test('stock stakes accept decimal points, all-in includes cents, and undo keeps the selected stake',()=>{
+ const g=fixture('boerse',{startCapital:118.5,rounds:2});
+ for(const invalid of [-2,0,1,118.501,118.51,'24'])assert.throws(()=>g.send('stake',{stake:invalid}),/Einsatz/);
+ assert.equal(exp.parseStake('118,5'),118.5);
+ assert.equal(exp.quickStake(g.s,25),29.63);
+ assert.equal(exp.quickStake(g.s,100),118.5);
+ vm.runInContext(read('js/wurf-core.js'),c);
+ const turn={key:'boerse',state:g.s,name:'A'};
+ assert.equal(c.KCWurf.actionFields(turn,{action:'stake',fields:{stake:118.5}}).stake,118.5);
+ assert.throws(()=>c.KCWurf.actionFields(turn,{action:'stake',fields:{stake:118.501}}),/ungültig/);
+ g.send('stake',{stake:117.5});const effect=g.throw('gosse');
  assert.equal(effect.added[0].type,'gosse');assert.equal(g.s.scores.A,1);
- g.send('stake',{stake:2});g.pins(4);assert.equal(core.current(g.s),'B');
+ g.send('stake',{stake:25.13});g.pins(4);assert.equal(core.current(g.s),'A');
  assert.equal(g.s.round,2);assert.equal(physical(g).length,2);
- assert(fixture('boerse',{startCapital:1.99}).s.finished);
- g.undo();assert.equal(g.s.stake,2);
+ assert(exp.stakeValid(g.s,1));
+ const fraction=fixture('boerse',{startCapital:1.99});assert(exp.stakeValid(fraction.s,1.99));
+ g.undo();assert.equal(g.s.stake,25.13);
 });
 test('stock effects are rendered from custom rates in both clients and only the recorded event animates once',()=>{
  const rates={...exp.defaults('boerse').rates,1:-30,8:77.5,kranz:0};
@@ -242,4 +248,22 @@ test('Ansagen ends with shared losing ranks or settles strokes directly when pla
  const tied=fixture('ansagen',{rounds:1,throwsPerRound:1,tiebreak:true});
  tied.announce(1);tied.pins(1);tied.announce(1);tied.pins(1);
  assert(tied.s.finished);assert.deepEqual(copy(tied.s.winners),['A','B']);
+});
+
+test('individual player labels use the stored accent, an avatar and one starter flag',()=>{
+ const context={window:null};context.window=context;vm.createContext(context);
+ for(const file of ['js/player-colors.js','js/game-overview.js','js/game-player-rows.js'])vm.runInContext(read(file),context);
+ const {document}=parseHTML('<table><tbody'+context.KCPlayerRows.group('boerse',{players:['A','B'],startPlayers:['B','A']})+'>'+
+  '<tr data-player-row="A"><th><span class="kc-avatar-image" aria-hidden="true"></span>A</th><td>118,5</td></tr><tr data-player-row="B"><th>B</th><td>3</td></tr></tbody></table>');
+ context.document=document;
+ const table=document.querySelector('table');
+ context.KCPlayerRows.styleSoloRows(table,[{name:'B',playerColor:'#123456'}]);
+ context.KCPlayerRows.styleSoloRows(table,[{name:'B',playerColor:'#123456'}]);
+ assert.equal(table.querySelectorAll('.solo-player-label').length,2);
+ assert.equal(table.querySelectorAll('.solo-player-avatar').length,1);
+ assert.equal(table.querySelectorAll('.kc-avatar-image').length,1);
+ assert.equal(table.querySelectorAll('.player-start-marker').length,1);
+ assert.equal(table.querySelector('[data-player-row="B"] th').style.getPropertyValue('--solo-player-color'),'#123456');
+ assert(table.querySelector('[data-player-row="B"] th .player-start-marker'));
+ assert.equal(table.querySelector('[data-player-row="A"] td').textContent,'118,5');
 });
