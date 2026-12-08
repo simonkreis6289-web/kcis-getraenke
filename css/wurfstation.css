@@ -60,11 +60,14 @@
 .wurf-cancel { width:100%; }
 .wurf-station .game-pinpad { width:100%; max-width:none; }
 .wurf-station .game-pinpad-numbers:has(.gi-throw:only-child) { grid-template-columns:1fr; }
-.wurf-station .game-pinpad-numbers .gi-throw:only-child { grid-column:auto; }
+.wurf-station .game-pinpad-numbers [data-pin="0"] { grid-column:1/-1; width:min(100%,10rem); justify-self:center; }
+.wurf-station .game-pinpad-numbers .gi-throw:only-child { width:100%; }
 .wurf-station .game-pinpad .gi-throw { min-height:clamp(52px,8.4svh,79px); padding:4px; gap:4px; }
 .wurf-station .game-pin-circle { width:clamp(32px,5.5svh,48px); height:clamp(32px,5.5svh,48px); font-size:clamp(1.2rem,4svh,1.6rem); }
 .wurf-station .game-pin-caption { font-size:.72rem; white-space:normal; }
+.wurf-station [data-pin="0"] .game-pin-caption { font-size:.7rem; letter-spacing:.015em; overflow-wrap:anywhere; }
 .wurf-station .game-pinpad-specials .gi-throw { min-height:56px; padding:6px; }
+.wurf-station .game-pinpad-specials .gi-throw:only-child { grid-column:1/-1; }
 .wurf-station .game-pinpad [data-pin="9"] .game-pin-circle { background:linear-gradient(145deg,#197c78,#115451); color:#fff; }
 .wurf-station .game-pinpad [data-throw-kind="kranz"] strong::before { content:"👑 "; }
 .wurf-station .game-pinpad [data-throw-kind="gosse"] strong::before { content:"💀 "; }
@@ -111,7 +114,7 @@
 .wurf-waiting,.wurf-empty { margin:14px 0 0; color:var(--muted); }
 @media (min-width:540px) {
   .wurf-station .game-pinpad-numbers { grid-template-columns:repeat(5,minmax(0,1fr)); }
-  .wurf-station .game-pinpad-numbers [data-pin="0"] { grid-column:auto; }
+  .wurf-station .game-pinpad-numbers [data-pin="0"]:not(:only-child) { grid-column:auto; width:100%; }
 }
 @media (prefers-reduced-motion:no-preference) {
   #wurf-feedback[data-kind] .wurf-game-icon { animation:wurf-result-pop .36s ease-out; }
