@@ -144,3 +144,70 @@ test('each installable app keeps its identity and has an exclusive navigation sc
   assert.equal(other.start.pathname.startsWith(app.scope.pathname),app===other);
  }
 });
+
+test('throw station uses its own install and home screen icons',()=>{
+ const station=JSON.parse(read('wurfstation.webmanifest'));
+ const otherIcons=['manifest.json','station.webmanifest'].flatMap(file=>JSON.parse(read(file)).icons.map(icon=>icon.src));
+ const {document}=parseHTML(read('wurfstation.html'));
+ for(const icon of station.icons){
+  assert(!otherIcons.includes(icon.src));
+  const png=fs.readFileSync(path.join(__dirname,'..',icon.src));
+  assert.equal(png.toString('ascii',12,16),'IHDR');
+  assert.equal(png.readUInt32BE(16)+'x'+png.readUInt32BE(20),icon.sizes);
+ }
+ assert.equal(document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href'),station.icons[0].src);
+ assert.equal(document.querySelector('.station-header img').getAttribute('src'),station.icons[0].src);
+});
+
+test('station confirms a Kranz with the named bowler and advances only after the receipt',async()=>{
+ const {document}=parseHTML(read('wurfstation.html'));
+ const eveningRoot={
+  currentEveningStartedAt:evening,dashboardActiveGame:'tannenbaum',syncRevision:1,
+  persons:[{name:'Simon',present:true,tisch:'T1',isGuest:true},{name:'Daniel',present:true,tisch:'T2',isGuest:true}],
+  groupSettings:{T1:{name:'Team Gold'},T2:{name:'Team Blau'}},
+  tannenbaumState:{active:true,id:'live',currentTeam:'T1'}
+ };
+ let root=eveningRoot,resolve,submitted;
+ const client={
+  user:async()=>({uid:'station'}),heartbeat:async()=>{},
+  watchControl:(_,callback)=>callback({uid:'station',generation:1}),
+  watchRoot:(_,callback)=>callback(root),watchCommand:()=>()=>{},
+  submit:(_,id,entry)=>{submitted=entry;return new Promise(done=>{resolve=done;});},
+  readRoot:async()=>root
+ };
+ const storage=new Map([['kc-wurf-club','club']]);
+ const c=vm.createContext({
+  document,URLSearchParams,location:{hash:''},navigator:{onLine:true},crypto:{randomUUID},
+  localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
+  stationClient:()=>client,validClub:club=>club==='club',validCode:()=>false,addEventListener(){},setInterval(){}
+ });
+ c.window=c;
+ for(const file of ['js/kranz-policy.js','js/wurf-core.js','js/game-throw-keypad.js','js/dashboard-event-toasts.js']){
+  vm.runInContext(read(file),c);
+ }
+ vm.runInContext(read('js/wurf-station.js').replace(/^import .*\n/,'').replace('export async function','async function'),c);
+ await c.startWurfStation();
+ const button=(selector,label)=>[...document.querySelectorAll(selector)].find(node=>node.textContent.includes(label));
+ const kranz=()=>document.querySelector('[data-throw-kind="kranz"]').onclick();
+ const value=()=>button('#wurf-board button','12').onclick();
+ kranz();value();button('#wurf-board button','Abbrechen').onclick();
+ assert.equal(submitted,undefined);
+ kranz();value();button('.kc-wurf-names button','Simon').onclick();
+ assert.equal(submitted.payload.kind,'kranz');
+ assert.equal(submitted.payload.kranzValue,12);
+ assert.equal(submitted.payload.thrower,'Simon');
+ const feedback=document.getElementById('wurf-feedback');
+ assert(feedback.hidden);
+ root={...root,tannenbaumState:{...root.tannenbaumState,currentTeam:'T2'},syncRevision:2};
+ resolve({status:'applied'});
+ await new Promise(done=>setImmediate(done));
+ assert.equal(feedback.dataset.kind,'kranz');
+ assert.match(feedback.textContent,/Kranz!.*Simon.*Wurf gebucht/);
+ assert.equal(document.querySelector('.wurf-turn strong').textContent,'Team Blau');
+ kranz();value();button('.kc-wurf-names button','Daniel').onclick();
+ resolve({status:'rejected',result:{description:'Der Spielzug hat sich geändert.'}});
+ await new Promise(done=>setImmediate(done));
+ assert.equal(feedback.dataset.kind,undefined);
+ assert(feedback.classList.contains('error'));
+ assert.match(feedback.textContent,/Spielzug hat sich geändert/);
+});

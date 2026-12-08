@@ -13,13 +13,31 @@ const button=(text,action,{disabled=false,pressed}={})=>{
  return node;
 };
 
+const specials={
+ kranz:{icon:'👑',title:'Kranz!'},
+ '9er':{icon:'🎯',title:'Alle Neune!'},
+ gosse:{icon:'💀',title:'Gosse!'},
+ miss:{icon:'🎳',title:'Durchgeworfen!'},
+ vorbei:{icon:'🎳',title:'Vorbeigeworfen!'}
+};
+function throwDisplay(shot){
+ const pins=Array.isArray(shot.pins)?shot.pins.length:shot.pins;
+ const kind=shot.kind==='pins'&&pins===9?'9er':shot.game==='tor'&&shot.kind==='miss'?'vorbei':shot.kind;
+ return {kind,...(specials[kind]||{icon:'✓',title:pins+' Holz'})};
+}
+function gameIcon(symbol){
+ const icon=element('span',symbol,'wurf-game-icon');
+ icon.setAttribute('aria-hidden','true');
+ return icon;
+}
+
 export async function startWurfStation(){
  const client=stationClient(true,'wurf'),query=new URLSearchParams(location.hash.slice(1));
  const fromQR=validClub(query.get('club'))&&validCode(query.get('code'));
  const club=fromQR?query.get('club'):localStorage.getItem(clubKey),code=fromQR?query.get('code'):'';
  if(!validClub(club)){$('status').textContent='Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.';return;}
  const identity=await client.user();
- let root,control,pairing,online=false,sending=false,stopReceipt,feedback='',error='';
+ let root,control,pairing,online=false,sending=false,stopReceipt,feedback='',error='',result=null;
  let draft={stamp:'',pins:[],place:null,shot:null};
  let pending;
  try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch{pending=null;}
@@ -30,7 +48,7 @@ export async function startWurfStation(){
  function render(){
   const turn=context(),turnStamp=stamp(turn);
   if(draft.stamp!==turnStamp){
-   if(draft.shot&&!pending)feedback=KCWurf.changed;
+   if(draft.shot&&!pending){feedback=KCWurf.changed;result=null;}
    draft={stamp:turnStamp,pins:[],place:turn?.defaultPlace??null,shot:null};
   }
   $('pair').hidden=!code||paired()||pairing?.status!=='open';
@@ -38,19 +56,44 @@ export async function startWurfStation(){
    pairing?.status==='requested'?'Kopplungsanfrage wartet auf Freigabe am Tablet.':
    pairing?.status==='rejected'?'Kopplungsanfrage abgelehnt.':
    'Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.');
-  $('feedback').textContent=feedback;$('feedback').hidden=!feedback;
+  const status=$('status');
+  status.dataset.connection=paired()&&online&&navigator.onLine&&!error?'live':'waiting';
+  const notice=$('feedback');
+  notice.classList.toggle('error',!!feedback&&!result);
+  const message=result?.name?result.name+' · '+feedback:feedback;
+  if(result){
+   if(notice.dataset.kind!==result.kind||notice.querySelector('.wurf-result-copy span')?.textContent!==message){
+    notice.dataset.kind=result.kind;
+    const icon=gameIcon(result.icon),copy=element('div','','wurf-result-copy');
+    copy.append(element('strong',result.title),element('span',message));
+    notice.replaceChildren(icon,copy);
+   }
+  }else if(notice.textContent!==message||notice.dataset.kind){
+   delete notice.dataset.kind;notice.textContent=message;
+  }
+  notice.hidden=!feedback;
   const board=$('board');board.hidden=!paired();board.replaceChildren();
   if(!paired())return;
+  if(!turn&&!pending){board.append(element('h2','Kein Spiel aktiv','wurf-empty'));return;}
+  if(turn){
+   const game=window.KCGameOverview?.catalog.find(game=>game.key===turn.key);
+   const header=element('header','','wurf-game-title');
+   header.append(gameIcon(game?.icon||'🎳'),element('h2',game?.title||turn.key));
+   board.append(header);
+   if(turn.team||turn.name){
+    const name=turn.team?(root.groupSettings?.[turn.team]?.name||(turn.team==='T1'?'Team 1':'Team 2')):turn.name;
+    const player=element('div','','wurf-turn'),copy=element('div');
+    player.dataset.team=turn.team||'';
+    copy.append(element('span',turn.team?'Mannschaft am Zug':'Am Wurf'),element('strong',name));
+    player.append(turn.team?gameIcon('👥'):KCClubToasts.avatar(root,name),copy);
+    board.append(player);
+   }
+  }
   if(pending){
-   board.append(element('p','Wurf wartet auf Bestätigung durch das Tablet.'));
+   board.append(element('p','Wurf wartet auf Bestätigung durch das Tablet.','wurf-waiting'));
    if(!sending)board.append(button('Status prüfen / erneut senden',()=>void send(),{disabled:!navigator.onLine}));
    return;
   }
-  if(!turn){board.append(element('h2','Kein Spiel aktiv'));return;}
-  const title=window.KCGameOverview?.catalog.find(game=>game.key===turn.key)?.title||turn.key;
-  board.append(element('h2',title));
-  const label=root.groupSettings?.[turn.team]?.name||(turn.team==='T1'?'Team 1':'Team 2');
-  if(turn.team||turn.name)board.append(element('p',(turn.team?label:turn.name)+' am Wurf'));
   if(!online||!navigator.onLine)return;
   const follow=KCWurf.followUp(turn);
   if(follow){
@@ -81,6 +124,11 @@ export async function startWurfStation(){
   if(!turn.team&&!turn.name){board.append(element('p','Kein offener Wurfplatz.'));return;}
   if(turn.team&&!turn.names.length){board.append(element('p','Keine anwesenden Spieler im Team am Zug.'));return;}
   if(draft.shot){
+   const preview=throwDisplay(draft.shot);
+   const selection=element('p','','wurf-preview');
+   selection.dataset.kind=preview.kind;
+   selection.append(gameIcon(preview.icon),element('strong',preview.title.replace(/!$/,'')));
+   board.append(selection);
    const options=element('div','','wurf-buttons');
    if(draft.shot.kind==='kranz'&&turn.rule?.mode==='choose'&&draft.shot.kranzValue===undefined){
     board.append(element('h3','Kranzwertung wählen'));
@@ -90,69 +138,86 @@ export async function startWurfStation(){
     }));
    }else{
     board.append(element('h3','Wer hat geworfen?'));
-    for(const name of turn.names)options.append(button(name,()=>void submit(turn,{...draft.shot,thrower:name})));
+    options.classList.add('kc-wurf-names');
+    for(const name of turn.names){
+     const key=button('',()=>void submit(turn,{...draft.shot,thrower:name}));
+     key.append(KCClubToasts.avatar(root,name),element('span',name));
+     options.append(key);
+    }
    }
-   board.append(options,button('Abbrechen',()=>{draft.shot=null;draft.pins=[];render();}));
+   const cancel=button('Abbrechen',()=>{draft.shot=null;draft.pins=[];render();});
+   cancel.className='wurf-cancel';board.append(options,cancel);
    return;
   }
   const choose=(kind,pins)=>{
    if(stamp(context())!==turnStamp||pending)return;
    const shot={kind,...(pins!==undefined?{pins}:{}),...(turn.places.length?{place:draft.place}:{})};
+   feedback='';result=null;
    if(turn.team||kind==='kranz'&&turn.rule?.mode==='choose'){draft.shot=shot;render();}
    else void submit(turn,shot);
   };
   if(turn.places.length){
-   board.append(element('p',turn.key==='lotterie'?'Offene Spalte '+(turn.defaultPlace+1):'Freie Stelle wählen'));
+   board.append(element('h3',turn.key==='lotterie'?'Offene Spalte '+(turn.defaultPlace+1):'Freie Stelle wählen'));
    const choices=element('div','','wurf-buttons');
    for(const place of turn.places)choices.append(button(turn.key==='lotterie'?'Spalte '+(place+1):['Hunderter','Zehner','Einer'][place],()=>{
     draft.place=place;render();
    },{pressed:place===draft.place}));
    board.append(choices);
   }
-  const keys=element('div','','wurf-buttons');
+  const keys=[];
   if(turn.rack){
-   board.append(element('p','Gefallene Kegel antippen'));
-   const rack=element('div','');
-   const togglePin=n=>{
-    draft.pins=draft.pins.includes(n)?draft.pins.filter(x=>x!==n):[...draft.pins,n];
-    render();
-   };
-   if(turn.key==='tor'){
-    rack.className='wurf-rack';
-    for(const n of KCWurf.torPositions)rack.append(button(String(n),()=>togglePin(n),{
-     disabled:!turn.rack.includes(n),pressed:draft.pins.includes(n)
-    }));
-   }else{
-    rack.innerHTML=clubGameRack({standing:turn.rack,selected:draft.pins,buttons:true,
-     prices:turn.key==='tageskurs'?turn.state.config.pinCents:undefined});
-    for(const pin of rack.querySelectorAll('button[data-club-pin]')){
-     pin.removeAttribute('onclick');pin.onclick=()=>togglePin(Number(pin.dataset.clubPin));
-    }
+   board.append(element('h3','Gefallene Kegel antippen'));
+   const rack=element('div','','wurf-lane');
+   rack.innerHTML=clubGameRack({standing:turn.rack,selected:draft.pins,buttons:true,
+    prices:turn.key==='tageskurs'?turn.state.config.pinCents:undefined});
+   for(const pin of rack.querySelectorAll('button[data-club-pin]')){
+    pin.removeAttribute('onclick');pin.onclick=()=>{
+     const n=Number(pin.dataset.clubPin);
+     draft.pins=draft.pins.includes(n)?draft.pins.filter(x=>x!==n):[...draft.pins,n];
+     render();
+     board.querySelector('button[data-club-pin="'+n+'"]')?.focus({preventScroll:true});
+    };
    }
    board.append(rack);
-   keys.append(button('Treffer übernehmen',()=>{
+   const hit=button(draft.pins.length?draft.pins.length+' Holz übernehmen':'Treffer übernehmen',()=>{
     const kranz=turn.key==='tor'&&turn.rack.length===9&&draft.pins.length===8&&!draft.pins.includes(5);
     choose(kranz?'kranz':'pins',kranz?undefined:draft.pins.slice());
-   },{disabled:!draft.pins.length}));
-   if(['hektik','duell'].includes(turn.key))keys.append(button('Vorbeigeworfen',()=>choose('vorbei')));
+   },{disabled:!draft.pins.length});
+   hit.className='station-primary wurf-hit';board.append(hit);
+   if(['hektik','duell'].includes(turn.key)){
+    const vorbei=button('Vorbeigeworfen',()=>choose('vorbei'));
+    vorbei.className='wurf-rack-miss';board.append(vorbei);
+   }
   }else{
-   for(let n=1;n<=(turn.maxPins??9);n++)keys.append(button(String(n),()=>choose(n===9&&turn.team?'9er':'pins',n===9&&turn.team?undefined:n)));
+   for(let n=1;n<=(turn.maxPins??9);n++){
+    const nine=n===9&&turn.team;
+    const key=button(String(n),()=>choose(nine?'9er':'pins',nine?undefined:n));
+    key.dataset.pin=String(n);keys.push(key);
+   }
   }
-  keys.append(button(turn.key==='tor'?'Vorbeigeworfen':'0 · Durchgeworfen',()=>choose('miss')));
-  keys.append(button('Gosse',()=>choose('gosse')));
-  if((!turn.rack||turn.rack.length===9)&&!(turn.maxPins<9))keys.append(button('Kranz',()=>choose('kranz')));
-  board.append(keys);
+  const miss=button(turn.key==='tor'?'Vorbeigeworfen':'Durchgeworfen',()=>choose('miss'));
+  if(turn.key==='tor')miss.dataset.missLabel='Vorbeigeworfen';
+  keys.push(miss);
+  keys.push(button(turn.key==='haustief'?'Gosse (9 im Spiel)':'Gosse',()=>choose('gosse')));
+  if((!turn.rack||turn.rack.length===9)&&!(turn.maxPins<9)){
+   keys.push(button(turn.rule?KCKranzPolicy.label(turn.rule):'Kranz',()=>choose('kranz')));
+  }
+  board.append(buildGameThrowKeypad(keys,null,{showUnavailable:false}));
  }
  async function finish(receipt){
   if(!pending||!receipt||receipt.status==='queued')return;
-  const id=pending.id;
+  const {id,entry}=pending;
   const latest=await client.readRoot(club).catch(()=>null);
   if(!pending||pending.id!==id)return;
   if(latest&&Number(latest.syncRevision)>=Number(root?.syncRevision||0))root=latest;
   else if(!latest)online=false;
   stopReceipt?.();stopReceipt=null;pending=null;localStorage.removeItem(pendingKey);
   draft={stamp:'',pins:[],place:null,shot:null};
-  feedback=receipt.result?.description||(receipt.status==='applied'?'Wurf gebucht':'Wurf abgelehnt');
+  const shot=entry.payload;
+  result=receipt.status==='applied'
+   ?(shot.action?{kind:'action',icon:'✓',title:'Übernommen'}:{...throwDisplay(shot),name:shot.thrower||shot.player})
+   :null;
+  feedback=receipt.status==='applied'?(shot.action?'Spielauswahl gebucht':'Wurf gebucht'):(receipt.result?.description||'Wurf abgelehnt');
   render();
  }
  function watchReceipt(){
@@ -182,8 +247,8 @@ export async function startWurfStation(){
    const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,
     entry:{evening:turn.evening,generation:control.generation,payload}};
    localStorage.setItem(pendingKey,JSON.stringify(request));
-   pending=request;feedback='';watchReceipt();await send();
-  }catch(err){feedback=err.message;render();}
+   pending=request;feedback='';result=null;watchReceipt();await send();
+  }catch(err){feedback=err.message;result=null;render();}
  }
  function heartbeat(){if(paired()&&navigator.onLine)void client.heartbeat(club,control).catch(()=>{});}
  const failed=()=>{error='Keine Wurffreigabe für dieses Gerät.';render();};

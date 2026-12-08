@@ -3,7 +3,7 @@ const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
 const previous=read('tests/v187-regression.cjs'),fixture=new Function('require','__dirname',previous.slice(0,previous.indexOf("test('every start"))+';return fixture;')(require,__dirname);
 function ui(){
  const f=fixture(),source=read('js/games/tannenbaum.js'),a=source.indexOf('function renderTannenbaum()'),b=source.indexOf('\n}\n',a)+2;
- vm.runInContext(source.slice(a,b),f.c);vm.runInContext(read('js/game-inputs.js'),f.c);
+ vm.runInContext(source.slice(a,b),f.c);vm.runInContext(read('js/game-throw-keypad.js'),f.c);vm.runInContext(read('js/game-inputs.js'),f.c);
  f.c.getPenaltyKeyByType=type=>type;f.c.changeMultipleSyncedPersonCounters=async()=>true;
  f.c.startTannenbaumSetup();f.c.renderTannenbaum();return f;
 }
