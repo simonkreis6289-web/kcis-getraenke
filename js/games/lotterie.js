@@ -1212,7 +1212,7 @@ if (resetBtn) {
     const live = getLotterieLivePenalty(p.name);
 
     return `
-      <tr>
+      <tr${window.KCPlayerRows?.row(p.name)||''}>
         <td class="sticky-name player-start-slot">
           ${window.KCPlayerRows?.marker(p.name===lotterieState.startPlayer)||''}
           <strong>${p.name}</strong>
@@ -1234,7 +1234,7 @@ if (resetBtn) {
             ${headerCols}
           </tr>
         </thead>
-        <tbody>
+        <tbody${window.KCPlayerRows?.group('lotterie',lotterieState)||''} data-player-static>
           ${bodyRows}
         </tbody>
       </table>

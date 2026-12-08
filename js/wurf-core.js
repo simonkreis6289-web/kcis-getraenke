@@ -87,8 +87,8 @@
   }
   if(key==='boerse'&&!KCExpansionGames.stakeValid(s,s.stake)){
    const {min,max}=KCExpansionGames.range(s);
-   return max<2?choice('Kein Einsatz mehr möglich','retire',[option('Werfer ausscheiden lassen')]):
-    choice('Einsatz in Punkten','stake',[],{number:{min,max,step:2,field:'stake'}});
+   return max<.01?choice('Kein Einsatz mehr möglich','retire',[option('Werfer ausscheiden lassen')]):
+    choice('Einsatz in Punkten','stake',[],{number:{min,max,step:.01,field:'stake'}});
   }
   if(key==='ansagen'&&s.forecasts?.[name]?.target===null){
    return choice('Holz ansagen','announce',[],{number:{min:0,max:Math.max(9,s.config.kranzValue)*s.config.throwsPerRound,step:1,field:'target'}});
@@ -113,7 +113,8 @@
   if(!next?.action||next.action!==payload.action)throw Error('Diese Eingabe gehört nicht zum aktuellen Spielzug.');
   if(next.number){
    const {field,min,max,step}=next.number,value=fields[field];
-   if(Object.keys(fields).length===1&&Number.isInteger(value)&&value>=min&&value<=max&&(value-min)%step===0)return fields;
+   const valid=field==='stake'?KCExpansionGames.stakeValid(turn.state,value):Number.isInteger(value)&&value>=min&&value<=max&&(value-min)%step===0;
+   if(Object.keys(fields).length===1&&valid)return fields;
   }else if(next.cards){
    const indices=fields.indices;
    if(Object.keys(fields).length===1&&Array.isArray(indices)&&indices.length<=next.limit&&

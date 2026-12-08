@@ -60,10 +60,12 @@ export async function startWurfStation(){
    for(const option of follow.options)extra.append(button(option.label,()=>apply(option.fields)));
    if(follow.number){
     const {min,max,step,field}=follow.number,form=document.createElement('form'),input=document.createElement('input');
-    input.type='number';input.inputMode='numeric';input.min=min;input.max=max;input.step=step;input.required=true;
+    input.type=field==='stake'?'text':'number';input.inputMode=field==='stake'?'decimal':'numeric';
+    if(field!=='stake'){input.min=min;input.max=max;input.step=step;}
+    input.required=true;
     input.setAttribute('aria-label',follow.label);
     const save=element('button','Übernehmen','station-primary');
-    form.onsubmit=event=>{event.preventDefault();apply({[field]:input.valueAsNumber});};
+    form.onsubmit=event=>{event.preventDefault();apply({[field]:field==='stake'?KCExpansionGames.parseStake(input.value):input.valueAsNumber});};
     form.append(input,save);extra.append(form);
    }
    if(follow.cards){
