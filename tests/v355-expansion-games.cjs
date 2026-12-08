@@ -20,7 +20,15 @@ test('Börse stake boundaries, bankrupt seats, final round, ties and selected lo
  const bankrupt=game('boerse',{rounds:2},['A','B','C']);for(let i=0;i<3;i++){bankrupt.stake(100);bankrupt.roll(i===1?'pins':'miss',4);}assert.equal(bankrupt.s.round,2);assert.equal(M.current(bankrupt.s),'B');bankrupt.stake(100);bankrupt.roll('pins',5);assert(bankrupt.s.finished);assert.deepEqual(plain(bankrupt.s.loserGroups),[{rank:1,names:['A','C']}]);
  const tied=game('boerse',{rounds:1},['A','B']);for(let i=0;i<2;i++){tied.stake(10);tied.roll('pins',4);}assert.deepEqual(plain(tied.s.winners),['A','B']);assert.equal(tied.s.loserGroups.length,0);
  const selected=game('boerse',{rounds:1,loserRanks:[2]},['A','B','C']);for(const pins of [1,4,9]){selected.stake(20);selected.roll('pins',pins);}assert.deepEqual(plain(selected.s.loserGroups),[{rank:2,names:['B']}]);
- const remainder=game('boerse',{startCapital:1.75},['A','B']);assert(remainder.s.finished);assert.equal(remainder.s.history.length,0);
+ const remainder=game('boerse',{startCapital:1.75},['A','B']);
+ assert(remainder.s.active);
+ assert.throws(()=>remainder.stake(1.74),/Einsatz/);
+ for(const name of ['A','B']){
+  assert.equal(M.current(remainder.s),name);
+  remainder.stake(1.75);remainder.roll('miss');
+ }
+ assert(remainder.s.finished);
+ assert.equal(physical(remainder.s).length,2);
 });
 test('Börse rates and decimal gains have deterministic rounding',()=>{const g=game('boerse',{rates:{...G.defaults('boerse').rates,6:33.33}});g.stake(10);g.roll('pins',6);assert.equal(g.s.scores.A,103.33);g.run('undo');g.roll('pins',6);assert.equal(g.s.scores.A,103.33);assert(!G.validSettings('boerse',{...G.defaults('boerse'),rates:{miss:-101}}));});
 for(const [kind,pins] of [['miss',0],['gosse',0],...Array.from({length:9},(_,i)=>['pins',i+1]),['kranz',8]])test('Vier gewinnt physical result '+kind+' '+pins,()=>{
