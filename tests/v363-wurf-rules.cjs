@@ -37,9 +37,7 @@ test('Wurfstation pairing is independent from Theke and permits only its own thr
   await assertFails(setDoc(ref(phone,'state','current'),{persons:[]},{merge:true}));
   await assertFails(setDoc(request(phone),{...command,evening:'anderer Abend'}));
   await assertFails(setDoc(request(phone),{...command,payload:{...payload,pins:[10]}}));
-  await assertSucceeds(runTransaction(phone,async tx=>{
-   assert(!(await tx.get(request(phone))).exists());tx.set(request(phone),command);
-  }));
+  await assertSucceeds(setDoc(request(phone),command));
   await assertFails(setDoc(request(phone),{status:'applied'},{merge:true}));
   await assertFails(setDoc(request(phone),command));
   const acknowledge=writeBatch(operator),revision={syncRevision:2,syncProtocol:1,syncOperation:'sync_wurf_test',updatedAt:serverTimestamp()};

@@ -66,6 +66,22 @@ test('Tor records six and nine actual pins by name, retains rack positions and u
  assert.deepEqual(db.root().personalThrows.rows.map(row=>[row.name,row.pins]),[['A',9]]);
  assert.equal(db.root().persons.find(p=>p.name==='A').strafen.nine,0);
 });
+test('tablet and live station queue book from confirmed snapshots without separate network reads',async()=>{
+ const {db,app}=await setup();
+ await startTor(app);
+ const reads=[];
+ const api=app.c.KCTabletSync.originalApi,readDocument=api.readTabletDocument;
+ api.readTabletDocument=(club,path)=>{reads.push(path);return readDocument(club,path);};
+ app.run('torState.selected=[1,2,3,4,5,6]');
+ const local=app.c.torThrow('pins');
+ await selectName(app,'A');
+ assert.equal(await local,true);
+ const remote=shot(db,app,{kind:'pins',pins:[7,8,9],thrower:'A'});
+ assert.equal(await app.c.KCWurfApp.process('club',remote.entry,control),true);
+ assert.equal(remote.receipt().syncRevision,db.root().syncRevision);
+ assert.deepEqual(reads.filter(path=>path===rootPath||path.includes('/wurf')),[]);
+ assert.deepEqual(db.root().torState.history.map(row=>row.pins),[6,3]);
+});
 test('simultaneous tablet and paired station on one turn commit only one throw and reject a stale replay',async()=>{
  const {db,app}=await setup();
  await startTor(app);
@@ -167,13 +183,13 @@ test('station confirms a Kranz with the named bowler and advances only after the
   groupSettings:{T1:{name:'Team Gold'},T2:{name:'Team Blau'}},
   tannenbaumState:{active:true,id:'live',currentTeam:'T1'}
  };
- let root=eveningRoot,resolve,submitted;
+ let root=eveningRoot,resolve,submitted,updateRoot;
  const client={
   user:async()=>({uid:'station'}),heartbeat:async()=>{},
   watchControl:(_,callback)=>callback({uid:'station',generation:1}),
-  watchRoot:(_,callback)=>callback(root),watchCommand:()=>()=>{},
+  watchRoot:(_,callback)=>{updateRoot=callback;callback(root);},watchCommand:()=>()=>{},
   submit:(_,id,entry)=>{submitted=entry;return new Promise(done=>{resolve=done;});},
-  readRoot:async()=>root
+  readRoot:async()=>assert.fail('confirmed receipt should use the existing live snapshot')
  };
  const storage=new Map([['kc-wurf-club','club']]);
  const c=vm.createContext({
@@ -199,15 +215,19 @@ test('station confirms a Kranz with the named bowler and advances only after the
  const feedback=document.getElementById('wurf-feedback');
  assert(feedback.hidden);
  root={...root,tannenbaumState:{...root.tannenbaumState,currentTeam:'T2'},syncRevision:2};
- resolve({status:'applied'});
- await new Promise(done=>setImmediate(done));
+ resolve({status:'applied',syncRevision:2});
+ await flush();
  assert.equal(feedback.dataset.kind,'kranz');
  assert.match(feedback.textContent,/Kranz!.*Simon.*Wurf gebucht/);
+ assert(!document.querySelector('[data-throw-kind="kranz"]'));
+ updateRoot(root);
  assert.equal(document.querySelector('.wurf-turn strong').textContent,'Team Blau');
  kranz();value();button('.kc-wurf-names button','Daniel').onclick();
- resolve({status:'rejected',result:{description:'Der Spielzug hat sich geändert.'}});
+ updateRoot({...root,syncRevision:3});
+ resolve({status:'rejected',syncRevision:3,result:{description:'Der Spielzug hat sich geändert.'}});
  await new Promise(done=>setImmediate(done));
  assert.equal(feedback.dataset.kind,undefined);
  assert(feedback.classList.contains('error'));
  assert.match(feedback.textContent,/Spielzug hat sich geändert/);
+ assert(document.querySelector('[data-throw-kind="kranz"]'));
 });
