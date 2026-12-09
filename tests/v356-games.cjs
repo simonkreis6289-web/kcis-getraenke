@@ -80,15 +80,39 @@ test('stock effects are rendered from custom rates in both clients and only the 
  const hydration=parseHTML(c.renderExpansionGameBoard(g.s)).document;c.animateExpansionBoard(hydration,g.s);
  assert(!hydration.querySelector('[data-exp-rate="8"]').classList.contains('exp-impact'));
 });
-test('Plate toggles each number, preserves physical special throws and applies the same cutoff to all players',()=>{
+test('Plate adds one missing number on Gosse and skips blank plates until the current round ends',()=>{
  const g=fixture('platteputzen',{startNumbers:[5]});g.pins(4);g.throw('miss');g.pins(4);const gut=g.throw('gosse');
  assert.equal(gut.added[0].type,'gosse');assert.deepEqual(copy(g.s.plates.A.numbers),[5]);
+ assert.deepEqual(copy(g.s.pending.options).map(option=>option.value),[1,2,3,4,6,7,8,9]);
+ assert.throws(()=>g.choose(5),/verfügbare/);
+ assert.throws(()=>g.pins(6),/ausstehende Auswahl/);
+ const app=parseHTML(c.renderExpansionGameBoard(g.s)).document;
+ const tv=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard:true})).document;
+ assert.deepEqual([...app.querySelectorAll('.exp-plate-choice button')].map(button=>Number(button.textContent)),[1,2,3,4,6,7,8,9]);
+ assert.equal(tv.querySelector('.exp-plate-choice'),null);
+ vm.runInContext(read('js/wurf-core.js'),c);
+ const follow=c.KCWurf.followUp({key:'platteputzen',state:g.s});
+ assert.equal(follow.label,'Gosse: Fehlende Zahl hinzufügen');
+ assert.deepEqual(copy(follow.options).map(option=>option.fields.value),[1,2,3,4,6,7,8,9]);
+ g.reload();assert.equal(g.choose(7).added.length,0);assert.deepEqual(copy(g.s.plates.B.numbers),[5,7]);
  const wreath=g.throw('kranz');assert.equal(wreath.added[0].type,'kranz');assert(g.s.pending);
- assert.throws(()=>g.choose(6),/verfügbare/);g.reload();assert.equal(g.choose(5).added.length,0);assert(!g.s.finished);assert.equal(g.s.plateCutoff,3);
- g.pins(5);assert(g.s.finished);assert.deepEqual(rankings(g),[['A','B']]);assert.equal(physical(g).length,6);
- g.undo();assert(!g.s.finished);assert.equal(g.s.plates.B.throws,2);g.undo();assert(g.s.pending);
+ assert.throws(()=>g.choose(6),/verfügbare/);g.reload();assert.equal(g.choose(5).added.length,0);
+ assert(!g.s.finished);assert.equal(g.s.plateCutoff,4);
+ g.pins(5);assert(!g.s.finished);assert.equal(core.current(g.s),'B');assert.equal(g.s.plates.A.throws,3);
+ g.pins(7);assert(g.s.finished);assert.deepEqual(rankings(g),[['A','B']]);assert.equal(physical(g).length,7);
+ g.undo();assert(!g.s.finished);assert.equal(g.s.plates.B.throws,3);
+ g.undo();g.undo();assert(g.s.pending);
  assert.equal(g.undo().removed.length,1);assert.equal(physical(g).length,4);
 });
+
+test('Plate allows another missing number if all ordinary throw numbers are open',()=>{
+ const g=fixture('platteputzen',{startNumbers:[1,2,3,4,5,6,7,8,9]});
+ g.throw('gosse');
+ assert.deepEqual(copy(g.s.pending.options),[{value:10}]);
+ assert.equal(g.choose(10).added.length,0);
+ assert.equal(g.s.plates.A.numbers.at(-1),10);
+});
+
 test('Plate supports a round limit, selectable loser charges, custom pairs and shared ranks',()=>{
  const rank=fixture('platteputzen',{rounds:1,throwsPerRound:1,startNumbers:[5,6]});rank.pins(5);const end=rank.pins(8);
  assert(rank.s.finished);assert.deepEqual(copy(end.changes),[{personName:'B',key:'s4',delta:1}]);
@@ -193,6 +217,8 @@ test('Platte zeigt in App und TV den nächsten Werfer oben und rotiert die Wurfr
  assert.deepEqual(rows(true),rows(false));
  const view=parseHTML(c.renderExpansionGameBoard(g.s,{dashboard:true})).document;
  assert.equal(view.querySelector('.exp-plate-table tbody tr.is-current').dataset.expRow,'C');
+ assert.deepEqual([...view.querySelectorAll('.exp-plate-throws')].map(cell=>cell.textContent),['0','0','1','1']);
+ assert.equal(view.querySelector('.exp-plate-throws small'),null);
  g.undo();assert.deepEqual(rows(true),['B','C','D','A']);
 });
 test('Platte can charge the face value of standing numbers instead of their count',()=>{

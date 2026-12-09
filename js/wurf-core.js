@@ -82,7 +82,7 @@
    return choice('Freie Spalte für den Stein wählen','place',s.grid[0].cells.flatMap((cell,column)=>cell?[]:[option('Spalte '+(column+1),{column})]));
   }
   if(['platteputzen','kuhstall','ansagen'].includes(key)&&s.pending?.options){
-   return choice('Spielwertung wählen','choose',s.pending.options.map(({value,cow})=>
+   return choice(key==='platteputzen'&&s.pending.kind==='plate-gosse'?'Gosse: Fehlende Zahl hinzufügen':'Spielwertung wählen','choose',s.pending.options.map(({value,cow})=>
     option(cow===undefined?String(value):'Kuh '+(cow+1)+' · '+value,{value,...(cow===undefined?{}:{cow})})));
   }
   if(key==='boerse'&&!KCExpansionGames.stakeValid(s,s.stake)){

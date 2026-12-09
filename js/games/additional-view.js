@@ -28,17 +28,19 @@ function renderAdditionalGame(s,{dashboard,busy,person,member=person,status,esc,
   const byId=new Map(participants.map(t=>[t.id,t]));
   const order=s.tie?.ids||participants.map(t=>t.id);
   const turnOrder=[...order.slice(s.index),...order.slice(0,s.index)];
-  const limit=s.plateCutoff||((c.limited||s.tie)?c.rounds*c.throwsPerRound:Infinity);
-  const eligible=id=>s.plates[id].throws<limit;
-  const upcoming=turnOrder.filter(eligible);
+  const upcoming=turnOrder.filter(id=>g.plateEligible(s,id));
   const displayed=s.finished?(s.rankingGroups?.flatMap(group=>group.names)||order):[...upcoming,...participants.map(t=>t.id).filter(id=>!upcoming.includes(id))];
-  const heading=s.finished?'Runde '+s.round:(s.phase==='tiebreak'?'Stechen · ':'')+'Runde '+s.round+(s.plateCutoff?' · Gleich viele Würfe bis zum Abschluss':'')+(s.pending?' · Jokerzahl wählen':'');
-  return '<div class="exp-round-banner">'+heading+'</div><div class="exp-stock-table exp-plate-table"><table><thead><tr><th scope="col">'+(s.teams?'Team':'Werfer')+'</th><th scope="col">Platte</th><th scope="col">Übrig</th><th scope="col">Würfe</th></tr></thead><tbody'+(rowMotion?.group(key,s)||'')+' data-player-inline-starter>'+displayed.map(id=>{
+  const gosse=s.pending?.kind==='plate-gosse';
+  const heading=s.finished?'Runde '+s.round:(s.phase==='tiebreak'?'Stechen · ':'')+'Runde '+s.round+
+   (s.plateCutoff?(c.gutter==='add'?' · Letzte Runde':' · Gleich viele Würfe bis zum Abschluss'):'')+
+   (gosse?' · Gosse: Fehlende Zahl hinzufügen':s.pending?' · Jokerzahl wählen':'');
+  const chooseGosse=gosse&&!dashboard?'<div class="exp-plate-choice" role="group" aria-label="Fehlende Zahl hinzufügen">'+
+   s.pending.options.map(({value},i)=>chip(value,i)).join('')+'</div>':'';
+  return '<div class="exp-round-banner">'+heading+'</div>'+chooseGosse+'<div class="exp-stock-table exp-plate-table"><table class="solo-tv-score-table"><thead><tr><th scope="col">'+(s.teams?'Team':'Werfer')+'</th><th scope="col">Platte</th><th scope="col">Übrig</th><th scope="col">Würfe</th></tr></thead><tbody'+(rowMotion?.group(key,s)||'')+' data-player-inline-starter>'+displayed.map(id=>{
    const t=byId.get(id),p=s.plates[id],active=s.active&&turn.id===id;
    const values=p.numbers.slice().sort((a,b)=>a-b).map((value,i)=>active?chip(value,i):'<span class="exp-game-chip">'+value+'</span>').join('');
    const value=c.valuation==='value'?'<small>'+p.numbers.reduce((total,n)=>total+n,0)+' Punkte</small>':'';
-   const remainingInRound=Math.min(c.throwsPerRound-p.throws%c.throwsPerRound,limit-p.throws);
-   return '<tr'+(rowMotion?.row(id)||'')+' data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(member).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+value+'</td><td>'+p.throws+(active?'<small>'+remainingInRound+' in der Runde</small>':'')+'</td></tr>';
+   return '<tr'+(rowMotion?.row(id)||'')+' data-exp-row="'+esc(id)+'" class="'+(active?'is-current':'')+'"><th scope="row"><div class="exp-card-title">'+t.players.map(member).join('')+status(id)+'</div></th><td><div class="exp-plate-disc" data-plate="'+esc(id)+'">'+(values||'<strong>✓ Blank</strong>')+'</div></td><td>'+p.numbers.length+value+'</td><td class="exp-plate-throws">'+p.throws+'</td></tr>';
   }).join('')+'</tbody></table></div>';
 
  }
