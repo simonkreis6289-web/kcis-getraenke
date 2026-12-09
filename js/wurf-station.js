@@ -1,4 +1,4 @@
-import {stationClient,validClub,validCode} from './station-client.js?v=20261208-v367';
+import {stationClient,validClub,validCode} from './station-client.js?v=20261209-v368';
 
 const $=id=>document.getElementById('wurf-'+id);
 const clubKey='kc-wurf-club',pendingKey='kc-wurf-lan-pending';

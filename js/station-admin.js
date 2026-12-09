@@ -1,12 +1,15 @@
 import {stationClient} from './station-client.js';
 
+const errorText=error=>error?.code==='permission-denied'?'Firebase hat den Zugriff verweigert. Prüfe die Spielleitungsfreigabe und die Firestore-Regeln.':error?.message||'Firebase antwortet nicht.';
+let loggingOut=false;
+
 function manage(kind){
 const isWurf=kind==='wurf',device=isWurf?'Wurfstation':'Getränkehandy';
 const $=id=>document.getElementById((isWurf?'kc-wurf-':'kc-station-')+id);
 const client=stationClient(false,kind);
 const storageKey=club=>'kc-'+(isWurf?'wurf':'station')+'-pairing-'+club;
 
-let club='', signedIn=false, control=null, pairing=null, presence=null, code='', busy=false, draining=false;
+let club='', operatorUid='', control=null, pairing=null, presence=null, code='', busy=false, draining=false;
 let queue=[], stops=[], stopPairing=null, managementError='';
 let link=null,linkGeneration='',direct=false;
 const enabled=()=>isWurf&&!!club&&localStorage.getItem('kc-wurf-lan-'+club)==='true';
@@ -19,7 +22,7 @@ function publish(target,root,conflict){
  if(root)link.publish(KCWurf.stationView(root),Number(root.tabletSequence)||0);
 }
 function connectLink(){
- if(!enabled()||!control?.uid||!window.KCTabletSync?.ready||window.KCTabletSync.localConflict){
+ if(loggingOut||!enabled()||!control?.uid||!window.KCTabletSync?.ready||window.KCTabletSync.localConflict){
   stopLink();return;
  }
  if(linkGeneration===control.generation)return;
@@ -31,7 +34,7 @@ function connectLink(){
   onStatus(status){if(linkGeneration===generation){direct=status.direct;render();}},
   async onMessage(request,reply,isOpen){
    if(request?.type!=='throw')return;
-   const authorized=()=>!!link&&isOpen()&&enabled()&&club===target&&selectedClub()===target&&control?.generation===generation&&
+   const authorized=()=>!loggingOut&&!!link&&isOpen()&&enabled()&&club===target&&selectedClub()===target&&control?.generation===generation&&
     !window.kcEveningResetBusy;
    if(!authorized())return;
    try{
@@ -45,15 +48,15 @@ function connectLink(){
  });
  publish(target,window.KCTabletSync.server,false);
 }
-const errorText=error=>error?.code==='permission-denied'?'Firebase hat den Zugriff verweigert. Prüfe die Spielleitungsfreigabe und die Firestore-Regeln.':error?.message||'Firebase antwortet nicht.';
 const time=value=>value?.toMillis?.()||0;
 const date=value=>value?new Date(value).toLocaleString('de-DE'):'—';
 function selectedClub(){return typeof ACTIVE_CLUB!=='undefined'&&ACTIVE_CLUB?getClubFirestoreId(ACTIVE_CLUB):'';}
 function render(){
  const fresh=control?.uid&&presence?.uid===control.uid&&presence.generation===control.generation?time(presence.at):0;
- $('login').hidden=signedIn;
+ const signedIn=!!operatorUid;
+ $('open-login').hidden=signedIn;
  $('management').hidden=!signedIn;
- $('status').textContent=managementError||(!signedIn?'Mit einem freigegebenen Spielleitungskonto anmelden.':
+ $('status').textContent=managementError||(!signedIn?'Melde dich als Spielleitung an, um diese Station zu verwalten.':
   !club?'Bitte einen Club öffnen.':control?.uid?(control.label||device)+' · '+(Date.now()-fresh<85000?'Verbunden':'Kein aktueller Kontakt'):'Keine Gerätefreigabe vorhanden');
  if(isWurf){
   $('enabled').checked=enabled();
@@ -64,7 +67,6 @@ function render(){
  $('pair').disabled=busy||!signedIn||!club||!navigator.onLine||(isWurf&&!enabled());
  $('revoke').disabled=busy||!control?.uid||!navigator.onLine;
  $('reset').disabled=busy||!signedIn||!club;
- $('signout').disabled=busy;
  const valid=pairing&&time(pairing.expiresAt)>Date.now()&&['open','requested'].includes(pairing.status);
  $('challenge').hidden=!valid;
  $('approve').hidden=pairing?.status!=='requested';
@@ -96,9 +98,9 @@ function watchPairing(){
   render();
  },error=>{managementError=errorText(error);render();});
 }
-function connect(){
- const next=signedIn?selectedClub():'';
- if(next===club)return;
+function connect(force=false){
+ const next=operatorUid?selectedClub():'';
+ if(next===club&&!force)return;
  stopLink();
  for(const stop of stops)stop();
  stops=[];stopPairing?.();stopPairing=null;pairing=null;control=null;presence=null;queue=[];code='';club=next;
@@ -118,13 +120,13 @@ async function flush(){
  if(!window.KCTabletSync?.ready||!(await window.KCTabletSync.waitForUpload()))throw Error('Offene Tablet-Buchungen müssen zuerst von Firebase bestätigt werden.');
 }
 async function drain(){
- if(isWurf||draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
+ if(loggingOut||isWurf||draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
     !window.KCTabletSync?.ready||window.kcEveningResetBusy)return;
  const target=club,id=queue[0].id;
  draining=true;
  try{
   await flush();
-  if(club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
+  if(loggingOut||club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
   await window.firestoreApi.processDrinkStationCommand(target,id);
   await flush();
   if(target===club&&selectedClub()===target)renderAll();
@@ -133,29 +135,17 @@ async function drain(){
  finally{draining=false;render();if(club===target&&queue.length&&queue[0].id!==id)void drain();}
 }
 async function action(fn){
- if(busy)return;
+ if(busy||loggingOut)return;
  busy=true;managementError='';render();
  try{await fn();}
  catch(error){managementError=errorText(error);}
  finally{busy=false;render();void drain();}
 }
-$('login').addEventListener('submit',event=>{
- event.preventDefault();
- void action(async()=>{
-  const password=$('password');
-  try{
-   const credential=await client.signIn($('email').value.trim(),password.value);
-   const token=await credential.user.getIdTokenResult(true);
-   if(token.claims.kcOperator!==true){await client.signOut();throw Error('Dieses Konto hat keine Spielleitungsfreigabe.');}
-  }finally{password.value='';}
- });
-});
 if(isWurf)$('enabled').onchange=()=>{
  if(!club)return;
  localStorage.setItem('kc-wurf-lan-'+club,String($('enabled').checked));
  connectLink();render();
 };
-$('signout').onclick=()=>action(async()=>{if(control)await flush();await client.signOut();});
 $('pair').onclick=()=>action(async()=>{
  const target=club;
  const next=await client.createPairing(target);
@@ -170,18 +160,17 @@ $('reset').onclick=()=>action(async()=>{
  if(pairing?.status==='requested'&&time(pairing.expiresAt)>Date.now())await client.approve(club,code,false);
  localStorage.removeItem(storageKey(club));code='';watchPairing();
 });
-client.onAuth(async identity=>{
- signedIn=!!identity&&(await identity.getIdTokenResult()).claims.kcOperator===true;
- connect();
- if(signedIn)void window.KCTabletSync?.reconnect();
-});
 const administration={
- get coupled(){return direct&&enabled()&&club===selectedClub();},
+ get coupled(){return !loggingOut&&direct&&enabled()&&club===selectedClub();},
+ setOperator(uid){
+  if(operatorUid===uid)return;
+  operatorUid=uid;managementError='';connect(true);
+ },
  publish,
  show(){connect();render();},
  async beforeClose(){
   try{
-   if(!signedIn||!selectedClub())return true;
+   if(!operatorUid||!selectedClub())return true;
    const configured=await client.readControl(selectedClub());
    if(!configured)return true;
    busy=true;render();
@@ -193,8 +182,92 @@ const administration={
   finally{busy=false;render();}
  }
 };
+render();
 setInterval(()=>{connect();if(isWurf&&club)connectLink();if(club)render();void drain();},3000);
 return administration;
 }
+function manageOperator(stations){
+ const client=stationClient();
+ const $=id=>document.getElementById('kc-operator-'+id);
+ let identity=null,loaded=false,busy=false,error='',authEvent=0;
+ function render(){
+  const state=identity?'signed-in':loaded?'signed-out':'loading';
+  const label=identity?'Angemeldet':loaded?'Anmeldung erforderlich':'Anmeldung wird geprüft …';
+  $('badge').dataset.state=state;
+  $('badge-status').textContent=label;
+  $('status').dataset.state=state;
+  $('status').textContent=identity?'Als Spielleitung angemeldet':label;
+  $('login').hidden=!loaded||!!identity;
+  $('account').hidden=!identity;
+  $('identity').textContent=identity?.email||'Spielleitungskonto';
+  $('help').hidden=!!identity;
+  $('submit').disabled=busy;
+  $('signout').disabled=busy;
+  $('error').textContent=error;
+  $('error').hidden=!error;
+ }
+ function applyIdentity(user){
+  const previous=identity?.uid;
+  identity=user;loaded=true;
+  const uid=identity?.uid||'';
+  stations.forEach(station=>station.setOperator(uid));
+  if(uid&&uid!==previous)void window.KCTabletSync?.reconnect().catch(()=>{});
+  render();
+ }
+ client.onAuth(async user=>{
+  const event=++authEvent;
+  try{
+   const token=user?await user.getIdTokenResult():null;
+   if(event!==authEvent)return;
+   if(user&&token.claims.kcOperator!==true)error='Dieses Konto hat keine Spielleitungsfreigabe.';
+   else if(!busy)error='';
+   applyIdentity(token?.claims.kcOperator===true?user:null);
+  }catch{
+   if(event!==authEvent)return;
+   error='Die Spielleitungsfreigabe konnte nicht geprüft werden. Bitte erneut anmelden.';
+   applyIdentity(null);
+  }
+ });
+ async function action(run){
+  if(busy)return;
+  busy=true;error='';render();
+  try{await run();}
+  catch(failure){error=failure.message||'Die Anmeldung konnte nicht verarbeitet werden.';}
+  finally{busy=false;render();}
+ }
+ $('login').addEventListener('submit',event=>{
+  event.preventDefault();
+  void action(async()=>{
+   try{
+    const {user}=await client.signIn($('email').value.trim(),$('password').value);
+    const token=await user.getIdTokenResult(true);
+    if(token.claims.kcOperator!==true){
+     await client.signOut();
+     throw Error('Dieses Konto hat keine Spielleitungsfreigabe.');
+    }
+   }catch(failure){
+    if(['auth/invalid-credential','auth/invalid-email','auth/wrong-password','auth/user-not-found'].includes(failure.code)){
+     throw Error('Anmeldung fehlgeschlagen. Prüfe E-Mail und Passwort.');
+    }
+    if(failure.code==='auth/network-request-failed')throw Error('Anmeldung derzeit nicht möglich. Prüfe die Internetverbindung.');
+    throw failure;
+   }finally{$('password').value='';}
+  });
+ });
+ $('signout').onclick=()=>void action(async()=>{
+  loggingOut=true;
+  try{
+   const sync=window.KCTabletSync,pending=sync?.diagnostics();
+   if((pending?.uploading||pending?.inflightSequence||pending?.pendingSequence||sync?.inUnit)&&
+      !(await sync.waitForUpload())){
+    throw Error('Vor dem Abmelden müssen noch Buchungen mit Firebase synchronisiert werden.');
+   }
+   await client.signOut();
+  }finally{loggingOut=false;}
+ });
+ render();
+}
+
 window.KCStationAdmin=manage('drink');
-if(document.getElementById('kc-wurf-login'))window.KCWurfAdmin=manage('wurf');
+window.KCWurfAdmin=manage('wurf');
+manageOperator([window.KCStationAdmin,window.KCWurfAdmin]);
