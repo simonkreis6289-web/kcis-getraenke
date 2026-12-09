@@ -133,10 +133,32 @@
 .pfaelzer-ball { display:inline-grid;place-items:center;width:1.8rem;height:1.8rem;border-radius:50%;color:#fff;background:radial-gradient(circle at 31% 23%,#4789c3,#24588b 62%,#173b60);box-shadow:0 2px 5px #173b6040;font-weight:850;line-height:1; }
 .pfaelzer-numbers .pfaelzer-ball { width:clamp(1.55rem,4.5vw,4.4rem);height:clamp(1.55rem,4.5vw,4.4rem);font-size:clamp(1rem,2.6vw,2.4rem);margin-bottom:.2rem; }
 .pfaelzer-ball.is-hit { background:radial-gradient(circle at 31% 23%,#ffe1a1,#dea63f 66%,#9e6114);color:#352203; }
+.pfaelzer-number-players { display:flex;flex-wrap:wrap;justify-content:center;gap:2px;width:100%; }
 .pfaelzer-name { box-sizing:border-box;max-width:100%;border-radius:.45rem;padding:.18rem .38rem;background:#e1ebf8;color:#1a4169;overflow-wrap:anywhere;text-align:center;font-size:clamp(.7rem,1.15vw,1rem); }
 .pfaelzer-name.is-current,.pfaelzer-table .pfaelzer-current > * { background:#ddf1fb;color:#134762; }
 .pfaelzer-table tbody tr:nth-child(even):not(.pfaelzer-current) > * { background:#f2f6fb; }
-.pfaelzer-table .pfaelzer-current th { box-shadow:inset .26rem 0 #2783ac; }
+
+.pfaelzer-table tbody tr>th:first-child {
+ border-left:4px solid var(--solo-player-color,var(--dashboard-player-color,#8da6bc));
+ border-radius:7px 0 0 7px;
+}
+#game-body .solo-tv-score-table { border-collapse:separate;border-spacing:0 3px; }
+#game-body .solo-tv-score-table tbody tr.is-current { background:none;box-shadow:none; }
+#game-body .solo-tv-score-table tbody tr>* {
+ vertical-align:middle;background:#fff;border-top:1px solid #c9d7e6;border-bottom:1px solid #c9d7e6;
+}
+#game-body .solo-tv-score-table tbody tr:nth-child(even)>* { background:#f6f9fc; }
+#game-body .solo-tv-score-table tbody tr.is-current>* {
+ background:#e0f0ff;border-top-color:#589acb;border-bottom-color:#589acb;
+}
+#game-body .solo-tv-score-table tbody tr>th:first-child {
+ border-left:4px solid var(--solo-player-color,var(--dashboard-player-color,#8da6bc));
+ border-radius:7px 0 0 7px;
+}
+#game-body .solo-tv-score-table tbody tr>td:last-child {
+ border-right:1px solid #c9d7e6;border-radius:0 7px 7px 0;text-align:center;
+}
+#game-body .solo-tv-score-table tbody tr.is-current>td:last-child { border-right-color:#589acb; }
 .pfaelzer-strikes,.pfaelzer-marks { display:inline-flex;align-items:center;gap:.3rem;vertical-align:middle; }
 .pfaelzer-gain-slot { display:inline-flex;align-items:center;justify-content:center;width:1.7rem;height:1.5rem;flex:none; }
 .pfaelzer-gain:not([hidden]) { display:inline-grid;place-items:center;min-width:1.45rem;height:1.45rem;padding:0 .11rem;border-radius:50%;background:radial-gradient(circle at 30% 25%,#d9735d,#a03526 70%);color:#fff;font-size:.72rem;font-weight:850;line-height:1;box-shadow:0 1px 4px #872a3440; }
@@ -244,39 +266,57 @@ th.player-start-slot,td.player-start-slot{text-align:left}
 @keyframes player-row-pulse{0%,100%{scale:1;background-color:#f7e7ff;box-shadow:inset 0 0 0 2px #b84acb;color:#4b1c5b}50%{scale:1.012;background-color:#e8bdff;box-shadow:inset 0 0 0 3px #a82fc1,0 0 12px #bb60d966;color:#3c124c}}
 @supports not (scale:1){.player-row-pulse:not(.haus-schnaps-row) .haus-digit,.player-row-pulse:not(.haus-schnaps-row) .haus-score,.player-row-pulse:not(.haus-schnaps-row) .haus-player{animation:house-pulse-content .6s ease-in-out 3;animation-delay:var(--player-pulse-delay,0ms)}@keyframes house-pulse-content{50%{transform:scale(1.025)}}}
 @media(prefers-reduced-motion:reduce){[data-player-rows] .player-row-pulse,.player-row-pulse:not(.haus-schnaps-row) .haus-digit,.player-row-pulse:not(.haus-schnaps-row) .haus-score,.player-row-pulse:not(.haus-schnaps-row) .haus-player{animation:none}}
-/* Let the Pfälzerspiel table fill the TV's available height. */
-#game-body .pfaelzer-tv-fit-board{box-sizing:border-box;min-height:0;display:flex;flex-direction:column;padding:8px;overflow:hidden}
-#game-body .pfaelzer-tv-fit-board [data-extra-game="pfaelzer"]{box-sizing:border-box;flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:5px;margin:0;padding:0;border:0}
-#game-body .pfaelzer-tv-fit-board .classic-table-and-ranking{flex:1;min-height:0;display:flex;flex-direction:column}
-#game-body .pfaelzer-tv-fit-board .ind-table-scroll{flex:1;min-height:0;height:100%;overflow:hidden}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table{height:100%;width:100%;table-layout:fixed;margin:0;font-size:var(--pfalz-font,18px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th,#game-body .pfaelzer-tv-fit-board .pfaelzer-table td{box-sizing:border-box;padding:3px 6px;line-height:1.05;vertical-align:middle}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table thead{height:28px;font-size:clamp(11px,1vw,18px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:first-child{width:28%;white-space:normal;overflow-wrap:anywhere}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table .pfaelzer-ball{width:var(--pfalz-ball-size,30px);height:var(--pfalz-ball-size,30px);min-width:0;font-size:var(--pfalz-font,18px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers{flex:none;margin:0;gap:5px}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers>li{padding:4px;gap:2px}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers .pfaelzer-ball{width:var(--pfalz-target-size,40px);height:var(--pfalz-target-size,40px);font-size:clamp(17px,1.7vw,32px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-name{font-size:clamp(10px,.8vw,14px)}
-#game-body .pfaelzer-tv-fit-board h2{flex:none;margin:0;font-size:clamp(14px,1.3vw,24px)}
-#game-body .pfaelzer-tv-fit-board .ind-turn{flex:none;margin:0;padding:7px 10px;font-size:clamp(13px,1.2vw,22px)}
-#game-body .pfaelzer-tv-fit-board .ind-help{flex:none;margin:0;padding-top:3px;font-size:clamp(10px,.7vw,14px);line-height:1.2}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th,#game-body .pfaelzer-tv-fit-board .pfaelzer-table td{font-size:var(--pfalz-font,18px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table thead th{font-size:clamp(11px,1vw,18px)}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-gain-slot{width:1.4em;height:1.15em}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-gain{min-width:1.3em;height:1.3em;font-size:.7em}
-/* The complete own-number assignment remains in the player table below. */
-#game-body .pfaelzer-tv-fit-board .pfaelzer-numbers .pfaelzer-name{display:none}
+#game-body .classic-tv-fit-board { box-sizing:border-box;min-height:0;display:flex;flex-direction:column;padding:8px;overflow:hidden; }
+#game-body .classic-tv-fit-board .classic-game-board {
+ box-sizing:border-box;flex:1;min-height:0;height:100%;display:flex;flex-direction:column;gap:5px;margin:0;padding:0;border:0;
+}
+#game-body .classic-tv-fit-board .classic-table-and-ranking { flex:1;min-height:0; }
+#game-body .classic-tv-fit-board [data-extra-game="pfaelzer"] .classic-table-and-ranking { display:flex;flex-direction:column; }
+#game-body .classic-tv-fit-board [data-extra-game="poker"] .classic-table-and-ranking {
+ grid-template-columns:minmax(0,1fr) minmax(105px,25%);align-items:stretch;gap:6px;
+}
+#game-body .classic-tv-fit-board .classic-table-and-ranking>.ind-table-scroll {
+ flex:1;min-height:0;height:100%;overflow:hidden;border:0;
+}
+#game-body .classic-tv-fit-board .solo-tv-score-table {
+ height:100%;width:100%;table-layout:fixed;margin:0;
+}
+#game-body .classic-tv-fit-board .solo-tv-score-table th,#game-body .classic-tv-fit-board .solo-tv-score-table td {
+ box-sizing:border-box;padding:3px 6px;font-size:var(--classic-table-font,18px);line-height:1.05;vertical-align:middle;overflow-wrap:anywhere;
+}
+#game-body .classic-tv-fit-board .solo-tv-score-table thead th { font-size:clamp(11px,1vw,18px); }
+#game-body .classic-tv-fit-board .solo-tv-score-table th:first-child { width:24%; }
+#game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table thead th:nth-last-child(2) { width:23%; }
+#game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table thead th:last-child { width:13%; }
+#game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table td { text-align:center; }
+#game-body .classic-tv-fit-board .poker-ranking-panel { overflow:auto;padding:6px; }
+#game-body .classic-tv-fit-board .poker-ranking-list { display:flex;gap:2px; }
+#game-body .classic-tv-fit-board .poker-ranking-item { grid-template-columns:auto minmax(0,1fr);gap:4px;padding:3px; }
+#game-body .classic-tv-fit-board .pfaelzer-table .pfaelzer-ball {
+ width:var(--pfalz-ball-size,30px);height:var(--pfalz-ball-size,30px);min-width:0;font-size:var(--classic-table-font,18px);
+}
+#game-body .classic-tv-fit-board .pfaelzer-numbers { flex:none;grid-template-columns:repeat(9,minmax(0,1fr));margin:0;gap:5px; }
+#game-body .classic-tv-fit-board .pfaelzer-numbers>li { padding:4px;gap:2px; }
+#game-body .classic-tv-fit-board .pfaelzer-numbers .pfaelzer-ball {
+ width:min(100%,var(--pfalz-target-size,40px));height:auto;aspect-ratio:1;font-size:clamp(17px,1.7vw,32px);flex:none;
+}
+#game-body .classic-tv-fit-board .pfaelzer-name {
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:1px 3px;line-height:1.15;font-size:clamp(10px,.8vw,14px);
+}
+#game-body .classic-tv-fit-board h2 { flex:none;margin:0;font-size:clamp(14px,1.3vw,24px); }
+#game-body .classic-tv-fit-board .ind-turn { flex:none;margin:0;padding:7px 10px;font-size:clamp(13px,1.2vw,22px); }
+#game-body .classic-tv-fit-board .ind-help { flex:none;margin:0;padding-top:3px;font-size:clamp(10px,.7vw,14px);line-height:1.2; }
+#game-body .classic-tv-fit-board .pfaelzer-gain-slot { width:1.4em;height:1.15em; }
+#game-body .classic-tv-fit-board .pfaelzer-gain { min-width:1.3em;height:1.3em;font-size:.7em; }
 .pfaelzer-marks{display:inline-flex;flex-wrap:nowrap;gap:3px;min-width:0;max-width:100%;color:#933f2c;vertical-align:middle}
 .pfaelzer-marks svg{display:block;flex:0 1 1.5em;min-width:0;width:1.5em;height:1.25em}
 .pfaelzer-count{font-weight:800;font-variant-numeric:tabular-nums;color:#873527}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:first-child{width:24%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(2){width:12%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(3){width:30%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(4){width:10%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(5){width:14%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-table th:nth-child(6){width:10%}
-#game-body .pfaelzer-tv-fit-board .pfaelzer-strikes{width:100%;min-width:0}
+#game-body .classic-tv-fit-board .pfaelzer-table th:nth-child(2){width:12%}
+#game-body .classic-tv-fit-board .pfaelzer-table th:nth-child(3){width:30%}
+#game-body .classic-tv-fit-board .pfaelzer-table th:nth-child(4){width:10%}
+#game-body .classic-tv-fit-board .pfaelzer-table th:nth-child(5){width:14%}
+#game-body .classic-tv-fit-board .pfaelzer-table th:nth-child(6){width:10%}
+#game-body .classic-tv-fit-board .pfaelzer-strikes{width:100%;min-width:0}
 .new-club-game .ind-table{width:100%;table-layout:fixed}
 .new-club-game .ind-table th,.new-club-game .ind-table td{white-space:normal;overflow-wrap:anywhere}
 .new-game-person{display:block;padding:4px 6px}
@@ -484,7 +524,6 @@ th.player-start-slot,td.player-start-slot{text-align:left}
 .solo-player-label .exp-rank {margin-left:.35em}
 #game-body .solo-player-label {font-size:clamp(14px,1.5vw,25px)}
 #game-body .exp-boerse .solo-player-label {font-size:var(--exp-font,19px)}
-[data-solo-player-rows] .pfaelzer-current .solo-player-label {box-shadow:none}
 #tab-sichern [data-solo-player-rows][data-player-rows="sichern"] {grid-template-columns:minmax(0,1fr)}
 [data-solo-player-rows][data-player-rows="sichern"]>[data-player-row] {grid-template-columns:minmax(9em,1.5fr) repeat(3,minmax(0,1fr));align-items:center}
 [data-solo-player-rows][data-player-rows="sichern"]>[data-player-row]>:last-child {grid-column:2/-1}

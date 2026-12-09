@@ -26,19 +26,23 @@ function pfaelzerNumberBoard(s,current){
   const unassigned=last?.action==='throw'&&last.pins===number&&!names.length&&s.rows[last.name]?.at(-1)?.phase==='rounds';
   const result=hit?' is-hit':unassigned?' is-unassigned':'';
   const label=unassigned?' aria-label="'+number+' · geworfen und unbesetzt"':'';
+  const players=names.map(name=>{
+   const text=indPokerEscape(name);
+   return '<span class="pfaelzer-name'+(s.active&&name===current?' is-current':'')+'" title="'+text+'">'+text+'</span>';
+  }).join('');
   return '<li><span class="pfaelzer-ball'+result+'"'+label+'>'+number+'</span>'+
-   names.map(name=>'<span class="pfaelzer-name'+(s.active&&name===current?' is-current':'')+'">'+indPokerEscape(name)+'</span>').join('')+'</li>';
+   (players?'<div class="pfaelzer-number-players">'+players+'</div>':'')+'</li>';
  }).join('')+'</ol>';
 }
 function pfaelzerTable(s,players,current,money){
- return '<table class="ind-table pfaelzer-table"><thead><tr><th>Kegler</th><th>Eigene Zahl</th><th>Striche</th><th>Anzahl</th><th>Betrag</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+
+ return '<table class="ind-table pfaelzer-table solo-tv-score-table"><thead><tr><th>Kegler</th><th>Eigene Zahl</th><th>Striche</th><th>Anzahl</th><th>Betrag</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+
   players.map(name=>{
    const count=s.scores[name],number=s.ownNumbers[name];
    const marks=Array.from({length:Math.ceil(count/5)},(_,group)=>{
     const n=Math.min(5,count-group*5);
     return '<svg viewBox="0 0 26 22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+Array.from({length:Math.min(4,n)},(_,i)=>'<path d="M'+(5+i*5)+' 3v16"/>').join('')+(n===5?'<path d="M2 19L23 2"/>':'')+'</svg>';
    }).join('');
-   return '<tr'+(globalThis.window?.KCPlayerRows?.row?.(name)||'')+(s.active&&name===current?' class="pfaelzer-current"':'')+'><th scope="row">'+indPokerEscape(name)+'</th><td>'+
+   return '<tr'+(globalThis.window?.KCPlayerRows?.row?.(name)||'')+(s.active&&name===current?' class="pfaelzer-current is-current"':'')+'><th scope="row">'+indPokerEscape(name)+'</th><td>'+
     (number?'<span class="pfaelzer-ball">'+number+'</span>':'—')+'</td><td><span class="pfaelzer-strikes">'+
     '<span class="pfaelzer-gain-slot"><span class="pfaelzer-gain" data-pfaelzer-gain="'+count+'" aria-hidden="true" hidden></span></span>'+
     '<span class="pfaelzer-marks" role="img" aria-label="'+count+' Striche">'+(marks||'<span aria-hidden="true">—</span>')+'</span></span></td><td class="pfaelzer-count"><strong'+(globalThis.window?.KCPlayerRows?.score?.(name)||'')+'>'+count+'</strong></td><td>'+
@@ -51,7 +55,7 @@ function renderClassicGameBoard(s,{controls=''}={}){
  const phase=s.phase==='tiebreak'?'Stechen '+s.tieRound+' · Wurf '+(s.turn.length+1)+' / '+s.config.tieThrows:key==='poker'?({deal:'Erste Hand · Wurf '+((s.hands[current]?.length||0)+1)+' / 5',select:'Tauschpositionen wählen',redraw:'Tauschen · Wurf '+(s.turn.length+1)+' / '+s.exchanges[current]?.length}[s.phase]||''):key==='pfaelzer'?(s.phase==='numbers'?'Eigene Zahl bestimmen':'Runde '+s.round+' von '+s.config.rounds):'Runde '+s.round+' / '+s.config.rounds+' · '+g.thousandModeLabel(g.thousandMode(s.config,s.round))+' · '+(s.pendingArrange?'Zahl anordnen':'Wurf '+(s.turn.length+1)+' / 3');
  const head=s.finished&&key!=='pfaelzer'?'':s.finished?(s.winners.length?'🏆 '+s.winners.map(esc).join(' · '):'🏁 Alle ohne Kombination'):g.icons[key]+' '+g.titles[key];
  const distanceFee=key==='tausend'&&s.finished&&s.config.distanceFee;let body='';
- if(key==='poker')body='<table class="ind-table"><thead><tr><th>Kegler</th>'+[1,2,3,4,5].map(i=>'<th>'+i+'</th>').join('')+'<th>Wertung</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+rowPlayers.map(n=>'<tr'+(globalThis.window?.KCPlayerRows?.row?.(n)||'')+'><th>'+esc(n)+'</th>'+pokerTableCards(s,n)+'<td>'+esc(g.pokerHand(s.hands[n]).label)+'</td><td>'+s.rows[n].length+'</td></tr>').join('')+'</tbody></table>';
+ if(key==='poker')body='<table class="ind-table solo-tv-score-table"><thead><tr><th>Kegler</th>'+[1,2,3,4,5].map(i=>'<th>'+i+'</th>').join('')+'<th>Wertung</th><th>Würfe</th></tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+rowPlayers.map(n=>'<tr'+(globalThis.window?.KCPlayerRows?.row?.(n)||'')+(s.active&&n===current?' class="is-current"':'')+'><th scope="row">'+esc(n)+'</th>'+pokerTableCards(s,n)+'<td>'+esc(g.pokerHand(s.hands[n]).label)+'</td><td>'+s.rows[n].length+'</td></tr>').join('')+'</tbody></table>';
  else if(key==='pfaelzer')body=pfaelzerTable(s,rowPlayers,current,money);
  else body='<table class="ind-table"><thead><tr><th>Kegler</th>'+Array.from({length:s.config.rounds},(_,i)=>'<th>R'+(i+1)+'</th>').join('')+'<th>Gesamt</th><th>Abstand</th>'+(distanceFee?'<th>Strafe</th>':'')+'</tr></thead><tbody'+(globalThis.window?.KCPlayerRows?.group?.(s.gameKey,s)||'')+'>'+rowPlayers.map(n=>'<tr'+(globalThis.window?.KCPlayerRows?.row?.(n)||'')+'><th>'+esc(n)+'</th>'+Array.from({length:s.config.rounds},(_,i)=>'<td>'+(s.results[n][i]?'<strong>'+s.results[n][i].value+'</strong><small>'+s.results[n][i].throws.map(t=>t.kind==='gosse'?'G('+t.pins+')':t.kind==='kranz'?'K('+t.pins+')':t.pins).join(' · ')+'</small>':'—')+'</td>').join('')+'<td><strong'+(globalThis.window?.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td><td>'+Math.abs(s.config.target-s.scores[n])+'</td>'+(distanceFee?'<td>'+money((s.bookings||[]).find(b=>b.personName===n)?.amountCents||0)+'</td>':'')+'</tr>').join('')+'</tbody></table>';
  if(s.phase==='tiebreak')body+='<div class="classic-tie"><strong>Stechen · '+s.config.tieThrows+' Würfe pro Kegler</strong><p>'+s.tiePlayers.map(n=>esc(n)+': '+s.tieScores[n]).join(' · ')+'</p></div>';

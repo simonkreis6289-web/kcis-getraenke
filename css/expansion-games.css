@@ -95,6 +95,7 @@
 .exp-target div{height:100%;border-radius:1em;background:#1f79c7}
 .exp-target span{position:absolute;top:-.2em;bottom:-.2em;width:3px;background:#9c4e0b}
 .exp-forecast-table td,.exp-forecast-table th{padding:.25em;overflow-wrap:anywhere}
+.exp-forecast-table .exp-forecast-strikes{text-align:center}
 .exp-forecast-marks{display:inline-block;font-size:.92em;white-space:nowrap}
 .exp-five{position:relative;display:inline-block;margin-right:.22em;letter-spacing:-.08em}
 .exp-five::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;transform:rotate(-25deg)}
@@ -144,8 +145,10 @@
 .exp-plate-table .exp-card-title .exp-person{gap:.22em;padding:.1em .2em}
 .exp-tv .exp-plate-table .exp-game-chip{font-size:var(--exp-plate-number,1.4em);line-height:1.05;padding:.08em .12em;margin:0;box-shadow:none;background:#fff;border:1px solid #afc8df}
 .exp-tv .exp-plate-table .exp-plate-disc{display:flex;align-items:center;gap:2px;flex-wrap:wrap;background:#e7f0f9;border-radius:6px;min-height:1.5em}
-.exp-tv .exp-plate-table .exp-person[aria-current=true]{outline:1px solid #4587c6;background:#cbe5fd}
 .exp-tv .exp-plate-table .exp-card-title{flex-wrap:nowrap}
+.exp-plate-table th:last-child,.exp-plate-table .exp-plate-throws{text-align:center}
+.exp-tv .exp-plate-table .exp-person{max-width:100%}
+.exp-tv .exp-plate-table .exp-person strong{overflow:hidden;text-overflow:ellipsis}
 .exp-tv .exp-plate-table{overflow:hidden}
 .exp-tv .exp-plate-table .exp-plate-disc{padding:.14em .3em}
 .exp-tv .exp-plate-table td,.exp-tv .exp-plate-table th{padding:.14em .25em}
@@ -159,3 +162,5 @@
 
 .exp-boerse.exp-tv .exp-stock-table {flex:1 1 0}
 .exp-boerse.exp-tv .exp-stock-table table {height:100%}
+
+.exp-plate-choice{display:flex;flex-wrap:wrap;gap:4px;padding-block:6px}

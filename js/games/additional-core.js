@@ -8,7 +8,7 @@
  const groupsBy=(ids,score,descending=false)=>[...new Set(ids.map(score))].sort((a,b)=>descending?b-a:a-b).map(n=>ids.filter(id=>score(id)===n));
  function defaults(key){
   const base={kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],valuation:'rank',unitCents:10,tiebreak:false};
-  if(key==='platteputzen')return {...base,mode:'solo',startNumbers:[5,6,7],throwsPerRound:2,rounds:10,limited:true,wreathJoker:true,gutter:'none'};
+  if(key==='platteputzen')return {...base,mode:'solo',startNumbers:[5,6,7],throwsPerRound:2,rounds:10,limited:true,wreathJoker:true,gutter:'add'};
   if(key==='kuhstall')return {...base,cowCount:3,cowNumbers:[1,2,3,4,5,5,6,7,8],maxThrows:30,bonus:10,nineJoker:false,wreathJoker:false,loserRanks:[1]};
   return {...base,rounds:3,throwsPerRound:3,gutter:'0'};
  }
@@ -18,7 +18,7 @@
   if(!(key==='kuhstall'?['rank','drinks','unit']:key==='platteputzen'?['rank','unit','value']:['rank','unit']).includes(c.valuation))return false;
   if(key==='kuhstall')return int(c.cowCount,1,6)&&numberList(c.cowNumbers,1,9,24)&&int(c.maxThrows,1,100)&&int(c.bonus,0,1000)&&typeof c.wreathJoker==='boolean'&&typeof c.nineJoker==='boolean';
   if(!int(c.rounds,1,20)||!int(c.throwsPerRound,1,6))return false;
-  if(key==='platteputzen')return ['solo','pairs'].includes(c.mode)&&numberList(c.startNumbers,1,99,16)&&new Set(c.startNumbers).size===c.startNumbers.length&&typeof c.limited==='boolean'&&typeof c.wreathJoker==='boolean'&&['none','9'].includes(c.gutter);
+  if(key==='platteputzen')return ['solo','pairs'].includes(c.mode)&&numberList(c.startNumbers,1,99,16)&&new Set(c.startNumbers).size===c.startNumbers.length&&typeof c.limited==='boolean'&&typeof c.wreathJoker==='boolean'&&['none','9','add'].includes(c.gutter);
   return ['0','9','choose'].includes(c.gutter);
  }
  const entries=s=>s.teams||s.players.map(id=>({id,players:[id]}));
@@ -34,6 +34,7 @@
   if(s.gameKey==='kuhstall'){
    teamRoster(s,req,ctx);s.cows=Array.from({length:s.config.cowCount},()=>({numbers:s.config.cowNumbers.slice()}));s.totalMilk=remaining(s);
   }else if(s.gameKey==='platteputzen'){
+   if(!ctx.replay)s.config.gutter='add';
    if(s.config.mode==='pairs')teamRoster(s,req,ctx);
    s.plates=Object.fromEntries(entries(s).map(({id})=>[id,{numbers:s.config.startNumbers.slice(),throws:0}]));
    for(const {id} of entries(s))s.scores[id]=s.config.startNumbers.length;
@@ -94,12 +95,26 @@
   if(milk&&groups.length===1){s.draw=true;finish(s,groups,ranked);s.winners=[];return;}
   finish(s,groups,ranked);
  }
+ function plateEligible(s,id){
+  const c=s.config,p=s.plates[id],limit=s.plateCutoff||((c.limited||s.tie)?c.rounds*c.throwsPerRound:Infinity);
+  return p.throws<limit&&(c.gutter!=='add'||p.numbers.length>0);
+ }
+ function plateGosseOptions(c,numbers){
+  const candidates=[...new Set([1,2,3,4,5,6,7,8,9,...c.startNumbers,...(!c.wreathJoker?[c.kranzValue]:[])])];
+  const missing=candidates.filter(n=>!numbers.includes(n)).sort((a,b)=>a-b);
+  if(missing.length)return missing.map(value=>({value}));
+  for(let value=10;value<=99;value++)if(!numbers.includes(value))return [{value}];
+  return [];
+ }
  function plate(s,e,ranked){
   const id=currentEntry(s).id,p=s.plates[id],c=s.config;
   let value=e.value;
   if(e.action==='throw'){
    if(e.kind==='kranz'&&c.wreathJoker){
     if(p.numbers.length){s.pending={options:p.numbers.map(value=>({value}))};return;}
+   }else if(e.kind==='gosse'&&c.gutter==='add'){
+    const options=plateGosseOptions(c,p.numbers);
+    if(options.length){s.pending={kind:'plate-gosse',options};return;}
    }else value=e.kind==='pins'?e.pins:e.kind==='kranz'?c.kranzValue:e.kind==='gosse'&&c.gutter==='9'?9:undefined;
   }
   s.pending=null;
@@ -109,11 +124,13 @@
    e.plateChange={id,value,removed:index>=0};
   }
   p.throws++;s.scores[id]=p.numbers.length;
-  if(!p.numbers.length&&!s.plateCutoff)s.plateCutoff=p.throws;
-  const limit=s.plateCutoff||((c.limited||s.tie)?c.rounds*c.throwsPerRound:Infinity),ids=activeIds(s);
+  if(!p.numbers.length&&!s.plateCutoff){
+   s.plateCutoff=c.gutter==='add'?Math.ceil(p.throws/c.throwsPerRound)*c.throwsPerRound:p.throws;
+  }
+  const ids=activeIds(s);
   for(let offset=1;offset<=ids.length;offset++){
    const index=(s.index+offset)%ids.length,next=s.plates[ids[index]];
-   if(next.throws<limit){s.index=index;s.round=1+Math.floor(next.throws/c.throwsPerRound);return;}
+   if(plateEligible(s,ids[index])){s.index=index;s.round=1+Math.floor(next.throws/c.throwsPerRound);return;}
   }
   s.plateCutoff=null;tieOrFinish(s,ranked);
  }
@@ -175,5 +192,5 @@
   if(key==='kuhstall')return c.cowCount+' Kühe · '+c.maxThrows+' Würfe pro Mannschaft · '+c.bonus+' Bonuspunkte je leerer Kuh';
   return c.rounds+' Runden · '+c.throwsPerRound+' Würfe je Ansage · Kranz '+c.kranzValue+' · kleinste Abweichung gewinnt';
  }
- window.KCAdditionalGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,fields,play,summary,current,currentEntry,remaining});
+ window.KCAdditionalGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,fields,play,summary,current,currentEntry,plateEligible,remaining});
 })();

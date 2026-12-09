@@ -52,11 +52,13 @@ test('gutter typography follows real panel width and row height while count badg
  const events={},c={document,addEventListener:(key,fn)=>events[key]=fn};c.window=c;
  const html=read('dashboard.html'),code=html.slice(html.indexOf('function decorateGutterRows('),html.indexOf('let confirmedState='));
  vm.createContext(c);vm.runInContext("const $=id=>document.getElementById(id);"+code,c);
- c.decorateGutterRows([{name:'A',count:18},{name:'B',count:0}],['A']);
+ c.decorateGutterRows([{name:'Alexander Mustermann',count:18},{name:'B',count:0}],['Alexander Mustermann']);
  const narrow=parseFloat(box.style.getPropertyValue('--gutter-font'));width=480;events.resize();
  const wide=parseFloat(box.style.getPropertyValue('--gutter-font'));assert(wide>narrow);
  height=48;events.resize();assert(parseFloat(box.style.getPropertyValue('--gutter-font'))<wide);
  const rows=box.querySelectorAll('.listrow');assert.equal(rows[0].querySelectorAll('.gutter-tally>span').length,15);
+ assert.equal(rows[0].querySelector('.gutter-tally').style.display,undefined);
+ assert.equal(rows[0].querySelector('.gutter-name').getAttribute('title'),'Alexander Mustermann');
  assert.equal(rows[0].querySelector('.gutter-count').textContent,'18 ×');assert.equal(rows[0].querySelector('.gutter-count').getAttribute('aria-label'),'18 Gossen');
  assert(rows[0].classList.contains('gutter-leader'));assert(rows[1].querySelector('.gutter-count').classList.contains('is-empty'));
 });

@@ -80,7 +80,7 @@ function installExpansionSettings(){
    else {
     fields+=field('rounds','Runden',1,20)+field('throwsPerRound','Würfe pro Runde',1,6);
     if(key==='ansagen')fields+=select('gutter','Gosse im Spiel',[['0','0 Punkte'],['9','9 Punkte'],['choose','0 oder 9 nach dem Wurf wählen']]);
-    else fields+=select('mode','Vorgabe für Spielmodus',[['solo','Einzelspiel'],['pairs','Zweierteams']])+list('startNumbers','Startzahlen (durch Kommas getrennt)')+check('limited','Rundenbegrenzung')+check('wreathJoker','Kranz als Joker')+select('gutter','Gosse im Spiel',[['none','Platte bleibt gleich'],['9','Wie die Zahl 9 werten']]);
+    else fields+=select('mode','Vorgabe für Spielmodus',[['solo','Einzelspiel'],['pairs','Zweierteams']])+list('startNumbers','Startzahlen (durch Kommas getrennt)')+check('limited','Rundenbegrenzung')+check('wreathJoker','Kranz als Joker')+'<p>Bei einer Gosse eine fehlende Zahl hinzufügen. Wer blank ist, setzt aus. Die laufende Runde wird zu Ende gespielt.</p>';
    }
   }else{
    fields+=select('valuation','Spielstrafe',[['rank','Klassische Verliererwertung'],['amount','Fester Betrag je Verlierer'],['drinks','Getränkestrafe über Teamspiel verloren']])+field('penaltyCents','Fester Betrag je Verlierer (€)',0,1000,.01);
