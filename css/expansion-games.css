@@ -95,6 +95,7 @@
 .exp-target div{height:100%;border-radius:1em;background:#1f79c7}
 .exp-target span{position:absolute;top:-.2em;bottom:-.2em;width:3px;background:#9c4e0b}
 .exp-forecast-table td,.exp-forecast-table th{padding:.25em;overflow-wrap:anywhere}
+.exp-forecast-table .exp-forecast-strikes{text-align:center}
 .exp-forecast-marks{display:inline-block;font-size:.92em;white-space:nowrap}
 .exp-five{position:relative;display:inline-block;margin-right:.22em;letter-spacing:-.08em}
 .exp-five::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:currentColor;transform:rotate(-25deg)}

@@ -1156,7 +1156,7 @@ function fitExpansionBoard(area,board){
    const numbers=Math.max(1,...Object.values(s.plates).map(plate=>plate.numbers.length));
    game.style.setProperty('--exp-plate-number',Math.max(9,Math.min(42,row*.60,(width-8)/(numbers*1.65)))+'px');
   }
-  const fillsHeight=['boerse','platteputzen'].includes(s.gameKey);
+  const fillsHeight=['boerse','platteputzen','ansagen'].includes(s.gameKey);
   if(fillsHeight)sheet.style.height=Math.max(0,available)+'px';
   let scale=1;
   for(let i=0;i<3;i++){
