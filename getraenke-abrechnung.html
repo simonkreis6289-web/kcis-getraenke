@@ -14,11 +14,11 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=20260318-v13">
   <link rel="apple-touch-icon" href="icon-512.png?v=20260318-v13">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=20261208-v367">
-  <link rel="stylesheet" href="css/sechstage.css?v=20261208-v367">
-  <link rel="stylesheet" href="css/table-games.css?v=20261208-v367">
-  <link rel="stylesheet" href="css/individual-games.css?v=20261208-v367">
-<link rel="stylesheet" href="css/game-rules.css?v=20261208-v367">
+  <link rel="stylesheet" href="css/styles.css?v=20261209-v368">
+  <link rel="stylesheet" href="css/sechstage.css?v=20261209-v368">
+  <link rel="stylesheet" href="css/table-games.css?v=20261209-v368">
+  <link rel="stylesheet" href="css/individual-games.css?v=20261209-v368">
+<link rel="stylesheet" href="css/game-rules.css?v=20261209-v368">
 
 <style id="fuchsjagd-ui-v124">
 #tab-fuchsjagd .fox-setup{display:flex;align-items:end;gap:12px;flex-wrap:wrap;background:var(--surface,#fff);padding:16px;border:1px solid var(--border,#ced2df);border-radius:12px;margin-bottom:14px}
@@ -131,22 +131,22 @@
 .kc-icon-delete:hover:not(:disabled){background:#ffe3e3}
 .kc-icon-delete:disabled{opacity:.3;cursor:not-allowed}
 @media(max-width:800px){#tab-einstellungen{grid-template-columns:1fr}.kc-admin-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px}.kc-admin-tab{font-size:13px;padding:10px}}
-</style>  <link rel="stylesheet" href="css/game-inputs.css?v=20261208-v367">
-<link rel="stylesheet" href="css/game-starts.css?v=20261208-v367">
-<link rel="stylesheet" href="css/game-settings.css?v=20261208-v367">
-  <link rel="stylesheet" href="css/calendar-stats.css?v=20261208-v367">
-<link rel="stylesheet" href="css/cash-overview.css?v=20261208-v367">
-<link rel="stylesheet" href="css/historical-evenings.css?v=20261208-v367">
-<link rel="stylesheet" href="css/club-content.css?v=20261208-v367">
-<link rel="stylesheet" href="css/extra-games.css?v=20261208-v367">
-<link rel="stylesheet" href="css/station.css?v=20261208-v367">
-<link rel="stylesheet" href="css/dashboard-layout-settings.css?v=20261208-v367">
-<link rel="stylesheet" href="css/game-fine-policy.css?v=20261208-v367">
-<link rel="stylesheet" href="css/game-overview.css?v=20261208-v367">
-<link rel="stylesheet" href="css/kranz.css?v=20261208-v367">
-<link rel="stylesheet" href="css/shared-sync.css?v=20261208-v367">
-<link rel="stylesheet" href="css/penalty-table.css?v=20261208-v367">
-<link rel="stylesheet" href="css/evening-counters.css?v=20261208-v367">
+</style>  <link rel="stylesheet" href="css/game-inputs.css?v=20261209-v368">
+<link rel="stylesheet" href="css/game-starts.css?v=20261209-v368">
+<link rel="stylesheet" href="css/game-settings.css?v=20261209-v368">
+  <link rel="stylesheet" href="css/calendar-stats.css?v=20261209-v368">
+<link rel="stylesheet" href="css/cash-overview.css?v=20261209-v368">
+<link rel="stylesheet" href="css/historical-evenings.css?v=20261209-v368">
+<link rel="stylesheet" href="css/club-content.css?v=20261209-v368">
+<link rel="stylesheet" href="css/extra-games.css?v=20261209-v368">
+<link rel="stylesheet" href="css/station.css?v=20261209-v368">
+<link rel="stylesheet" href="css/dashboard-layout-settings.css?v=20261209-v368">
+<link rel="stylesheet" href="css/game-fine-policy.css?v=20261209-v368">
+<link rel="stylesheet" href="css/game-overview.css?v=20261209-v368">
+<link rel="stylesheet" href="css/kranz.css?v=20261209-v368">
+<link rel="stylesheet" href="css/shared-sync.css?v=20261209-v368">
+<link rel="stylesheet" href="css/penalty-table.css?v=20261209-v368">
+<link rel="stylesheet" href="css/evening-counters.css?v=20261209-v368">
 </head>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -307,6 +307,10 @@
         <button class="round-btn" onclick="toggleBahnTimer()" id="bahnTimerBtn">▶ Bahn starten</button>
         <button class="sync-btn" onclick="manualSaveAll()" id="saveBtn">💾 Speichern</button>
       </div>
+      <button type="button" class="kc-operator-badge" id="kc-operator-badge" data-state="loading"
+              onclick="showSideTab('verwaltung','einstellungen');document.getElementById('kc-operator').focus()">
+        <strong>Spielleitung</strong><span id="kc-operator-badge-status" aria-live="polite">Anmeldung wird geprüft …</span>
+      </button>
       <div class="app-version-row">
         <details id="shared-sync-status" data-mode="blocked" data-tv-mode="connecting">
           <summary class="shared-sync-indicator" aria-label="TV und Cloud verbinden" title="Cloud-Verbindung wird aufgebaut"><span class="shared-sync-caption" aria-hidden="true">TV-Verbindung wird aufgebaut</span><span class="shared-sync-cloud" aria-hidden="true">Firebase lädt …</span></summary>
@@ -1567,21 +1571,15 @@
 <div id="main-verwaltung" class="main-panel hidden"><nav class="kc-admin-tabs" aria-label="Verwaltung"><button type="button" class="kc-admin-tab" data-kc-tab="spiele" onclick="showSideTab('verwaltung','spiele',this)">🎲 Spiele & Rundengründe</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkepreise" onclick="showSideTab('verwaltung','getraenkepreise',this)">🍺 Getränkepreise</button><button type="button" class="kc-admin-tab" data-kc-tab="strafpreise" onclick="showSideTab('verwaltung','strafpreise',this)">🚨 Strafpreise</button><button type="button" class="kc-admin-tab" data-kc-tab="termingruende" onclick="showSideTab('verwaltung','termingruende',this)">📅 Termingründe</button><button type="button" class="kc-admin-tab" data-kc-tab="termine" onclick="showSideTab('verwaltung','termine',this)">🗓️ Termine</button><button type="button" class="kc-admin-tab" data-kc-tab="einstellungen" onclick="showSideTab('verwaltung','einstellungen',this)">⚙️ Einstellungen</button><button type="button" class="kc-admin-tab" data-kc-tab="notizen" onclick="showSideTab('verwaltung','notizen',this)">📝 Notizen</button><button type="button" class="kc-admin-tab" data-kc-tab="dashboard" onclick="showSideTab('verwaltung','dashboard',this)">🖥️ Dashboard</button><button type="button" class="kc-admin-tab" data-kc-tab="info" onclick="showSideTab('verwaltung','info',this)">📄 Vereinsdokumente</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkestation" onclick="showSideTab('verwaltung','getraenkestation',this)">🍺 Getränkestation</button><button type="button" class="kc-admin-tab" data-kc-tab="wurfstation" onclick="showSideTab('verwaltung','wurfstation',this)">🎳 Wurfstation</button></nav><div id="tab-kataloge"><div class="section-title">📚 Kataloge & Preise</div><p>Wähle oben einen Reiter, um Spiele, Preise und Termine zu bearbeiten.</p></div>
       <section id="tab-getraenkestation" class="hidden kc-station-admin">
         <div class="section-title">🍺 Getränkestation</div>
-        <p id="kc-station-status" role="status">Geräteverwaltung wird geladen …</p>
-        <form id="kc-station-login">
-          <label for="kc-station-email">E-Mail der Spielleitung</label>
-          <input id="kc-station-email" type="email" autocomplete="username" required>
-          <label for="kc-station-password">Passwort</label>
-          <input id="kc-station-password" type="password" autocomplete="current-password" required>
-          <button class="primary-btn" type="submit">Anmelden</button>
-        </form>
+        <p id="kc-station-status" class="kc-station-status" role="status">Geräteverwaltung wird geladen …</p>
+        <button type="button" class="secondary-btn" id="kc-station-open-login" hidden
+                onclick="showSideTab('verwaltung','einstellungen');document.getElementById('kc-operator').focus()">Zur Spielleitungs-Anmeldung</button>
         <div id="kc-station-management" hidden>
           <p>Letzter Kontakt <strong id="kc-station-last">—</strong></p>
           <div class="station-actions">
             <button class="primary-btn" type="button" id="kc-station-pair">Getränkehandy verbinden</button>
             <button class="secondary-btn" type="button" id="kc-station-revoke">Freigabe widerrufen</button>
             <button class="secondary-btn" type="button" id="kc-station-reset">Verbindung zurücksetzen</button>
-            <button class="secondary-btn" type="button" id="kc-station-signout">Abmelden</button>
           </div>
           <div id="kc-station-challenge" hidden>
             <p id="kc-station-request" role="status"></p>
@@ -1594,16 +1592,11 @@
           </div>
         </div>
       </section>
-      <section id="tab-wurfstation" class="hidden kc-wurf-admin">
+      <section id="tab-wurfstation" class="hidden kc-station-admin kc-wurf-admin">
         <div class="section-title">🎳 Wurfstation</div>
-        <p id="kc-wurf-status" role="status">Geräteverwaltung wird geladen …</p>
-        <form id="kc-wurf-login">
-          <label for="kc-wurf-email">E-Mail der Spielleitung</label>
-          <input id="kc-wurf-email" type="email" autocomplete="username" required>
-          <label for="kc-wurf-password">Passwort</label>
-          <input id="kc-wurf-password" type="password" autocomplete="current-password" required>
-          <button class="primary-btn" type="submit">Anmelden</button>
-        </form>
+        <p id="kc-wurf-status" class="kc-station-status" role="status">Geräteverwaltung wird geladen …</p>
+        <button type="button" class="secondary-btn" id="kc-wurf-open-login" hidden
+                onclick="showSideTab('verwaltung','einstellungen');document.getElementById('kc-operator').focus()">Zur Spielleitungs-Anmeldung</button>
         <div id="kc-wurf-management" hidden>
           <label><input id="kc-wurf-enabled" type="checkbox"> KC Wurf im WLAN zulassen</label>
           <p>Letzter Kontakt <strong id="kc-wurf-last">—</strong></p>
@@ -1611,7 +1604,6 @@
             <button class="primary-btn" type="button" id="kc-wurf-pair">Wurfgerät verbinden</button>
             <button class="secondary-btn" type="button" id="kc-wurf-revoke">Freigabe widerrufen</button>
             <button class="secondary-btn" type="button" id="kc-wurf-reset">Verbindung zurücksetzen</button>
-            <button class="secondary-btn" type="button" id="kc-wurf-signout">Abmelden</button>
           </div>
           <div id="kc-wurf-challenge" hidden>
             <p id="kc-wurf-request" role="status"></p>
@@ -1691,6 +1683,28 @@
 
 § 2 – Beiträge
 • Ein weiterer Punkt"></textarea><div data-editor-preview class="club-editor-document" role="region" aria-label="Vorschau der Strafentabelle" hidden></div></div><div data-editor-measure class="club-editor-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Editor-Seiten"><button type="button" data-editor-prev>← Zurück</button><span data-editor-page aria-live="polite">Seite 1 von 1</span><button type="button" data-editor-next>Weiter →</button></nav><div class="club-editor-footer"><span id="club-penalties-characters"></span><div class="club-content-actions"><button type="button" id="club-penalties-cancel" onclick="KCClubContentApp.cancel('penalties')">Abbrechen</button><button type="button" id="club-penalties-save" onclick="KCClubContentApp.save('penalties')">💾 Speichern</button></div></div></div></section></div></div><div id="tab-einstellungen" class="hidden">
+  <section id="kc-operator" class="kc-general-setting kc-operator-settings" aria-labelledby="kc-operator-title" tabindex="-1">
+    <h3 id="kc-operator-title">Spielleitung auf diesem Gerät</h3>
+    <p id="kc-operator-status" class="kc-operator-status" data-state="loading" role="status">Anmeldung wird geprüft …</p>
+    <p id="kc-operator-help">Melde das Gerät an, das den Kegelabend leitet. Damit kannst du auch Theke und Wurfstation verwalten.</p>
+    <form id="kc-operator-login" hidden>
+      <label for="kc-operator-email">E-Mail</label>
+      <input id="kc-operator-email" name="email" type="email" autocomplete="username" required>
+      <label for="kc-operator-password">Passwort</label>
+      <input id="kc-operator-password" name="password" type="password" autocomplete="current-password" required>
+      <button id="kc-operator-submit" class="primary-btn" type="submit">Als Spielleitung anmelden</button>
+    </form>
+    <div id="kc-operator-account" hidden>
+      <p><strong id="kc-operator-identity"></strong></p>
+      <div class="station-actions">
+        <button type="button" class="secondary-btn" onclick="showSideTab('verwaltung','getraenkestation')">Getränkestation verwalten</button>
+        <button type="button" class="secondary-btn" onclick="showSideTab('verwaltung','wurfstation')">Wurfstation verwalten</button>
+        <button id="kc-operator-signout" type="button" class="secondary-btn">Auf diesem Gerät abmelden</button>
+      </div>
+    </div>
+    <p id="kc-operator-error" class="kc-operator-error" role="alert" hidden></p>
+  </section>
+
   <section class="kc-general-setting"><h3>Countdown</h3>
 
   <div style="padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);display:grid;gap:14px;margin-bottom:18px;">
@@ -2560,125 +2574,128 @@
   </form>
 </div>
 
-<script src="js/birthdays.js?v=20261208-v367"></script>
-<script src="js/kegel-calendar.js?v=20261208-v367"></script>
-<script src="js/helpers.js?v=20261208-v367"></script>
-<script src="js/games/plusminus-score.js?v=20261208-v367"></script>
-<script src="js/evening-counters.js?v=20261208-v367"></script>
-<script src="js/evening-counter-view.js?v=20261208-v367"></script>
-<script src="js/dashboard-layout.js?v=20261208-v367"></script>
-<script src="js/release.js?v=20261208-v367"></script>
-<script src="js/state.js?v=20261208-v367"></script>
-<script src="js/shared-clock.js?v=20261208-v367"></script>
-<script src="js/game-stopwatch.js?v=20261208-v367"></script>
-<script src="js/dashboard-link.js?v=20261208-v367"></script>
-<script src="js/wurf-link.js?v=20261208-v367"></script>
-<script src="js/kranz-policy.js?v=20261208-v367"></script>
-<script src="js/player-colors.js?v=20261208-v367"></script>
-<script src="js/player-names.js?v=20261208-v367"></script>
-<script src="js/game-player-rows.js?v=20261208-v367"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261208-v367">
-<link rel="stylesheet" href="css/player-charts.css?v=20261208-v367">
-<script src="js/games/club-games-core.js?v=20261208-v367"></script><script src="js/games/club-games-view.js?v=20261208-v367"></script>
-<link rel="stylesheet" href="css/expansion-games.css?v=20261208-v367">
-<script src="js/games/additional-core.js?v=20261208-v367"></script>
-<script src="js/games/additional-view.js?v=20261208-v367"></script>
-<script src="js/games/expansion-core.js?v=20261208-v367"></script><script src="js/games/expansion-view.js?v=20261208-v367"></script>
-<script src="js/games/extra-core.js?v=20261208-v367"></script><script src="js/games/extra-view.js?v=20261208-v367"></script>
-<script src="js/games/individual-core.js?v=20261208-v367"></script>
-<script src="js/game-rules.js?v=20261208-v367"></script>
-<script src="js/payment-visibility.js?v=20261208-v367"></script>
-<script src="js/persons.js?v=20261208-v367"></script>
-<script src="js/member-profiles.js?v=20261208-v367"></script>
-<script src="js/clubs.js?v=20261208-v367"></script>
+<script src="js/birthdays.js?v=20261209-v368"></script>
+<script src="js/kegel-calendar.js?v=20261209-v368"></script>
+<script src="js/helpers.js?v=20261209-v368"></script>
+<script src="js/games/plusminus-score.js?v=20261209-v368"></script>
+<script src="js/evening-counters.js?v=20261209-v368"></script>
+<script src="js/evening-counter-view.js?v=20261209-v368"></script>
+<script src="js/dashboard-layout.js?v=20261209-v368"></script>
+<script src="js/release.js?v=20261209-v368"></script>
+<script src="js/state.js?v=20261209-v368"></script>
+<script src="js/shared-clock.js?v=20261209-v368"></script>
+<script src="js/game-stopwatch.js?v=20261209-v368"></script>
+<script src="js/dashboard-link.js?v=20261209-v368"></script>
+<script src="js/wurf-link.js?v=20261209-v368"></script>
+<script src="js/kranz-policy.js?v=20261209-v368"></script>
+<script src="js/player-colors.js?v=20261209-v368"></script>
+<script src="js/player-names.js?v=20261209-v368"></script>
+<script src="js/game-player-rows.js?v=20261209-v368"></script>
+<link rel="stylesheet" href="css/club-games.css?v=20261209-v368">
+<link rel="stylesheet" href="css/player-charts.css?v=20261209-v368">
+<script src="js/games/club-games-core.js?v=20261209-v368"></script><script src="js/games/club-games-view.js?v=20261209-v368"></script>
+<link rel="stylesheet" href="css/expansion-games.css?v=20261209-v368">
+<script src="js/games/additional-core.js?v=20261209-v368"></script>
+<script src="js/games/additional-view.js?v=20261209-v368"></script>
+<script src="js/games/expansion-core.js?v=20261209-v368"></script><script src="js/games/expansion-view.js?v=20261209-v368"></script>
+<script src="js/games/extra-core.js?v=20261209-v368"></script><script src="js/games/extra-view.js?v=20261209-v368"></script>
+<script src="js/games/individual-core.js?v=20261209-v368"></script>
+<script src="js/game-rules.js?v=20261209-v368"></script>
+<script src="js/payment-visibility.js?v=20261209-v368"></script>
+<script src="js/persons.js?v=20261209-v368"></script>
+<script src="js/member-profiles.js?v=20261209-v368"></script>
+<script src="js/clubs.js?v=20261209-v368"></script>
 
-<script src="js/games/avatar-select.js?v=20261208-v367"></script>
-<script src="js/games/tannenbaum.js?v=20261208-v367"></script>
-<script src="js/games/darts.js?v=20261208-v367"></script>
-<script src="js/games/tiberius.js?v=20261208-v367"></script>
-<script src="js/games/lotterie.js?v=20261208-v367"></script>
-<script src="js/game-fine-policy.js?v=20261208-v367"></script><script src="js/game-options.js?v=20261208-v367"></script><script src="js/game-fine-settings.js?v=20261208-v367"></script>
-<script src="js/game-results.js?v=20261208-v367"></script>
-<script src="js/starter-draw.js?v=20261208-v367"></script>
-<script src="js/games/solo-start-draw.js?v=20261208-v367"></script>
-<script src="js/games/start-setup.js?v=20261208-v367"></script>
-<script src="js/games/seating.js?v=20261208-v367"></script>
-<script src="js/games/mensch.js?v=20261208-v367"></script>
-<script src="js/games/plusminus.js?v=20261208-v367"></script>
-<script src="js/games/hausnummer-core.js?v=20261208-v367"></script>
-<script src="js/games/hausnummer-hoch.js?v=20261208-v367"></script>
-<script src="js/games/hausnummer-tief.js?v=20261208-v367"></script>
-<script src="js/games/fuchsjagd.js?v=20261208-v367"></script>
-<script src="js/games/sichern.js?v=20261208-v367"></script>
-<script src="js/games/sechstage-core.js?v=20261208-v367"></script>
-<script src="js/games/sechstage.js?v=20261208-v367"></script>
-<script src="js/games/table-games-core.js?v=20261208-v367"></script>
-<script src="js/games/table-games-ui.js?v=20261208-v367"></script>
-<script src="js/games/individual-view.js?v=20261208-v367"></script><script src="js/games/individual-ui.js?v=20261208-v367"></script><script src="js/games/club-games-ui.js?v=20261208-v367"></script><script src="js/games/extra-ui.js?v=20261208-v367"></script><script src="js/games/expansion-ui.js?v=20261208-v367"></script><script src="js/games/round-games-ui.js?v=20261208-v367"></script><script src="js/games/parteienspiel.js?v=20261208-v367"></script><script src="js/games/dreieuro.js?v=20261208-v367"></script><script src="js/games/ebbeflut.js?v=20261208-v367"></script><script src="js/games/hochsprung.js?v=20261208-v367"></script>
-<script src="js/games/poker.js?v=20261208-v367"></script>
-<script src="js/games/pfaelzer.js?v=20261208-v367"></script>
-<script src="js/games/tausend.js?v=20261208-v367"></script><script src="js/games/guterschnitt.js?v=20261208-v367"></script><script src="js/games/kranz-settings.js?v=20261208-v367"></script><script src="js/games/bergundtal.js?v=20261208-v367"></script><script src="js/games/ballermann.js?v=20261208-v367"></script><script src="js/games/lattenzaun.js?v=20261208-v367"></script><script src="js/games/siebener.js?v=20261208-v367"></script><script src="js/games/hindernis.js?v=20261208-v367"></script>
-<script src="js/games/blackjack.js?v=20261208-v367"></script>
-<script src="js/games/gluecksspirale.js?v=20261208-v367"></script>
-<script src="js/games/tor.js?v=20261208-v367"></script>
-<script src="js/games/coinflip.js?v=20261208-v367"></script>
+<script src="js/games/avatar-select.js?v=20261209-v368"></script>
+<script src="js/games/tannenbaum.js?v=20261209-v368"></script>
+<script src="js/games/darts.js?v=20261209-v368"></script>
+<script src="js/games/tiberius.js?v=20261209-v368"></script>
+<script src="js/games/lotterie.js?v=20261209-v368"></script>
+<script src="js/game-fine-policy.js?v=20261209-v368"></script><script src="js/game-options.js?v=20261209-v368"></script><script src="js/game-fine-settings.js?v=20261209-v368"></script>
+<script src="js/game-results.js?v=20261209-v368"></script>
+<script src="js/starter-draw.js?v=20261209-v368"></script>
+<script src="js/games/solo-start-draw.js?v=20261209-v368"></script>
+<script src="js/games/start-setup.js?v=20261209-v368"></script>
+<script src="js/games/seating.js?v=20261209-v368"></script>
+<script src="js/games/mensch.js?v=20261209-v368"></script>
+<script src="js/games/plusminus.js?v=20261209-v368"></script>
+<script src="js/games/hausnummer-core.js?v=20261209-v368"></script>
+<script src="js/games/hausnummer-hoch.js?v=20261209-v368"></script>
+<script src="js/games/hausnummer-tief.js?v=20261209-v368"></script>
+<script src="js/games/fuchsjagd.js?v=20261209-v368"></script>
+<script src="js/games/sichern.js?v=20261209-v368"></script>
+<script src="js/games/sechstage-core.js?v=20261209-v368"></script>
+<script src="js/games/sechstage.js?v=20261209-v368"></script>
+<script src="js/games/table-games-core.js?v=20261209-v368"></script>
+<script src="js/games/table-games-ui.js?v=20261209-v368"></script>
+<script src="js/games/individual-view.js?v=20261209-v368"></script><script src="js/games/individual-ui.js?v=20261209-v368"></script><script src="js/games/club-games-ui.js?v=20261209-v368"></script><script src="js/games/extra-ui.js?v=20261209-v368"></script><script src="js/games/expansion-ui.js?v=20261209-v368"></script><script src="js/games/round-games-ui.js?v=20261209-v368"></script><script src="js/games/parteienspiel.js?v=20261209-v368"></script><script src="js/games/dreieuro.js?v=20261209-v368"></script><script src="js/games/ebbeflut.js?v=20261209-v368"></script><script src="js/games/hochsprung.js?v=20261209-v368"></script>
+<script src="js/games/poker.js?v=20261209-v368"></script>
+<script src="js/games/pfaelzer.js?v=20261209-v368"></script>
+<script src="js/games/tausend.js?v=20261209-v368"></script><script src="js/games/guterschnitt.js?v=20261209-v368"></script><script src="js/games/kranz-settings.js?v=20261209-v368"></script><script src="js/games/bergundtal.js?v=20261209-v368"></script><script src="js/games/ballermann.js?v=20261209-v368"></script><script src="js/games/lattenzaun.js?v=20261209-v368"></script><script src="js/games/siebener.js?v=20261209-v368"></script><script src="js/games/hindernis.js?v=20261209-v368"></script>
+<script src="js/games/blackjack.js?v=20261209-v368"></script>
+<script src="js/games/gluecksspirale.js?v=20261209-v368"></script>
+<script src="js/games/tor.js?v=20261209-v368"></script>
+<script src="js/games/coinflip.js?v=20261209-v368"></script>
 
-<script src="js/groups.js?v=20261208-v367"></script>
+<script src="js/groups.js?v=20261209-v368"></script>
 
-<script src="js/penalty-table.js?v=20261208-v367"></script>
-<script src="js/club-content.js?v=20261208-v367"></script><script src="js/club-content-pager.js?v=20261208-v367"></script><script src="js/club-content-app.js?v=20261208-v367"></script>
-<script src="js/game-overview.js?v=20261208-v367"></script><script src="js/game-overview-app.js?v=20261208-v367"></script>
-<script src="js/team-drink-games.js?v=20261208-v367"></script>
-<script src="js/drink-ledger.js?v=20261208-v367"></script>
-<script src="js/vendor/station-qr.js?v=20261208-v367"></script>
-<script src="js/penalty-categories.js?v=20261208-v367"></script><script src="js/app.js?v=20261208-v367"></script><script src="js/dashboard-layout-app.js?v=20261208-v367"></script><script src="js/club-termine.js?v=20261208-v367"></script>
+<script src="js/penalty-table.js?v=20261209-v368"></script>
+<script src="js/club-content.js?v=20261209-v368"></script><script src="js/club-content-pager.js?v=20261209-v368"></script><script src="js/club-content-app.js?v=20261209-v368"></script>
+<script src="js/game-overview.js?v=20261209-v368"></script><script src="js/game-overview-app.js?v=20261209-v368"></script>
+<script src="js/team-drink-games.js?v=20261209-v368"></script>
+<script src="js/drink-ledger.js?v=20261209-v368"></script>
+<script src="js/vendor/station-qr.js?v=20261209-v368"></script>
+<script src="js/penalty-categories.js?v=20261209-v368"></script><script src="js/app.js?v=20261209-v368"></script><script src="js/dashboard-layout-app.js?v=20261209-v368"></script><script src="js/club-termine.js?v=20261209-v368"></script>
     
-<script src="js/live-games.js?v=20261208-v367"></script>
-<script src="js/strafe-pdf.js?v=20261208-v367"></script>
-<script src="js/cash-history.js?v=20261208-v367"></script>
-<script src="js/cash-overview.js?v=20261208-v367"></script>
-<script src="js/cash-income.js?v=20261208-v367"></script>
-<script src="js/cash-accounting.js?v=20261208-v367"></script>
-<script src="js/cash-book.js?v=20261208-v367"></script>
-<script src="js/penalty-statistics.js?v=20261208-v367"></script>
-<script src="js/activity-reports.js?v=20261208-v367"></script><script src="js/period-statistics.js?v=20261208-v367"></script><script src="js/period-statistics-app.js?v=20261208-v367"></script>
-<script src="js/reports-app.js?v=20261208-v367"></script>
-<script src="js/start-review.js?v=20261208-v367"></script>
-<script src="js/cash-expenses.js?v=20261208-v367"></script>
-<script src="js/historical-evenings.js?v=20261208-v367"></script>
-<script src="js/game-throw-keypad.js?v=20261208-v367"></script>
-<script src="js/game-inputs.js?v=20261208-v367"></script>
-<script src="js/table-alignment.js?v=20261208-v367"></script>
-<script src="js/table-headers.js?v=20261208-v367"></script>
+<script src="js/live-games.js?v=20261209-v368"></script>
+<script src="js/strafe-pdf.js?v=20261209-v368"></script>
+<script src="js/cash-history.js?v=20261209-v368"></script>
+<script src="js/cash-overview.js?v=20261209-v368"></script>
+<script src="js/cash-income.js?v=20261209-v368"></script>
+<script src="js/cash-accounting.js?v=20261209-v368"></script>
+<script src="js/cash-book.js?v=20261209-v368"></script>
+<script src="js/penalty-statistics.js?v=20261209-v368"></script>
+<script src="js/activity-reports.js?v=20261209-v368"></script><script src="js/period-statistics.js?v=20261209-v368"></script><script src="js/period-statistics-app.js?v=20261209-v368"></script>
+<script src="js/reports-app.js?v=20261209-v368"></script>
+<script src="js/start-review.js?v=20261209-v368"></script>
+<script src="js/cash-expenses.js?v=20261209-v368"></script>
+<script src="js/historical-evenings.js?v=20261209-v368"></script>
+<script src="js/game-throw-keypad.js?v=20261209-v368"></script>
+<script src="js/game-inputs.js?v=20261209-v368"></script>
+<script src="js/table-alignment.js?v=20261209-v368"></script>
+<script src="js/table-headers.js?v=20261209-v368"></script>
 
-<script src="js/shared-sync-core.js?v=20261208-v367"></script>
-<script src="js/hotfix-recovery.js?v=20261208-v367"></script>
-<link rel="stylesheet" href="css/evening-logbook.css?v=20261208-v367"><script src="js/evening-logbook.js?v=20261208-v367"></script><script src="js/evening-logbook-app.js?v=20261208-v367"></script>
-<script src="js/shared-sync-transport.js?v=20261208-v367"></script>
-<script src="js/kranz-ui.js?v=20261208-v367"></script>
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261208-v367">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261208-v367"><script src="js/penalty-booking-toasts.js?v=20261208-v367"></script>
-<script src="js/dashboard-toast-stack.js?v=20261208-v367"></script>
-<script src="js/dashboard-event-toasts.js?v=20261208-v367"></script>
-<link rel="stylesheet" href="css/wurfstation.css?v=20261208-v367">
-<script src="js/wurf-core.js?v=20261208-v367"></script>
-<script src="js/wurf-app.js?v=20261208-v367"></script>
-<script src="js/tablet-sync.js?v=20261208-v367"></script>
-<script src="js/game-stopwatch-app.js?v=20261208-v367"></script>
-<script src="js/shared-sync-app.js?v=20261208-v367"></script>
+<script src="js/shared-sync-core.js?v=20261209-v368"></script>
+<script src="js/hotfix-recovery.js?v=20261209-v368"></script>
+<link rel="stylesheet" href="css/evening-logbook.css?v=20261209-v368"><script src="js/evening-logbook.js?v=20261209-v368"></script><script src="js/evening-logbook-app.js?v=20261209-v368"></script>
+<script src="js/shared-sync-transport.js?v=20261209-v368"></script>
+<script src="js/kranz-ui.js?v=20261209-v368"></script>
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261209-v368">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261209-v368"><script src="js/penalty-booking-toasts.js?v=20261209-v368"></script>
+<script src="js/dashboard-toast-stack.js?v=20261209-v368"></script>
+<script src="js/dashboard-event-toasts.js?v=20261209-v368"></script>
+<link rel="stylesheet" href="css/wurfstation.css?v=20261209-v368">
+<script src="js/wurf-core.js?v=20261209-v368"></script>
+<script src="js/wurf-app.js?v=20261209-v368"></script>
+<script src="js/tablet-sync.js?v=20261209-v368"></script>
+<script src="js/game-stopwatch-app.js?v=20261209-v368"></script>
+<script src="js/shared-sync-app.js?v=20261209-v368"></script>
 <script>
   window.KCTabletAuth = async () => {
-    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261208-v367");
+    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261209-v368");
     return tabletFirebaseAuth();
   };
 </script>
 <script
   type="module"
-  src="js/firebase.js?v=20261208-v367"
+  src="js/firebase.js?v=20261209-v368"
 ></script>
 <script type="module">
-  import('./js/station-admin.js?v=20261208-v367').catch(()=>{
-    for(const id of ['kc-station-status','kc-wurf-status'])document.getElementById(id).textContent='Geräteverwaltung konnte nicht geladen werden. Bitte Seite neu laden.';
+  import('./js/firebase.js?v=20261209-v368')
+    .then(() => import('./js/station-admin.js?v=20261209-v368')).catch(() => {
+    const message='Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.';
+    for(const id of ['kc-operator-status','kc-operator-badge-status','kc-station-status','kc-wurf-status'])document.getElementById(id).textContent=message;
+    for(const id of ['kc-operator','kc-operator-badge','kc-operator-status'])document.getElementById(id).dataset.state='error';
   });
 </script>
 

@@ -90,3 +90,37 @@
 .kc-station-admin .station-actions { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
 .kc-station-admin canvas { display:block; max-width:100%; width:min(260px,100%); height:auto; image-rendering:pixelated; margin:12px 0; background:white; }
 .station-item-detail { display:block; color:var(--muted); }
+
+.kc-operator-badge {
+ display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem;
+ max-width: 100%; padding: .5rem .75rem; border: 1px solid currentColor; border-radius: .65rem;
+ color: #fff; background: #29405c; font: inherit; font-size: .83rem; cursor: pointer; text-align: left;
+}
+.kc-operator-badge[data-state="signed-out"] { background: #f9d588; color: #372500; }
+.kc-operator-badge[data-state="signed-in"] { background: #d3f0e2; color: #174e38; }
+.kc-operator-badge[data-state="error"] { background: #f9dfdc; color: #842b24; }
+.kc-operator-badge:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.kc-operator-settings { grid-column: 1 / -1; }
+.kc-operator-settings [hidden] { display: none !important; }
+.kc-operator-settings p { margin: 0 0 .75rem; }
+.kc-operator-status { font-weight: 750; }
+.kc-operator-status[data-state="signed-in"] { color: #19704e; }
+.kc-operator-settings form {
+ display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 24rem);
+ align-items: center; gap: .65rem .85rem;
+}
+.kc-operator-settings label { font-weight: 650; }
+.kc-operator-settings input {
+ width: 100%; box-sizing: border-box; min-height: 44px; padding: .5rem .7rem;
+ border: 1px solid var(--border, #b6c0cd); border-radius: .5rem; font: inherit;
+ color: var(--text, #132743); background: var(--surface, #fff);
+}
+.kc-operator-settings form button { grid-column: 2; justify-self: start; }
+.kc-operator-settings .station-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.kc-operator-settings p.kc-operator-error { margin-top: .75rem; margin-bottom: 0; color: #a12c27; }
+.kc-station-status { margin-block: .7rem; font-weight: 650; }
+.kc-station-admin input[type="checkbox"] { display: inline-block; min-height: 0; margin: 0 .3em 0 0; vertical-align: middle; }
+@media (max-width: 520px) {
+ .kc-operator-settings form { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
+ .kc-operator-settings form button { grid-column: 1; }
+}
