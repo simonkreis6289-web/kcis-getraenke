@@ -115,7 +115,10 @@ test('Dashboard settings, club documents and general settings have separate navi
  assert(!d.getElementById('club-info-penalties').hidden);
  assert(d.getElementById('club-info-statutes').hidden);
  a.c.showSideTab('verwaltung','einstellungen');
- assert.equal(d.querySelectorAll('#tab-einstellungen > .kc-general-setting').length,6);
+ const cards=d.querySelectorAll('#tab-einstellungen > .kc-general-setting');
+ assert.equal(cards.length,7);
+ assert.equal(cards[0].id,'kc-operator');
+ assert(cards[0].contains(d.getElementById('kc-operator-login')));
 });
 
 test('finished game board renders persistent booked loser ranks and the obstacle track places every player',()=>{
