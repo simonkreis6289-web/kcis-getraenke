@@ -10,9 +10,15 @@
 #shared-sync-status {
   --sync-dot: #facc15;
   flex: 0 1 auto;
-  min-width: 0;
+  min-width: 54px;
 }
-.app-version-row .version-info { flex: none; white-space: nowrap; }
+.app-version-row .version-info {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 #shared-sync-status[data-mode='ready'] { --sync-dot: #4ade80; }
 #shared-sync-status[data-mode='offline'],
@@ -103,12 +109,16 @@
 .shared-sync-cloud {
   display:none;padding-left:.45rem;border-left:1px solid currentColor;
   color:var(--title_fc);font-size:.66rem;white-space:nowrap;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;
 }
 #shared-sync-status[data-mode] .shared-sync-cloud { display:inline; }
 #shared-sync-status[data-mode='ready'] .shared-sync-cloud { color:var(--title_fc,#fff); }
 #shared-sync-status[data-mode='saving'] .shared-sync-cloud,
 #shared-sync-status[data-mode='error'] .shared-sync-cloud { color:var(--title_fc,#fff); }
-@media(max-width:520px) { #shared-sync-status[data-mode] .shared-sync-cloud { white-space:normal; } }
+@media (max-width: 700px) {
+ .app-version-row #shared-sync-status { min-width: 48px; }
+ .app-version-row .shared-sync-indicator { gap: 4px; padding-inline: 4px; }
+}
 #shared-sync-status[data-tv-mode='firebase'],
 #shared-sync-status[data-tv-mode='relay'] { --tv-dot:#facc15; }
 #shared-sync-status[data-tv-mode='disconnected'] { --tv-dot:#ff6369; }

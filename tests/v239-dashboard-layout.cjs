@@ -119,6 +119,14 @@ test('Dashboard settings, club documents and general settings have separate navi
  assert.equal(cards.length,7);
  assert.equal(cards[0].id,'kc-operator');
  assert(cards[0].contains(d.getElementById('kc-operator-login')));
+ assert(d.querySelector('.app-version-row').contains(d.getElementById('kc-operator-badge')));
+ a.c.showSideTab('verwaltung','wurfstation');
+ assert(!d.getElementById('tab-wurfstation').classList.contains('hidden'));
+ for(const tab of ['getraenkestation','einstellungen','dashboard','info']){
+  a.c.showSideTab('verwaltung',tab);
+  assert(d.getElementById('tab-wurfstation').classList.contains('hidden'));
+  assert(!d.getElementById('tab-'+tab).classList.contains('hidden'));
+ }
 });
 
 test('finished game board renders persistent booked loser ranks and the obstacle track places every player',()=>{

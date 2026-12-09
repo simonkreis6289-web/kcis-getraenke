@@ -92,9 +92,9 @@
 .station-item-detail { display:block; color:var(--muted); }
 
 .kc-operator-badge {
- display: inline-flex; align-items: center; flex-wrap: wrap; gap: .3rem .6rem;
- max-width: 100%; padding: .5rem .75rem; border: 1px solid currentColor; border-radius: .65rem;
- color: #fff; background: #29405c; font: inherit; font-size: .83rem; cursor: pointer; text-align: left;
+ display: inline-flex; align-items: center; flex: 0 0 auto; gap: .35rem;
+ min-width: 0; min-height: 24px; padding: 2px 6px; border: 1px solid currentColor; border-radius: .4rem;
+ color: #fff; background: #29405c; font: inherit; font-size: .66rem; cursor: pointer; white-space: nowrap;
 }
 .kc-operator-badge[data-state="signed-out"] { background: #f9d588; color: #372500; }
 .kc-operator-badge[data-state="signed-in"] { background: #d3f0e2; color: #174e38; }
@@ -121,6 +121,7 @@
 .kc-station-status { margin-block: .7rem; font-weight: 650; }
 .kc-station-admin input[type="checkbox"] { display: inline-block; min-height: 0; margin: 0 .3em 0 0; vertical-align: middle; }
 @media (max-width: 520px) {
+ .kc-operator-badge strong { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
  .kc-operator-settings form { grid-template-columns: minmax(0, 1fr); gap: .45rem; }
  .kc-operator-settings form button { grid-column: 1; }
 }
