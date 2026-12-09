@@ -29,10 +29,7 @@ html,body{background:#eef2f7;color:#172d48;color-scheme:light}
 .panel .contents{grid-template-columns:minmax(0,1fr)}
 .listrow{min-width:0}
 .listrow .value{flex-shrink:0}
-#gutters .listrow .name{flex:1}
-#gutters .gutter-tally{max-width:22%;overflow:hidden;flex-shrink:1}
-
-#gutters .listrow .name{display:flex;align-items:center;gap:2px}
-#gutters .gutter-name{min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.05}
+#gutters .listrow .name{display:flex;align-items:center;gap:2px;min-width:0}
+#gutters .gutter-name{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:1.05}
 #gutters .tv-buy-indicators{gap:2px;margin-right:3px;flex:none}
 #gutters .tv-buy-dot{width:var(--gutter-indicator-size,10px);height:var(--gutter-indicator-size,10px);flex-basis:var(--gutter-indicator-size,10px)}

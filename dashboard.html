@@ -353,7 +353,7 @@ function decorateGutterRows(rows,leaders){
  const lines=$('gutters').querySelectorAll('.listrow');
  rows.forEach(({name,count},index)=>{
   const line=lines[index],marks=document.createElement('span');
-  const nameHost=line.querySelector('.name'),nameLabel=document.createElement('span');nameLabel.className='gutter-name';nameLabel.textContent=name;for(const child of [...nameHost.childNodes])if(child.nodeType===3)child.remove();nameHost.append(nameLabel);if(name.length>12)marks.style.display='none';
+  const nameHost=line.querySelector('.name'),nameLabel=document.createElement('span');nameLabel.className='gutter-name';nameLabel.textContent=name;nameLabel.title=name;for(const child of [...nameHost.childNodes])if(child.nodeType===3)child.remove();nameHost.append(nameLabel);
   marks.className='gutter-tally';marks.setAttribute('aria-hidden','true');
   for(let i=0;i<Math.min(15,Math.floor(count));i++)marks.append(document.createElement('span'));
   line.classList.toggle('gutter-leader',leaders.includes(name));
@@ -371,7 +371,7 @@ function fitGutterText(){
 }
 if(typeof ResizeObserver==='function')new ResizeObserver(fitGutterText).observe($('gutters'));
 window.addEventListener('resize',fitGutterText);
-function fitDashboardNames(){for(const label of document.querySelectorAll('.listrow .name,#gutters .gutter-name,.tv-seat .seat-name,#dashboard-panel-personal .kc-personal-name')){if(label.closest('#gutters')&&!label.classList.contains('gutter-name'))continue;label.style.fontSize='';let size=parseFloat(getComputedStyle(label).fontSize)||14;for(let i=0;i<18&&(label.scrollWidth>label.clientWidth+1||label.scrollHeight>(label.closest('.listrow')?.clientHeight||10000))&&size>6;i++){size*=.92;label.style.fontSize=size+'px';}}}
+function fitDashboardNames(){for(const label of document.querySelectorAll('.listrow .name,.tv-seat .seat-name,#dashboard-panel-personal .kc-personal-name')){if(label.closest('#gutters'))continue;label.style.fontSize='';let size=parseFloat(getComputedStyle(label).fontSize)||14;for(let i=0;i<18&&(label.scrollWidth>label.clientWidth+1||label.scrollHeight>(label.closest('.listrow')?.clientHeight||10000))&&size>6;i++){size*=.92;label.style.fontSize=size+'px';}}}
 let confirmedState=null,directFrame=null,lastDirect=null,dashboardLink=null,tvDirect=false,directConflict=false;
 const tvLinkCheck=$('tv-link-check'),tvLinkFeedback=$('tv-link-feedback');
 let tvLinkFeedbackTimer;
