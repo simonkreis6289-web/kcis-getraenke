@@ -99,4 +99,8 @@ test('all duplicate board titles are removed, while the top header, results and 
   assert(!panel.querySelector('.board>h2'),key);assert.equal(panel.querySelector('.board>h3').textContent,'Runde 2',key);
   assert.match(panel.textContent,/Punktestand/);assert.match(panel.textContent,/Sieger: Simon/);assert(panel.querySelector('.exp-side h3'));
  }
+ for(const [key,title] of [['haushoch','HOHE HAUSNUMMER'],['haustief','TIEFE HAUSNUMMER'],['plusminus','+ − × ÷']]){
+  const panel=f.document.createElement('section');panel.innerHTML='<div class="haus-score-heading"><strong>'+title+'</strong><span>Am Wurf: Simon</span></div>';
+  f.c.KCGameHeadings.clean(panel,key);assert(!panel.querySelector('strong'));assert.equal(panel.textContent,'Am Wurf: Simon');
+ }
 });

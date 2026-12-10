@@ -65,7 +65,7 @@
   view.grid.append(svg('line',{x1:left,x2:right,y1:y(model.start),y2:y(model.start),class:'stock-start-line'}));
   view.grid.append(svg('text',{x:left+5,y:y(model.start)-6,class:'stock-axis-label'},'Start '+number(model.start)));
   const stride=Math.max(1,Math.ceil(model.steps/5));
-  for(let step=0;step<=model.steps;step+=stride)view.grid.append(svg('text',{x:x(step),y:h-12,'text-anchor':'middle',class:'stock-axis-label'},String(step)));
+  for(let step=0;step<=model.steps;step+=stride)if(x(step)<right-60)view.grid.append(svg('text',{x:x(step),y:h-12,'text-anchor':'middle',class:'stock-axis-label'},String(step)));
   view.grid.append(svg('text',{x:right,y:h-12,'text-anchor':'end',class:'stock-axis-title'},'Wurf '+model.steps));
   const ideals=model.lines.map(line=>y(line.values.at(-1))),positions=endpoints(ideals,top+8,bottom-8,43);
   box.style.setProperty('--stock-avatar-size',Math.max(14,Math.min(36,(bottom-top)/Math.max(1,model.lines.length)*.85))+'px');

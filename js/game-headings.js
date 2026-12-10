@@ -5,7 +5,7 @@
  function clean(root,key){
   if(!root)return;
   const names=[...(titles[key]||[]),window.KCExtraGames?.titles?.[key],window.KCRoundGames?.titles?.[key],window.KCClubGames?.titles?.[key],window.KCExpansionGames?.titles?.[key]].filter(Boolean).map(normalized);
-  for(const heading of root.querySelectorAll('h2,h3,.haus-game-header>strong')){
+  for(const heading of root.querySelectorAll('h2,h3,.haus-game-header>strong,.haus-score-heading>strong')){
    if(heading.closest('.stage-title,.game-title-with-actions,.tg-page-title,.six-page-title,.game-start-card,.game-input-panel,.exp-side,.exp-safe,[data-player-row],[role="dialog"]')||heading.classList.contains('section-title'))continue;
    const parts=heading.textContent.trim().split(/\s+[·–—|]\s+/);
    if(!names.includes(normalized(parts[0])))continue;
