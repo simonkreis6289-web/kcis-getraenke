@@ -116,7 +116,7 @@ test('Dashboard settings, club documents and general settings have separate navi
  assert(d.getElementById('club-info-statutes').hidden);
  a.c.showSideTab('verwaltung','einstellungen');
  const cards=d.querySelectorAll('#tab-einstellungen > .kc-general-setting');
- assert.equal(cards.length,7);
+ assert.equal(cards.length,8);
  assert.equal(cards[0].id,'kc-operator');
  assert(cards[0].contains(d.getElementById('kc-operator-login')));
  assert(d.querySelector('.app-version-row').contains(d.getElementById('kc-operator-badge')));

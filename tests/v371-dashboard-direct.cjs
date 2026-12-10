@@ -4,7 +4,7 @@ const evening='2026-12-09T19:00:00Z',tick=()=>new Promise(resolve=>setImmediate(
 async function settle(){for(let i=0;i<20;i++)await tick();}
 
 // Intervals are deliberately never fired: opening a channel must be event driven.
-function peers({holdPublisher=false,routeType='host'}={}){
+function peers({holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
  const pcs=new Map(),intervals=new Set(),messages=[],signals=[],statuses=[],frames=[];
  let id=0,offers,answers,record,releaseRoute,holdAcks=false;const pendingAcks=[];
  class Channel{
@@ -38,7 +38,7 @@ function peers({holdPublisher=false,routeType='host'}={}){
    return new Map([
     ['transport',{type:'transport',selectedCandidatePairId:'pair'}],
     ['pair',{type:'candidate-pair',localCandidateId:'local',remoteCandidateId:'remote'}],
-    ['local',{candidateType:'host',address:'192.168.1.5'}],['remote',{candidateType:routeType,address:'192.168.1.6'}]
+    ['local',{candidateType:'host',address:'192.168.1.5'}],['remote',{candidateType:routeType,address:remoteAddress}]
    ]);
   }
   close(){this.connectionState='closed';this.channel?.close();}
@@ -135,6 +135,21 @@ test('image references remain exact across rapid changes, deletions and restores
   p.publisher.publish(state,76,evening);await settle();
   assert.equal(p.frames.at(-1).state.persons[0].avatarData,'first image');
  }finally{p.close();}
+});
+
+test('desktop peer-reflexive candidates on explicit private LAN addresses deliver immediately',async()=>{
+ const p=peers({routeType:'prflx'});
+ try{
+  p.publisher.publish(root(),1,evening);await settle();
+  assert(p.frames.length>=1);assert(p.statuses.some(s=>s.direct));
+  p.publisher.publish({...root(),personalThrows:{A:{pins:9}}},2,evening);await settle();
+  assert.equal(p.frames.at(-1).state.personalThrows.A.pins,9);
+ }finally{p.close();}
+});
+test('public peer-reflexive addresses cannot be classified as the local dashboard transport',async()=>{
+ const p=peers({routeType:'prflx',remoteAddress:'203.0.113.8'});
+ try{p.publisher.publish(root(),1,evening);await settle();assert.equal(p.frames.length,0);assert(!p.statuses.some(s=>s.direct));}
+ finally{p.close();}
 });
 
 test('a non-local route never becomes the dashboard direct transport',async()=>{

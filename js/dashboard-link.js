@@ -54,7 +54,7 @@
   }).join('\r\n');
   return count?{type:description.type,sdp}:null;
  }
- async function route(pc){
+ async function route(pc,{allowPeerReflexive=false}={}){
   if(typeof pc?.getStats!=='function')return 'unknown';
   try{
    const stats=await pc.getStats();let selected=null,nominated=null;
@@ -67,6 +67,10 @@
    const local=a?.candidateType,remote=b?.candidateType;
    if(local==='relay'||remote==='relay')return 'relay';
    if(local==='host'&&remote==='host')return [a,b].every(candidate=>{const ip=candidate.address||candidate.ip;return !ip||localAddress(ip);})?'local':'public';
+   // Desktop browsers may report a resolved mDNS LAN peer as prflx.
+   // Accept this only for the dashboard and only with two explicit LAN addresses.
+   if(allowPeerReflexive&&[local,remote].every(type=>type==='host'||type==='prflx')&&
+      [a,b].every(candidate=>localAddress(candidate.address||candidate.ip||'')))return 'local';
    return local&&remote?'peer':'unknown';
   }catch{return 'unknown';}
  }
@@ -275,7 +279,7 @@
    if(peer===viewerPeer&&!peer.local)viewerProgress('route');
    peer.checking=true;peer.checkedAt=Date.now();
    try{
-    const selected=await route(peer.pc);
+    const selected=await route(peer.pc,{allowPeerReflexive:eager});
     if(closed||peer.dc!==dc||dc.readyState!=='open')return;
     if(selected==='unknown'&&!peer.local){
      if(eager){clearTimeout(peer.routeTimer);peer.routeTimer=setTimeout(()=>void verifyRoute(peer),50);}
