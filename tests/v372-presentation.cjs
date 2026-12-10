@@ -80,6 +80,11 @@ for(const mode of ['free','forward','reverse'])test('1000 in 9 shows '+mode+' di
  else {assert(!doc.querySelector('.thousand-choices'));assert.match(doc.querySelector('.thousand-previous').textContent,mode==='forward'?/123/:/321/);}
  const row=doc.querySelector('tbody tr');assert.equal(row.dataset.playerRow,f.c.KCExtraGames.current(g.s));assert(row.classList.contains('is-current'));
  assert(doc.querySelector('.solo-tv-score-table'));
+ if(mode!=='free'){
+  g.run('throw',{kind:'pins',pins:7});
+  doc=parseHTML(f.c.renderExtraGameBoard(g.s,{dashboard:true})).document;
+  assert.equal(doc.querySelector('.thousand-digit strong').textContent,'7');assert(!doc.querySelector('.thousand-previous'),'partial turns never show an older result as the latest turn');
+ }
 });
 
 test('free arrangement choices are unique and preserve leading zeros and Gosse semantics',()=>{
