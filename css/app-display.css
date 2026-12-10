@@ -1,0 +1,128 @@
+/* Main app only: readable defaults are independent of the optional local size. */
+html[data-kc-application="main"] {
+  zoom: var(--app-display-scale, 1);
+  --app-touch: max(44px, calc(44px / var(--app-display-scale, 1)));
+}
+html[data-kc-application="main"] body { min-height: var(--app-viewport-height, 100dvh); }
+html[data-kc-application="main"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) {
+  min-height: var(--app-touch);
+}
+html[data-kc-application="main"] button { min-width: var(--app-touch); touch-action: manipulation; }
+html[data-kc-application="main"] :is(input, select, textarea) { max-width: 100%; }
+html[data-kc-application="main"] .quick-penalty-bar {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px; overflow: visible;
+}
+html[data-kc-application="main"] .quick-penalty-bar button {
+  font-size: .95rem; padding: 10px 8px; white-space: normal; overflow-wrap: anywhere;
+}
+html[data-kc-application="main"] .app-header-tools .header-btns button { font-size: .875rem; white-space: normal; }
+html[data-kc-application="main"] #app > .app-header { flex-wrap: wrap; gap: 10px 18px; }
+html[data-kc-application="main"] .app-header-identity { max-width: 100%; }
+html[data-kc-application="main"] .app-header-tools { flex: 1 1 32rem; }
+html[data-kc-application="main"] .app-header-identity .header-menu-button { width: var(--app-touch); height: var(--app-touch); }
+html[data-kc-application="main"] :is(.kc-admin-tabs, .billing-tabs.club-info-tabs) { flex-wrap: wrap; overflow: visible; }
+html[data-kc-application="main"] :is(.kc-admin-tabs .kc-admin-tab, .billing-tabs.club-info-tabs button) {
+  font-size: .9rem; white-space: normal;
+}
+html[data-kc-application="main"] .status-bar { gap: 12px 20px; }
+html[data-kc-application="main"] .stat-label { font-size: .8rem; }
+html[data-kc-application="main"] .stat-val { font-size: 1.2rem; }
+html[data-kc-application="main"] .kc-counter-app [data-evening-counters] {
+  grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 100%;
+}
+html[data-kc-application="main"] .kc-counter-app .kc-counter {
+  height: auto; min-height: 44px; width: auto; min-width: 0;
+}
+html[data-kc-application="main"] .kc-counter-app .kc-counter strong { font-size: 1rem; }
+html[data-kc-application="main"] .kc-counter-app .kc-counter span { font-size: .75rem; white-space: normal; }
+html[data-kc-application="main"] .counter { grid-template-columns: var(--app-touch) minmax(22px, auto) var(--app-touch); }
+html[data-kc-application="main"] .counter-btn { width: var(--app-touch); height: var(--app-touch); }
+html[data-kc-application="main"] .counter-val { font-size: 1rem; }
+html[data-kc-application="main"] :is(.app-content, .main-panel, .kc-general-setting) { min-width: 0; }
+html[data-kc-application="main"] .app-version-row { flex-wrap: wrap; }
+html[data-kc-application="main"] :is(.modal, .haus-modal-card, .game-throw-dialog-card, .personal-correction-dialog, .kc-counter-editor section) {
+  max-width: 100%; max-height: calc(var(--app-viewport-height, 100dvh) - 32px); overflow: auto;
+}
+html[data-kc-application="main"] :is(.modal-input-row, .modal-btns) { flex-wrap: wrap; }
+html[data-kc-application="main"] .modal-input-row > :is(input, select) { min-width: 0; }
+html[data-kc-application="main"] .side-nav { max-height: calc(var(--app-viewport-height, 100dvh) - 100px); top: 88px; max-width: calc(100% - 16px); }
+html[data-kc-application="main"] .side-menu-item.expanded { max-width: 100%; }
+html[data-kc-application="main"] .side-submenu button { font-size: .9rem; }
+html[data-kc-application="main"] .kc-fixed-table-header { max-width: 100%; }
+html[data-kc-application="main"] #app-display-settings { display: grid; gap: 10px; }
+html[data-kc-application="main"] #app-display-settings label { font-weight: 700; }
+html[data-kc-application="main"] .app-display-control { display: flex; align-items: center; gap: 12px; }
+html[data-kc-application="main"] #app-display-size { flex: 1; width: 100%; min-width: 0; }
+html[data-kc-application="main"] #app-display-percent { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+html[data-kc-application="main"] #app-display-settings p { font-size: .9rem; line-height: 1.45; }
+html[data-kc-application="main"] #app-display-status:empty { display: none; }
+html[data-kc-application="main"] #app-display-reset { justify-self: start; max-width: 100%; white-space: normal; }
+
+/* Effective width accounts for the user's display size, also in standalone PWA. */
+html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) .app-header-tools { flex-basis: 100%; }
+html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) .app-header-tools .header-btns { justify-content: flex-start; }
+html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) #tab-einstellungen { grid-template-columns: minmax(0, 1fr); }
+html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) .kc-fixed-table-header { display: none; }
+/* Reflow wide booking tables without replacing their controls or handlers. */
+html[data-kc-application="main"] table[data-app-reflow=true] { display: block; min-width: 0 !important; width: 100%; }
+html[data-kc-application="main"] table[data-app-reflow=true] thead { display: none; }
+html[data-kc-application="main"] table[data-app-reflow=true] tbody { display: block; }
+html[data-kc-application="main"] table[data-app-reflow=true] tbody tr {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--border); border-radius: 10px;
+}
+html[data-kc-application="main"] table[data-app-reflow=true] tbody :is(td, th) {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  min-width: 0 !important; max-width: none !important; width: auto; white-space: normal; padding: 8px; position: static;
+}
+html[data-kc-application="main"] table[data-app-reflow=true] tbody :is(td, th):first-child { grid-column: 1 / -1; align-items: flex-start; }
+html[data-kc-application="main"] table[data-app-reflow=true] tbody :is(td, th):not(:first-child)::before {
+  content: attr(data-app-column); font-size: .85rem; font-weight: 700; overflow-wrap: anywhere;
+}
+html[data-kc-application="main"][data-app-width=phone] :is(.app-content, .modal-overlay) { padding: 10px; }
+html[data-kc-application="main"][data-app-width=phone] :is(.gruppe-grid, .kc-catalog-grid, .game-setup-grid, .seat-plan) { grid-template-columns: minmax(0, 1fr) !important; }
+html[data-kc-application="main"][data-app-width=phone] .app-club-crest { width: 48px; height: 48px; flex-basis: 48px; }
+html[data-kc-application="main"][data-app-width=phone] #app > .app-header h1 { font-size: 1.65rem; letter-spacing: 1px; }
+html[data-kc-application="main"][data-app-width=phone] .quick-penalty-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-kc-application="main"][data-app-width=phone] .kc-counter-app { max-width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-kc-application="main"][data-app-width=phone] #loser-quick-groups { grid-template-columns: minmax(0, 1fr); }
+@media print { html[data-kc-application="main"] { zoom: 1; } }
+html[data-kc-application="main"] .game-input-panel .game-pinpad {
+  flex-wrap: wrap; overflow: visible;
+}
+html[data-kc-application="main"] .game-input-panel .game-pinpad .gi-throw {
+  min-width: var(--app-touch); flex: 1 1 44px;
+}
+html[data-kc-application="main"] .game-input-panel .game-pinpad-specials .gi-throw { flex-basis: 76px; }
+html[data-kc-application="main"] .game-input-panel .game-pinpad-extras .gi-throw { flex-basis: 120px; }
+html[data-kc-application="main"] .kc-admin-tabs .kc-admin-tab { max-width: 100%; overflow-wrap: anywhere; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table,
+html[data-kc-application="main"][data-app-width=phone] .haus-table tbody { display: block; width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table thead { display: none; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table tr { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+html[data-kc-application="main"][data-app-width=phone] .haus-table td { min-width: 0; padding: 6px 3px; white-space: normal; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-player,
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-score { grid-column: 1 / -1; max-width: none; min-width: 0; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-slot { min-width: var(--app-touch); width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-cell::before { display: block; font-size: .75rem; padding-bottom: 4px; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-cell:nth-child(2)::before { content: 'Hunderter'; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-cell:nth-child(3)::before { content: 'Zehner'; }
+html[data-kc-application="main"][data-app-width=phone] .haus-table .haus-cell:nth-child(4)::before { content: 'Einer'; }
+
+html[data-kc-application="main"][data-app-width=compact] .quick-penalty-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-kc-application="main"] table[data-app-reflow=true] tbody :is(td, th) { overflow-wrap: anywhere; }
+html[data-kc-application="main"] table[data-app-reflow=true] .solo-player-label { width: auto !important; }
+html[data-kc-application="main"] .app-header-tools .header-btns button { max-width: 100%; overflow-wrap: anywhere; flex-shrink: 1; }
+html[data-kc-application="main"] #tab-einstellungen .save-prices-btn { min-width: var(--app-touch) !important; max-width: 100%; white-space: normal; }
+html[data-kc-application="main"] #tab-einstellungen :is(.modal-input-row, .modal-meta-row) { min-width: 0; flex-wrap: wrap; }
+html[data-kc-application="main"] #tab-einstellungen .modal-input-row label { min-width: 0; white-space: normal; }
+html[data-kc-application="main"] .kc-general-setting { overflow-wrap: anywhere; }
+html[data-kc-application="main"] .kc-general-setting > div { min-width: 0; }
+html[data-kc-application="main"] table[data-app-reflow=true] :is(.person-cell, .table-person-inline) { width: 100%; max-width: 100%; min-width: 0; }
+html[data-kc-application="main"] table[data-app-reflow=true] .person-cell .pname { white-space: normal; overflow-wrap: anywhere; font-size: .9rem; }
+html[data-kc-application="main"] :is(.game-start-card, .game-order-editor, .gs-setup) { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"] .game-start-card > * { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"] .gs-chip { flex-wrap: wrap; }
+html[data-kc-application="main"] .gs-moves { flex-wrap: wrap; }
