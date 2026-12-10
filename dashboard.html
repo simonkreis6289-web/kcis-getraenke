@@ -231,14 +231,14 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
 #tv-announcement{position:fixed;top:120px;left:50%;transform:translate(-50%,-20px);z-index:1000;background:#202b40;color:white;border:3px solid #f2b54c;border-radius:18px;padding:18px 38px;font-size:clamp(24px,3vw,45px);font-weight:900;box-shadow:0 15px 45px #0007;text-align:center;max-width:90vw;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}#tv-announcement.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:4px;padding:3px 10px;min-width:115px}#tv-countdown .timer-time{font-size:29px}#tv-countdown .timer-label{font-size:9px}}
 </style>
-<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261209-v371">
-<link rel="stylesheet" href="css/dashboard-layout.css?v=20261209-v371">
-<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261209-v371">
-<link rel="stylesheet" href="css/cash-overview.css?v=20261209-v371">
-<link rel="stylesheet" href="css/club-content.css?v=20261209-v371">
-<link rel="stylesheet" href="css/extra-games.css?v=20261209-v371">
-<link rel="stylesheet" href="css/penalty-table.css?v=20261209-v371">
-<link rel="stylesheet" href="css/evening-counters.css?v=20261209-v371">
+<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261210-v372">
+<link rel="stylesheet" href="css/dashboard-layout.css?v=20261210-v372">
+<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261210-v372">
+<link rel="stylesheet" href="css/cash-overview.css?v=20261210-v372">
+<link rel="stylesheet" href="css/club-content.css?v=20261210-v372">
+<link rel="stylesheet" href="css/extra-games.css?v=20261210-v372">
+<link rel="stylesheet" href="css/penalty-table.css?v=20261210-v372">
+<link rel="stylesheet" href="css/evening-counters.css?v=20261210-v372">
 </head>
 <body>
 <section id="club-content-dashboard" role="dialog" aria-modal="true" aria-labelledby="club-content-dashboard-title" hidden><div><h2 id="club-content-dashboard-title">Clubunterlagen</h2><p id="club-content-dashboard-help"></p></div><p id="club-content-dashboard-status" class="club-content-status" role="status"></p><div id="club-content-dashboard-reader" class="club-content-reader"><div data-content-body class="club-content-page-body" role="region" aria-label="Satzung"></div><div data-content-measure class="club-content-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Seiten"><button type="button" data-content-prev>← Zurück</button><span data-content-page aria-live="polite">Seite 1 von 1</span><button type="button" data-content-next>Weiter →</button></nav></div></section>
@@ -265,59 +265,59 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 <footer class="dashboard-footer"><div class="dashboard-ticker-region" id="dashboard-ticker-region"><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-left"><div class="dashboard-ticker" id="dashboard-ticker" tabindex="0" aria-label="Clubtermine und Informationen · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-ticker-track"><div class="dashboard-ticker-copy"><span id="kc-next-birthdays"></span><span id="kc-next-tour"></span><span id="kc-next-kegeln">🎳 Nächstes Kegeln: –</span></div></div></div></div><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-right"><div class="dashboard-ticker" id="dashboard-football-ticker" tabindex="0" aria-label="Bundesliga-Ergebnisse · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-football-ticker-track"><div class="dashboard-ticker-copy"><span>⚽ Bundesliga-Live</span></div></div></div></div></div><div class="header-actions"><details class="header-details"><summary>Info</summary><div class="header-detail-menu"><strong>Dashboard-Informationen</strong><div id="connection" title="Verbindungsstatus">Verbindung wird vorbereitet …</div><div id="version">Dashboard V364 · Update 08.12.2026</div><div id="sync-time">Noch keine Daten empfangen</div><div id="club-name">Club wird gesucht …</div><div class="dashboard-audio-settings"><label for="dashboard-sound-volume">Tonlautstärke</label><input id="dashboard-sound-volume" type="range" min="0" max="100" step="5" value="45"><p id="dashboard-sound-status" role="status">Ton ausgeschaltet</p><div class="dashboard-sound-tests"><button type="button" data-dashboard-sound-test="nine">9er / Kranz testen</button><button type="button" data-dashboard-sound-test="gutter">Gosse testen</button><button type="button" data-dashboard-sound-test="finish">Countdown testen</button></div></div></div></details><button class="dashboard-sound-toggle" id="dashboard-sound-toggle" type="button" aria-pressed="false">Ton an</button><div id="tv-link-feedback" class="tv-link-feedback" role="status" aria-live="polite" aria-atomic="true"></div><button class="tv-link-check" id="tv-link-check" type="button">TV-Verbindung prüfen</button><button class="fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Vollbild aktivieren" title="Vollbild aktivieren">Vollbild</button></div></footer>
 </main>
-<link rel="stylesheet" href="css/sechstage.css?v=20261209-v371">
-<link rel="stylesheet" href="css/table-games.css?v=20261209-v371">
-<link rel="stylesheet" href="css/individual-games.css?v=20261209-v371">
-<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261209-v371">
-<link rel="stylesheet" href="css/game-rules.css?v=20261209-v371">
-<script src="js/shared-clock.js?v=20261209-v371"></script>
-<script src="js/game-stopwatch.js?v=20261209-v371"></script>
-<script src="js/games/plusminus-score.js?v=20261209-v371"></script>
-<script src="js/evening-counters.js?v=20261209-v371"></script>
-<script src="js/evening-counter-view.js?v=20261209-v371"></script>
-<script src="js/dashboard-layout.js?v=20261209-v371"></script>
-<script src="js/dashboard-link.js?v=20261209-v371"></script>
-<script src="js/kranz-policy.js?v=20261209-v371"></script>
-<script src="js/player-colors.js?v=20261209-v371"></script>
-<script src="js/player-names.js?v=20261209-v371"></script>
-<script src="js/game-player-rows.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261209-v371">
-<link rel="stylesheet" href="css/player-charts.css?v=20261209-v371">
-<script src="js/games/club-games-core.js?v=20261209-v371"></script><script src="js/games/club-games-view.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/expansion-games.css?v=20261209-v371">
-<script src="js/games/additional-core.js?v=20261209-v371"></script>
-<script src="js/games/additional-view.js?v=20261209-v371"></script>
-<script src="js/games/expansion-core.js?v=20261209-v371"></script><script src="js/games/expansion-view.js?v=20261209-v371"></script>
-<script src="js/games/extra-core.js?v=20261209-v371"></script><script src="js/games/extra-view.js?v=20261209-v371"></script>
-<script src="js/games/individual-core.js?v=20261209-v371"></script><script src="js/games/individual-view.js?v=20261209-v371"></script>
-<script src="js/game-rules.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/starter-draw.css?v=20261209-v371"><script src="js/starter-draw.js?v=20261209-v371"></script>
-<script src="js/birthdays.js?v=20261209-v371"></script>
-<script src="js/games/sechstage-core.js?v=20261209-v371"></script>
-<script src="js/games/table-games-core.js?v=20261209-v371"></script>
-<script src="js/dashboard-sounds.js?v=20261209-v371"></script>
-<script src="js/cash-book.js?v=20261209-v371"></script>
-<script src="js/payment-visibility.js?v=20261209-v371"></script><script src="js/cash-overview.js?v=20261209-v371"></script>
-<script src="js/penalty-table.js?v=20261209-v371"></script>
-<script src="js/club-content.js?v=20261209-v371"></script><script src="js/club-content-pager.js?v=20261209-v371"></script><script src="js/club-content-dashboard.js?v=20261209-v371"></script>
-<script src="js/penalty-statistics.js?v=20261209-v371"></script><script src="js/activity-reports.js?v=20261209-v371"></script><script src="js/period-statistics.js?v=20261209-v371"></script>
-<script src="js/cash-dashboard.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/game-overview.css?v=20261209-v371"><script src="js/game-overview.js?v=20261209-v371"></script><script src="js/dashboard-carousel.js?v=20261209-v371"></script>
-<script src="js/table-alignment.js?v=20261209-v371"></script>
-<script src="js/shared-sync-core.js?v=20261209-v371"></script>
-<script src="js/shared-sync-transport.js?v=20261209-v371"></script>
-<script src="js/dashboard-toast-stack.js?v=20261209-v371"></script>
-<script src="js/football-live.js?v=20261209-v371"></script>
-<script src="js/game-results.js?v=20261209-v371"></script>
-<script src="js/dashboard-event-toasts.js?v=20261209-v371"></script>
-<script src="js/dashboard-lotto-animations.js?v=20261209-v371"></script>
-<script src="js/game-fine-policy.js?v=20261209-v371"></script>
-<script src="js/penalty-categories.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261209-v371">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261209-v371"><script src="js/penalty-booking-toasts.js?v=20261209-v371"></script>
-<script src="js/dashboard-layout-tv.js?v=20261209-v371"></script>
-<link rel="stylesheet" href="css/dashboard-light.css?v=20261209-v371">
-<script src="js/release.js?v=20261209-v371"></script>
+<link rel="stylesheet" href="css/sechstage.css?v=20261210-v372">
+<link rel="stylesheet" href="css/table-games.css?v=20261210-v372">
+<link rel="stylesheet" href="css/individual-games.css?v=20261210-v372">
+<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261210-v372">
+<link rel="stylesheet" href="css/game-rules.css?v=20261210-v372">
+<script src="js/shared-clock.js?v=20261210-v372"></script>
+<script src="js/game-stopwatch.js?v=20261210-v372"></script>
+<script src="js/games/plusminus-score.js?v=20261210-v372"></script>
+<script src="js/evening-counters.js?v=20261210-v372"></script>
+<script src="js/evening-counter-view.js?v=20261210-v372"></script>
+<script src="js/dashboard-layout.js?v=20261210-v372"></script>
+<script src="js/dashboard-link.js?v=20261210-v372"></script>
+<script src="js/kranz-policy.js?v=20261210-v372"></script>
+<script src="js/player-colors.js?v=20261210-v372"></script>
+<script src="js/player-names.js?v=20261210-v372"></script>
+<script src="js/game-player-rows.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/club-games.css?v=20261210-v372">
+<link rel="stylesheet" href="css/player-charts.css?v=20261210-v372">
+<script src="js/games/club-games-core.js?v=20261210-v372"></script><script src="js/games/club-games-view.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/expansion-games.css?v=20261210-v372"><link rel="stylesheet" href="css/stock-chart.css?v=20261210-v372">
+<script src="js/games/additional-core.js?v=20261210-v372"></script>
+<script src="js/games/additional-view.js?v=20261210-v372"></script>
+<script src="js/games/expansion-core.js?v=20261210-v372"></script><script src="js/stock-chart.js?v=20261210-v372"></script><script src="js/game-headings.js?v=20261210-v372"></script><script src="js/games/expansion-view.js?v=20261210-v372"></script>
+<script src="js/games/extra-core.js?v=20261210-v372"></script><script src="js/games/extra-view.js?v=20261210-v372"></script>
+<script src="js/games/individual-core.js?v=20261210-v372"></script><script src="js/games/individual-view.js?v=20261210-v372"></script>
+<script src="js/game-rules.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/starter-draw.css?v=20261210-v372"><script src="js/starter-draw.js?v=20261210-v372"></script>
+<script src="js/birthdays.js?v=20261210-v372"></script>
+<script src="js/games/sechstage-core.js?v=20261210-v372"></script>
+<script src="js/games/table-games-core.js?v=20261210-v372"></script>
+<script src="js/dashboard-sounds.js?v=20261210-v372"></script>
+<script src="js/cash-book.js?v=20261210-v372"></script>
+<script src="js/payment-visibility.js?v=20261210-v372"></script><script src="js/cash-overview.js?v=20261210-v372"></script>
+<script src="js/penalty-table.js?v=20261210-v372"></script>
+<script src="js/club-content.js?v=20261210-v372"></script><script src="js/club-content-pager.js?v=20261210-v372"></script><script src="js/club-content-dashboard.js?v=20261210-v372"></script>
+<script src="js/penalty-statistics.js?v=20261210-v372"></script><script src="js/activity-reports.js?v=20261210-v372"></script><script src="js/period-statistics.js?v=20261210-v372"></script>
+<script src="js/cash-dashboard.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/game-overview.css?v=20261210-v372"><script src="js/game-overview.js?v=20261210-v372"></script><script src="js/dashboard-carousel.js?v=20261210-v372"></script>
+<script src="js/table-alignment.js?v=20261210-v372"></script>
+<script src="js/shared-sync-core.js?v=20261210-v372"></script>
+<script src="js/shared-sync-transport.js?v=20261210-v372"></script>
+<script src="js/dashboard-toast-stack.js?v=20261210-v372"></script>
+<script src="js/football-live.js?v=20261210-v372"></script>
+<script src="js/game-results.js?v=20261210-v372"></script>
+<script src="js/dashboard-event-toasts.js?v=20261210-v372"></script>
+<script src="js/dashboard-lotto-animations.js?v=20261210-v372"></script>
+<script src="js/game-fine-policy.js?v=20261210-v372"></script>
+<script src="js/penalty-categories.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261210-v372">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261210-v372"><script src="js/penalty-booking-toasts.js?v=20261210-v372"></script>
+<script src="js/dashboard-layout-tv.js?v=20261210-v372"></script>
+<link rel="stylesheet" href="css/dashboard-light.css?v=20261210-v372">
+<script src="js/release.js?v=20261210-v372"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -1093,7 +1093,7 @@ function fitClassicScoreTable(area,board){
   board.style.setProperty('--pfalz-target-size',Math.max(26,Math.min(52,Math.floor(room*.065)))+'px');
  }
  const count=table.tBodies[0]?.rows.length||1,head=table.tHead?.offsetHeight||28;
- const available=scroll.clientHeight;
+ const available=scroll.clientHeight-(board.querySelector('[data-extra-game=tausend] .extra-result')?.offsetHeight||0)-(board.querySelector('[data-extra-game=tausend] .extra-result')?8:0);
  const row=Math.max(14,(available-head)/count);
  const font=Math.max(10,Math.min(30,Math.floor(row*.50),Math.floor(scroll.clientWidth/28)));
  board.style.setProperty('--classic-table-font',font+'px');board.style.setProperty('--pfalz-ball-size',Math.max(12,Math.min(46,Math.floor(row-8)))+'px');
@@ -1148,7 +1148,7 @@ function fitExpansionBoard(area,board){
  let row=Math.max(1,h-140)/Math.max(1,count),font=Math.max(8,Math.min(24,(row-4)*.65,w/65));
  const table=game.querySelector('.exp-stock-table');
  if(table){const sheet=table.querySelector('table');sheet.style.zoom='1';sheet.style.width='100%';row=Math.max(1,table.clientHeight-(table.querySelector('thead')?.offsetHeight||24))/count;font=Math.max(7,Math.min(23,(row-4)*.7,w/65));}
- game.style.setProperty('--exp-font',font+'px');game.style.setProperty('--exp-avatar',Math.max(9,Math.min(36,row-6))+'px');game.style.setProperty('--exp-spark-height',Math.max(8,Math.min(30,row-7))+'px');
+ if(s.gameKey==='boerse'){font=Math.max(8,Math.min(24,row*.44,w*.012));game.style.setProperty('--stock-capital-size',Math.max(9,Math.min(36,row*.44))+'px');game.style.setProperty('--stock-delta-size',Math.max(7,Math.min(18,row*.26))+'px');}game.style.setProperty('--exp-font',font+'px');game.style.setProperty('--exp-avatar',Math.max(9,Math.min(36,row-6))+'px');game.style.setProperty('--exp-spark-height',Math.max(8,Math.min(30,row-7))+'px');
  const udder=game.querySelector('.exp-udder');
  if(udder){
   const grid=udder.closest('.exp-cows'), slots=parseInt(grid.style.getPropertyValue('--exp-cow-slots'))||1;
@@ -1158,7 +1158,7 @@ function fitExpansionBoard(area,board){
  }
  const center=game.querySelector('.exp-connect-center');if(center){const room=Math.max(1,center.clientHeight-110),width=Math.max(1,Math.min(center.clientWidth,room*7/6));game.style.setProperty('--exp-grid-width',width+'px');game.style.setProperty('--exp-avatar',Math.max(10,Math.min(30,(h-170)/count-6))+'px');}
  const safes=game.querySelectorAll('.exp-safe');if(safes.length){const rows=Math.ceil(safes.length/parseInt(safes[0].parentElement.style.getPropertyValue('--exp-safe-cols')));game.style.setProperty('--exp-avatar',Math.max(10,Math.min(28,h/rows/10,w/40))+'px');const cols=parseInt(safes[0].parentElement.style.getPropertyValue('--exp-safe-cols'));game.style.setProperty('--exp-code-size',Math.max(6,Math.min(64,(h/rows-95)/3,(w-(cols+1)*14-cols*20)/(cols*s.config.digits)-3))+'px');}
- for(const el of game.querySelectorAll('.exp-number,.exp-capital')){el.style.fontSize='';const width=el.parentElement.clientWidth-12,base=parseFloat(getComputedStyle(el).fontSize)||20;if(el.scrollWidth>width)el.style.fontSize=Math.max(7,base*width/el.scrollWidth*.90)+'px';}
+ for(const el of game.querySelectorAll('.exp-number,.exp-capital,.stock-capital-delta')){el.style.fontSize='';const width=el.parentElement.clientWidth-12,base=parseFloat(getComputedStyle(el).fontSize)||20;if(el.scrollWidth>width)el.style.fontSize=Math.max(7,base*width/el.scrollWidth*.90)+'px';}
  if(table){
   const sheet=table.querySelector('table'),available=table.clientHeight-2;
   if(s.gameKey==='platteputzen'){
@@ -1176,6 +1176,7 @@ function fitExpansionBoard(area,board){
   }
   if(fillsHeight&&available>0)sheet.style.height=available/scale+'px';
  }
+ const chart=game.querySelector('.exp-stock-chart');if(chart)window.KCStockChart?.resize(chart);
 }
 function fitTvBoard(){
  if(fitInProgress)return;
@@ -1189,7 +1190,7 @@ function fitTvBoard(){
   if(hurdleArea){fitHurdleBoard(hurdleArea,board,hurdleFit);return;}
   if(area.querySelector(".haus-sport-board")){fitHausBoard(board);return;}
   if(board.querySelector('[data-extra-game="hektik"],[data-extra-game="duell"]')){fitHektikBoard(area,board);return;}
-  if(board.querySelector('[data-extra-game="pfaelzer"],[data-extra-game="poker"]')){fitClassicScoreTable(area,board);return;}
+  if(board.querySelector('[data-extra-game="pfaelzer"],[data-extra-game="poker"],[data-extra-game="tausend"]')){fitClassicScoreTable(area,board);return;}
   if(board.querySelector('.jump-tv-board')){fitHurdleBoard(area,board);return;}
   board.style.zoom='1';
   if(board.querySelector('[data-extra-game="lasvegas"]')){fitVegasBoard(area,board);return;}
@@ -1353,7 +1354,7 @@ function paintGame(){
   showDashboardGameOverview(overviewState);return;
  }
  window.KCDashboardCarousel?.stop();
- const playAbschreibung=key==='abschreibung'&&data&&!window.KCGameOverview?.visible(state);if(playAbschreibung&&typeof createAbschreibungTvPlayback==='function')abschreibungPlayback||=createAbschreibungTvPlayback();const abschreibungFrame=abschreibungPlayback?.(playAbschreibung?data:null,paintGame,window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,(window.KCDashboardLayout?.abschreibungPause(state?.dashboardSettings?.abschreibungPause)??2.5)*1000);const playFence=key==='lattenzaun'&&data&&!window.KCGameOverview?.visible(state);if(playFence&&typeof createFenceTvPlayback==='function')fencePlayback||=createFenceTvPlayback();const fenceFrame=fencePlayback?.(playFence?data:null,paintGame,window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,window.KCPlayerRows?.timings?.(state?.dashboardSettings));const results=window.KCGameResults,ranking=results?.dashboardRanking(key,data,state?.strafenHistory,state?.groupSettings)||[];window.KCDashboardLayoutTV?.highlight(state,key,fenceFrame?.before||data);const stamp=JSON.stringify([key,$('game-select').value,data,abschreibungFrame?.holding,abschreibungFrame?.points,!!abschreibungFrame?.ranks?.size,fenceFrame?.reordering,ranking,state?.dashboardGameOverview,state?.teamStopwatchActive,state?.gameOptions,state?.groupSettings,seatingLive?.groupSettings,state?.seatingOrder,state?.TANNENBAUM_BASE,state?.hausnummerSettings,state?.extraGameSettings?.lattenzaun?.slatColor,state?.currentEveningStartedAt,(state?.persons||[]).map(p=>[p.name,p.present,p.left,p.inactive,p.isDrinksOnly,p.tisch,p.playerColor,p.gameAlias])]);if(state?.syncProtocol&&stamp===lastGamePaint&&body.firstChild)return;lastGamePaint=stamp;const lottoEffectMs=window.KCDashboardLotto?.update(key==='lottokoenig'&&data&&!window.KCGameOverview?.requested(state)?data:null,body,state?.dashboardSettings)||0;body.classList.remove('has-game-overview');const gameScope=JSON.stringify([clubId,key,data?.id||data?.startedAt||'',state?.currentEveningStartedAt]);const previousHaus=['haushoch','haustief','plusminus'].includes(key)?houseOrigins(body,gameScope):null;const previousAbschreibung=playAbschreibung&&body.dataset.scoreGame===gameScope&&typeof captureAbschreibungColumns==='function'?captureAbschreibungColumns(body):null;const previousJump=key==='hochsprung'&&body.dataset.scoreGame===gameScope?body.querySelector('.jump-tv-fill'):null;const previousEuro=key==='dreieuro'&&body.dataset.scoreGame===gameScope?body.querySelector('.euro-chart'):null;const menschData=key==='mensch'&&data&&!window.KCGameOverview?.requested(state)?data:null;const pawnOrigins=menschData?menschPawnOrigins(body,data,gameScope):null;const menschTurn=menschData?menschThrowCount(data):0;if(menschPopupScope&&(!menschData||menschPopupScope!==gameScope||menschTurn<menschPopupTurn))clearMenschPopup();body.dataset.scoreGame=gameScope;body.classList.remove('has-abschreibung-board','has-jump-board','has-haus-board');body.replaceChildren();dashboardGameStopwatch=window.KCGameStopwatch?.clock(key,data,state?.teamStopwatchActive)||null;window.KCGameStopwatch?.paint($('tv-game-stopwatch'),dashboardGameStopwatch,window.KCSharedClock?.timerNow?.()??Date.now());$('game-title').textContent=key?'🎯 '+gameNames[key]:'🎯 Aktives Spiel';$('game-info').textContent=key?($('game-select').value==='auto'?'Automatische Auswahl':'Manuelle Auswahl'):'Kein Spiel ausgewählt';const playerColor=dashboardPlayerColor();let html=null;if(data){try{html=['bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'].includes(key)?'<div class="tv-board">'+renderExtraGameBoard(data,{dashboard:true,playerColor,teamColor:dashboardTeamColor,avatar:n=>dashboardSeatAvatar((state?.persons||[]).find(p=>p.name===n),n),abschreibungFrame,fenceFrame,slatColor:state?.extraGameSettings?.lattenzaun?.slatColor})+'</div>':key==='hindernis'?renderIndividualBoard(data,{dashboard:true,playerColor}):key==='siebener'?'<div class="tv-board ind-tv-board">'+renderIndividualBoard(data,{dashboard:true})+'</div>':key==='tannenbaum'?renderTree(data):key==='lotterie'?renderLottery(data):key==='tiberius'?renderTiberiusBoard(data):key==='mensch'?renderMenschBoard(data,playerColor):key==='plusminus'?renderPlusminusBoard(data):key==='haushoch'?renderHausBoard(data,'hoch'):key==='haustief'?renderHausBoard(data,'tief'):key==='fuchsjagd'?renderFuchsjagdBoard(data):['blackjack','gluecksspirale'].includes(key)?'<div class="tv-board tg-tv-board">'+renderTableGameBoard(data,{detailsOpen,dashboard:true})+'</div>':key==='sechstage'?'<div class="tv-board six-tv-board">'+renderSixDaysBoard(data,{dashboard:true})+'</div>':key==='sichern'?renderSichernBoard(data):key==='tor'?renderTorBoard(data):renderGeneric(data,key)}catch(e){console.error('Spielfeld',key,e)}}if(html){body.innerHTML=html;if(window.KCExpansionGames?.keys.includes(key)){body.style.setProperty('--exp-motion',(window.KCPlayerRows?.timings?.(state?.dashboardSettings)?.moveSeconds??.8)+'s');}markDashboardPlayers(body,key,playerColor);window.KCPlayerRows?.styleSoloRows?.(body,state?.persons||[],dashboardSeatAvatar);if(['haushoch','haustief','plusminus'].includes(key)){body.classList.add('has-haus-board');houseDecorate(body,previousHaus,data);}if(key==='dreieuro'&&typeof animateEuroChart==='function')animateEuroChart(previousEuro,body.querySelector('.euro-chart'));if(key==='hochsprung'){body.classList.add('has-jump-board');body.querySelector('.tv-board')?.classList.add('jump-tv-fit-board');if(typeof animateJumpMeter==='function')animateJumpMeter(previousJump,body.querySelector('.jump-tv-fill'));}if(key==='abschreibung'){body.classList.add('has-abschreibung-board');if(previousAbschreibung)fadeAbschreibungColumns(previousAbschreibung,body);}const lottoRows=body.querySelector('[data-player-rows=lottokoenig]');if(lottoRows&&lottoEffectMs)lottoRows.dataset.playerExtraHold=String(lottoEffectMs);const resultMarkup=results?.dashboardMarkup(ranking);if(resultMarkup&&!["haushoch","haustief","plusminus","boerse","viergewinnt","tresor",'platteputzen','kuhstall','ansagen'].includes(key))body.querySelector('.tv-board')?.insertAdjacentHTML('afterbegin',resultMarkup);const menschBoard=key==='mensch'?body.querySelector('.mensch-tv-board'):null;if(menschBoard)addMenschPawnAvatars(menschBoard,state?.persons);const knockout=pawnOrigins?menschKnockout(data,pawnOrigins):null;const reduceMensch=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;if(knockout)showMenschPopup(body.closest('.stage'),knockout,gameScope,menschTurn,state?.dashboardSettings,reduceMensch);window.KCPlayerNames?.apply(body,state?.persons||[]);requestAnimationFrame(()=>{fitTvBoard();if(window.KCExpansionGames?.keys.includes(key))animateExpansionBoard(body,data,state?.dashboardSettings);if(!reduceMensch&&pawnOrigins&&menschBoard?.isConnected)animateMenschPawns(menschBoard,pawnOrigins,data);});return}if(showDashboardGameOverview(overviewState))return;const w=node('div',null,'placeholder');w.append(node('div','🎳','symbol'),node('h3',key?'Noch kein Spielstand':'Bereit für den Kegelabend'),node('p','Sobald die Spieldaten vorliegen, erscheint hier das Spielfeld.'));body.append(w)}
+ const playAbschreibung=key==='abschreibung'&&data&&!window.KCGameOverview?.visible(state);if(playAbschreibung&&typeof createAbschreibungTvPlayback==='function')abschreibungPlayback||=createAbschreibungTvPlayback();const abschreibungFrame=abschreibungPlayback?.(playAbschreibung?data:null,paintGame,window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,(window.KCDashboardLayout?.abschreibungPause(state?.dashboardSettings?.abschreibungPause)??2.5)*1000);const playFence=key==='lattenzaun'&&data&&!window.KCGameOverview?.visible(state);if(playFence&&typeof createFenceTvPlayback==='function')fencePlayback||=createFenceTvPlayback();const fenceFrame=fencePlayback?.(playFence?data:null,paintGame,window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches,window.KCPlayerRows?.timings?.(state?.dashboardSettings));const results=window.KCGameResults,ranking=results?.dashboardRanking(key,data,state?.strafenHistory,state?.groupSettings)||[];window.KCDashboardLayoutTV?.highlight(state,key,fenceFrame?.before||data);const stamp=JSON.stringify([key,$('game-select').value,data,abschreibungFrame?.holding,abschreibungFrame?.points,!!abschreibungFrame?.ranks?.size,fenceFrame?.reordering,ranking,state?.dashboardGameOverview,state?.teamStopwatchActive,state?.gameOptions,state?.groupSettings,seatingLive?.groupSettings,state?.seatingOrder,state?.TANNENBAUM_BASE,state?.hausnummerSettings,state?.extraGameSettings?.lattenzaun?.slatColor,state?.currentEveningStartedAt,(state?.persons||[]).map(p=>[p.name,p.present,p.left,p.inactive,p.isDrinksOnly,p.tisch,p.playerColor,p.gameAlias])]);if(state?.syncProtocol&&stamp===lastGamePaint&&body.firstChild)return;lastGamePaint=stamp;const lottoEffectMs=window.KCDashboardLotto?.update(key==='lottokoenig'&&data&&!window.KCGameOverview?.requested(state)?data:null,body,state?.dashboardSettings)||0;body.classList.remove('has-game-overview');const gameScope=JSON.stringify([clubId,key,data?.id||data?.startedAt||'',state?.currentEveningStartedAt]);const previousStock=key==='boerse'?body.querySelector('.exp-stock-chart'):null;const previousHaus=['haushoch','haustief','plusminus'].includes(key)?houseOrigins(body,gameScope):null;const previousAbschreibung=playAbschreibung&&body.dataset.scoreGame===gameScope&&typeof captureAbschreibungColumns==='function'?captureAbschreibungColumns(body):null;const previousJump=key==='hochsprung'&&body.dataset.scoreGame===gameScope?body.querySelector('.jump-tv-fill'):null;const previousEuro=key==='dreieuro'&&body.dataset.scoreGame===gameScope?body.querySelector('.euro-chart'):null;const menschData=key==='mensch'&&data&&!window.KCGameOverview?.requested(state)?data:null;const pawnOrigins=menschData?menschPawnOrigins(body,data,gameScope):null;const menschTurn=menschData?menschThrowCount(data):0;if(menschPopupScope&&(!menschData||menschPopupScope!==gameScope||menschTurn<menschPopupTurn))clearMenschPopup();body.dataset.scoreGame=gameScope;body.classList.remove('has-abschreibung-board','has-jump-board','has-haus-board');body.replaceChildren();dashboardGameStopwatch=window.KCGameStopwatch?.clock(key,data,state?.teamStopwatchActive)||null;window.KCGameStopwatch?.paint($('tv-game-stopwatch'),dashboardGameStopwatch,window.KCSharedClock?.timerNow?.()??Date.now());$('game-title').textContent=key?'🎯 '+gameNames[key]:'🎯 Aktives Spiel';$('game-info').textContent=key?($('game-select').value==='auto'?'Automatische Auswahl':'Manuelle Auswahl'):'Kein Spiel ausgewählt';const playerColor=dashboardPlayerColor();let html=null;if(data){try{html=['bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'].includes(key)?'<div class="tv-board">'+renderExtraGameBoard(data,{dashboard:true,playerColor,teamColor:dashboardTeamColor,avatar:n=>dashboardSeatAvatar((state?.persons||[]).find(p=>p.name===n),n),abschreibungFrame,fenceFrame,slatColor:state?.extraGameSettings?.lattenzaun?.slatColor})+'</div>':key==='hindernis'?renderIndividualBoard(data,{dashboard:true,playerColor}):key==='siebener'?'<div class="tv-board ind-tv-board">'+renderIndividualBoard(data,{dashboard:true})+'</div>':key==='tannenbaum'?renderTree(data):key==='lotterie'?renderLottery(data):key==='tiberius'?renderTiberiusBoard(data):key==='mensch'?renderMenschBoard(data,playerColor):key==='plusminus'?renderPlusminusBoard(data):key==='haushoch'?renderHausBoard(data,'hoch'):key==='haustief'?renderHausBoard(data,'tief'):key==='fuchsjagd'?renderFuchsjagdBoard(data):['blackjack','gluecksspirale'].includes(key)?'<div class="tv-board tg-tv-board">'+renderTableGameBoard(data,{detailsOpen,dashboard:true})+'</div>':key==='sechstage'?'<div class="tv-board six-tv-board">'+renderSixDaysBoard(data,{dashboard:true})+'</div>':key==='sichern'?renderSichernBoard(data):key==='tor'?renderTorBoard(data):renderGeneric(data,key)}catch(e){console.error('Spielfeld',key,e)}}if(html){body.innerHTML=html;window.KCGameHeadings?.clean(body,key);if(key==='boerse')window.KCStockChart?.preserve(previousStock,body,data,{colors:Object.fromEntries(data.players.map(n=>[n,playerColor(n)])),avatar:n=>dashboardSeatAvatar((state?.persons||[]).find(p=>p.name===n),n),moveSeconds:window.KCPlayerRows?.timings?.(state?.dashboardSettings)?.moveSeconds});if(window.KCExpansionGames?.keys.includes(key)){body.style.setProperty('--exp-motion',(window.KCPlayerRows?.timings?.(state?.dashboardSettings)?.moveSeconds??.8)+'s');}markDashboardPlayers(body,key,playerColor);window.KCPlayerRows?.styleSoloRows?.(body,state?.persons||[],dashboardSeatAvatar);if(['haushoch','haustief','plusminus'].includes(key)){body.classList.add('has-haus-board');houseDecorate(body,previousHaus,data);}if(key==='dreieuro'&&typeof animateEuroChart==='function')animateEuroChart(previousEuro,body.querySelector('.euro-chart'));if(key==='hochsprung'){body.classList.add('has-jump-board');body.querySelector('.tv-board')?.classList.add('jump-tv-fit-board');if(typeof animateJumpMeter==='function')animateJumpMeter(previousJump,body.querySelector('.jump-tv-fill'));}if(key==='abschreibung'){body.classList.add('has-abschreibung-board');if(previousAbschreibung)fadeAbschreibungColumns(previousAbschreibung,body);}const lottoRows=body.querySelector('[data-player-rows=lottokoenig]');if(lottoRows&&lottoEffectMs)lottoRows.dataset.playerExtraHold=String(lottoEffectMs);const resultMarkup=results?.dashboardMarkup(ranking);if(resultMarkup&&!["haushoch","haustief","plusminus","boerse","viergewinnt","tresor",'platteputzen','kuhstall','ansagen'].includes(key))body.querySelector('.tv-board')?.insertAdjacentHTML('afterbegin',resultMarkup);const menschBoard=key==='mensch'?body.querySelector('.mensch-tv-board'):null;if(menschBoard)addMenschPawnAvatars(menschBoard,state?.persons);const knockout=pawnOrigins?menschKnockout(data,pawnOrigins):null;const reduceMensch=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;if(knockout)showMenschPopup(body.closest('.stage'),knockout,gameScope,menschTurn,state?.dashboardSettings,reduceMensch);window.KCPlayerNames?.apply(body,state?.persons||[]);requestAnimationFrame(()=>{fitTvBoard();if(window.KCExpansionGames?.keys.includes(key))animateExpansionBoard(body,data,state?.dashboardSettings);if(!reduceMensch&&pawnOrigins&&menschBoard?.isConnected)animateMenschPawns(menschBoard,pawnOrigins,data);});return}if(showDashboardGameOverview(overviewState))return;const w=node('div',null,'placeholder');w.append(node('div','🎳','symbol'),node('h3',key?'Noch kein Spielstand':'Bereit für den Kegelabend'),node('p','Sobald die Spieldaten vorliegen, erscheint hier das Spielfeld.'));body.append(w)}
 
 function stopLegacyChannels(){
  try{liveUnsub?.()}catch(e){console.warn(e)}try{seatingUnsub?.()}catch(e){console.warn(e)}

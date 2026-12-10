@@ -75,7 +75,7 @@ test('all new states use central managed sync, safe persistence, conflict checks
  const {parseHTML}=require('linkedom');
  for(const key of G.keys){const g=game(key);if(key==='boerse')g.stake(24);g.roll('kranz');const snapshot=plain(g.s);g.setState(snapshot);noNestedArrays(c.KCSharedCore.normalizeGameData(g.s));assert(c.KCSharedCore.games.includes(key));
   assert.throws(()=>M.command(g.s,{...g.request,opId:'ind_other',expectedRevision:0},ctx),/inzwischen/);
-  for(const dashboard of [false,true]){const html=c.renderExtraGameBoard(g.s,{dashboard}),d=parseHTML(html).document;assert(d.querySelector('.exp-board'));assert(!html.includes('undefined'));if(key==='viergewinnt'){assert.equal(d.querySelectorAll('.exp-slot').length,42);assert.equal(d.querySelectorAll('.exp-columns button:not(:disabled)').length,dashboard?0:7);}if(key==='boerse')assert.equal(d.querySelectorAll('svg').length,4);if(key==='tresor')assert.equal(d.querySelectorAll('.exp-safe').length,2);}
+  for(const dashboard of [false,true]){const html=c.renderExtraGameBoard(g.s,{dashboard}),d=parseHTML(html).document;assert(d.querySelector('.exp-board'));assert(!html.includes('undefined'));if(key==='viergewinnt'){assert.equal(d.querySelectorAll('.exp-slot').length,42);assert.equal(d.querySelectorAll('.exp-columns button:not(:disabled)').length,dashboard?0:7);}if(key==='boerse'){assert.equal(d.querySelectorAll('.exp-stock-table thead th').length,2);assert.equal(!!d.querySelector('.exp-stock-chart'),dashboard);assert(!d.querySelector('.exp-capital-bar'));}if(key==='tresor')assert.equal(d.querySelectorAll('.exp-safe').length,2);}
  }
 });
 function appFixture(){

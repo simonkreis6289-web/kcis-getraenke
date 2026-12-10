@@ -61,15 +61,18 @@ test('stock stakes accept decimal points, all-in includes cents, and undo keeps 
  const fraction=fixture('boerse',{startCapital:1.99});assert(exp.stakeValid(fraction.s,1.99));
  g.undo();assert.equal(g.s.stake,25.13);
 });
-test('stock effects are rendered from custom rates in both clients and only the recorded event animates once',()=>{
+test('custom stock rates remain in the app, the TV uses its compact table and only the recorded event animates once',()=>{
  const rates={...exp.defaults('boerse').rates,1:-30,8:77.5,kranz:0};
  const g=fixture('boerse',{rates});
  for(const dashboard of [false,true]){
   const render=()=>parseHTML(c.renderExpansionGameBoard(g.s,{dashboard})).document;
   const before=render();
-  assert.equal(before.querySelector('[data-exp-rate="1"]').textContent,'1−30 %');
-  assert.equal(before.querySelector('[data-exp-rate="8"]').textContent,'8+77,5 %');
-  assert(before.querySelector('[data-exp-rate="kranz"]').classList.contains('exp-neutral'));
+  if(dashboard){assert.equal(before.querySelector('[data-exp-rate]'),null);assert.equal(before.querySelectorAll('.exp-stock-table thead th').length,2);}
+  else{
+   assert.equal(before.querySelector('[data-exp-rate="1"]').textContent,'1−30 %');
+   assert.equal(before.querySelector('[data-exp-rate="8"]').textContent,'8+77,5 %');
+   assert(before.querySelector('[data-exp-rate="kranz"]').classList.contains('exp-neutral'));
+  }
   assert(!before.querySelector('.exp-person.is-current'));
  }
  const stake={stake:20};g.send('stake',stake);

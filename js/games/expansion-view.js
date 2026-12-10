@@ -1,3 +1,14 @@
+function renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor}){
+ const g=window.KCExpansionGames,current=g.current(s),names=window.KCPlayerRows?.order(s.players,current,{running:!!current})||s.players;
+ const turns=s.history.filter(event=>event.action==='throw').length;
+ const group=window.KCPlayerRows?.group('boerse',s,{turn:turns})||'';
+ const header='<div class="exp-stock-stake"><div><small>'+(s.finished?'Spiel beendet':'Aktueller Einsatz')+'</small><strong class="stock-stake-value">'+(s.stake===null?'—':num(s.stake)+' <span>Punkte</span>')+'</strong></div><div class="stock-turn-meta">'+(!s.finished?person(current):'<strong>🏆 '+s.winners.map(esc).join(' · ')+'</strong>')+'<span>Runde '+Math.min(s.round,s.config.rounds)+' / '+s.config.rounds+'</span></div></div>';
+ const table='<div class="exp-stock-table stock-score-table"><table><thead><tr><th>Name</th><th>Kapital</th></tr></thead><tbody'+group+(group.includes('data-solo-player-rows')?'':' data-solo-player-rows')+'>'+names.map(n=>{
+  const capital=s.scores[n],delta=Math.round((capital-s.config.startCapital)*100)/100,color=playerColor?.(n)||window.KCPlayerColors?.defaultColor(n)||'#405ab0';
+  return '<tr'+(window.KCPlayerRows?.row(n)||'')+' data-exp-row="'+esc(n)+'" class="'+(s.active&&n===current?'is-current':'')+'"><th class="player-start-slot stock-name-cell" style="--solo-player-color:'+color+'">'+(window.KCPlayerRows?.marker(n===window.KCPlayerRows?.starter(s))||'')+person(n)+'</th><td><strong class="exp-number">'+num(capital)+'</strong><small class="stock-capital-delta '+(delta>0?'exp-gain':delta<0?'exp-loss':'exp-neutral')+'">'+(delta<0?'−':delta>0?'+':'')+num(Math.abs(delta))+'</small></td></tr>';
+ }).join('')+'</tbody></table></div>';
+ return header+'<div class="exp-stock-layout">'+table+(dashboard?'<aside class="exp-stock-chart" aria-label="Kapitalentwicklung"></aside>':'')+'</div>';
+}
 function gameSideColor(id,teamColor){
  const resolve=teamColor||(typeof getGroupColor==='function'?getGroupColor:null),color=resolve?.(id);
  return /^#[0-9a-f]{6}$/i.test(color||'')?color:id==='T1'?'#222222':'#d62828';
@@ -12,7 +23,7 @@ function renderStockRates(config){
  }).join('')+'</div>';
 }
 /* Gemeinsame helle Spieltafeln für Tablet und TV. Keine Buchungslogik. */
-function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor}={}){
+function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor,playerColor}={}){
  if(!s?.id)return '';
  const g=window.KCExpansionGames,key=s.gameKey,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=x=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:2});
  const current=g.current(s),face=n=>{const provided=avatar?.(n);if(provided?.querySelectorAll)for(const img of provided.querySelectorAll('img'))img.setAttribute('onerror','this.remove()');return typeof provided==='string'?provided:provided?.outerHTML||(typeof gameSetupAvatar==='function'?gameSetupAvatar(n):'<span class="exp-avatar">'+esc(n.slice(0,2))+'</span>');};
@@ -28,12 +39,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  if(additional){
   body=renderAdditionalGame(s,{dashboard,busy,person,member,status,esc,sideColor});
  }else if(key==='boerse'){
-  const names=s.players.slice().sort((a,b)=>s.scores[b]-s.scores[a]),max=Math.max(s.config.startCapital,...names.map(n=>s.scores[n]));
-  body='<div class="exp-stock-summary"><div><small>'+(s.finished?'Höchstes Kapital':'Am Wurf')+'</small>'+person(s.finished?names[0]:current)+'</div><div><small>Virtuelle Punkte</small><strong class="exp-capital">'+num(s.scores[s.finished?names[0]:current])+'</strong></div><div><small>Einsatz</small><strong>'+(s.stake===null?'Ausstehend':num(s.stake))+'</strong></div><div><small>Runde</small><strong>'+Math.min(s.round,s.config.rounds)+' / '+s.config.rounds+'</strong></div></div>'+
-   '<div class="exp-stock-table"><table><thead><tr><th>Platz / Kegler</th><th>Kapital</th><th class="exp-spark">Entwicklung</th><th>Einsatz</th><th>Wurf</th><th>Gewinn / Verlust</th></tr></thead><tbody'+(window.KCPlayerRows?.group(key,s)||'')+' data-player-static>'+names.map(n=>{
-    const rows=s.rows[n],r=rows.at(-1),values=[s.config.startCapital,...rows.map(x=>x.capital)],hi=Math.max(1,...values),points=values.map((v,i)=>(values.length===1?0:i/(values.length-1)*100)+','+(28-v/hi*26)).join(' '),rank=1+names.filter(x=>s.scores[x]>s.scores[n]).length,bankrupt=g.range(s,n).max<.01;
-    return '<tr'+(window.KCPlayerRows?.row(n)||'')+' data-exp-row="'+esc(n)+'" class="'+(s.active&&current===n?'is-current ':'')+(bankrupt?'is-bankrupt':'')+'"><th>'+person(n)+'<span class="exp-rank">'+rank+'.</span>'+status(n)+(bankrupt?'<small>Ausgeschieden</small>':'')+'</th><td><strong class="exp-number">'+num(s.scores[n])+'</strong><span class="exp-capital-bar" style="width:'+100*s.scores[n]/max+'%"></span></td><td class="exp-spark"><svg viewBox="0 0 100 30" preserveAspectRatio="none" role="img" aria-label="Kapitalentwicklung '+esc(n)+'"><polyline points="'+points+'"/></svg></td><td>'+ (s.active&&current===n&&g.stakeValid(s,s.stake)?num(s.stake):r?num(r.stake):'—')+'</td><td>'+(r?esc(r.kind==='pins'?r.pins:r.kind==='kranz'?'Kranz':r.kind==='gosse'?'Gosse':'0'):'—')+'</td><td class="'+(r?.delta>0?'exp-gain':r?.delta<0?'exp-loss':'')+'" data-exp-impact="'+esc(n)+'">'+(r?(r.delta>0?'+':'')+num(r.delta):'—')+'</td></tr>';
-   }).join('')+'</tbody></table></div>';
+  body=renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor});
  }else if(key==='viergewinnt'){
   const teamCard=t=>'<aside class="exp-side '+(s.active&&team.id===t.id?'is-current':'')+'" style="--exp-team:'+sideColor(t.id)+'"><h3>'+esc(t.name)+'</h3>'+status(t.id)+'<div>'+t.players.map(member).join('')+'</div><small>'+t.throws+' Würfe</small></aside>';
   const free=!!s.active&&!!s.pending;
@@ -52,13 +58,13 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  }
  const heading=s.finished?(s.draw?'🤝 Unentschieden':s.winners.length?'🏆 '+(s.teams?s.winners.map(id=>s.teamNames[id]).join(' · '):s.winners.join(' · ')):'Spiel beendet'):g.icons[key]+' '+g.titles[key];
  const turn=s.active&&key!=='platteputzen'?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
- return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'"><h2>'+esc(heading)+'</h2>'+(key==='boerse'?renderStockRates(s.config):'')+turn+controls+body+'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>'+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
+ return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'">'+(key==='boerse'?'':'<h2>'+esc(heading)+'</h2>')+(key==='boerse'&&!dashboard?renderStockRates(s.config):'')+(key==='boerse'?'':turn)+controls+body+'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>'+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
 }
 /* Only animate new events, never repeated sync paints or first hydration. */
 const expansionPaints=new Map();
 function animateExpansionBoard(box,s,settings={}){
  if(!box||!s?.id)return;
- const key=s.gameKey,prior=expansionPaints.get(key),nodes=[...box.querySelectorAll(key==='boerse'?'[data-exp-row]':'[data-exp-row]:not([data-player-row])')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
+ const key=s.gameKey,prior=expansionPaints.get(key),nodes=key==='boerse'?[]:[...box.querySelectorAll('[data-exp-row]:not([data-player-row])')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
  expansionPaints.set(key,{id:s.id,revision:s.revision,history:s.history.length,positions});
  if(!prior||prior.id!==s.id||s.revision<=prior.revision||s.history.length<=prior.history||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  const duration=(window.KCPlayerRows?.timings?.(settings)?.moveSeconds??.8)*1000;
