@@ -244,7 +244,7 @@ function renderGameDashboardButton(key,panel,s){
 function applyGameInputLayout(key){
  const panel=document.getElementById('tab-'+key);if(!panel)return;
  const s=gameSetupState(key);window.KCGameOptionsApp?.capture(key,s);
- const header=renderGameDashboardButton(key,panel,s);hideOldGameUndoButtons(panel);
+ const header=renderGameDashboardButton(key,panel,s);hideOldGameUndoButtons(panel);window.KCGameHeadings?.clean(panel,key);
  // Nur dieser gemeinsame Abbruchweg darf während eines laufenden Spiels sichtbar sein.
  for(const button of panel.querySelectorAll('button'))if(!button.hasAttribute('data-abort-game')&&/Spiel abbrechen/i.test(button.textContent))button.remove();
  const aborts=[...panel.querySelectorAll('[data-abort-game]')];let abort=aborts.shift();aborts.forEach(button=>button.remove());
