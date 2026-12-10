@@ -281,7 +281,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     s.root={...C.clone(root),syncProtocol:1};server=s.root;ready=true;
     for(const batch of [s.inflight,s.pending])for(const row of batch?.documents||[])s.docCache.set(row.path,row.deleted?null:C.clone(row.value));
     s.link?.close();
-    s.link=window.KCDashboardLink?.create({role:'publisher',club:s.club,api:raw,getBase:()=>s.root,onStatus:value=>{s.linkStatus=value;if(current===s)status();}});
+    s.link=window.KCDashboardLink?.create({role:'publisher',club:s.club,api:raw,eager:true,getBase:()=>s.root,onStatus:value=>{s.linkStatus=value;if(current===s)status();}});
     publish(s);
     project(s.root,true);
     window.KCClubToasts?.feedApp(s.root,s.club);
