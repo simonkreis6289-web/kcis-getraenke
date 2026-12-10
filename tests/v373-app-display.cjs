@@ -25,13 +25,15 @@ test('main-app display code and styles are isolated from dashboard and both stat
  assert.doesNotMatch(read('js/app-display.js'),/firestore|persistState|dashboardSettings|setFirestoreState/i);
  const html=read('getraenke-abrechnung.html');assert.equal((html.match(/id="app-display-size"/g)||[]).length,1);assert.match(html,/width=device-width, initial-scale=1\.0"/);
 });
-const chromium=process.env.CHROMIUM_PATH||['google-chrome','chromium','chromium-browser'].find(cmd=>spawnSync(cmd,['--version'],{timeout:5000}).status===0);
+const command=process.env.CHROMIUM_PATH||['google-chrome','chromium','chromium-browser'].find(cmd=>spawnSync(cmd,['--version'],{timeout:5000}).status===0);
+const chromium=command&&(path.isAbsolute(command)?command:(process.env.PATH||'').split(path.delimiter).map(dir=>path.join(dir,command)).find(file=>fs.existsSync(file)));
 let pw;try{pw=require(process.env.PLAYWRIGHT_MODULE||'playwright');}catch{}
 test('real browser: size persistence, touch targets, responsive booking/game tables and popups across phone, tablet and desktop widths',{skip:(!chromium||!pw)&&'Working Chromium and Playwright required',timeout:180000},async()=>{
  const {populated,isolated}=require('./helpers/app-display-fixture.cjs'),html=isolated(await populated());
  const server=require('node:http').createServer((req,res)=>{res.setHeader('content-type','text/html');res.end(html);});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await pw.chromium.launch({executablePath:chromium,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+ let browser;
  try{
+ browser=await pw.chromium.launch({executablePath:chromium,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
  const page=await browser.newPage();await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
  for(const [width,height] of [[360,800],[390,844],[844,390],[800,1280],[1280,800],[1366,768],[1920,1080],[2000,1200]])for(const percent of [80,100,180]){
@@ -75,5 +77,5 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
  await page.evaluate(()=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value='135';el.dispatchEvent(new Event('input'));});
  await page.reload({waitUntil:'domcontentloaded'});assert.equal(await page.locator('#app-display-size').inputValue(),'135');
  await page.locator('#app-display-reset').click();assert.equal(await page.locator('#app-display-size').inputValue(),'100');assert.deepEqual(errors,[]);
- }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
+ }finally{await browser?.close();server.closeAllConnections();await new Promise(resolve=>server.close(resolve));}
 });
