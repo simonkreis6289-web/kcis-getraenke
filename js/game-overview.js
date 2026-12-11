@@ -138,7 +138,7 @@
  }
  // Der manuelle Schalter hat Vorrang vor jedem Spielstand, auch bei getrennten Live-Spielkanälen.
  function requested(state={}){return !!(state.dashboardGameOverview?.revision&&state.dashboardGameOverview.open);}
- function visible(state={}){const view=state.dashboardGameOverview;return view?.revision?!!view.open:!context(state).running;}
+ function visible(state={}){const view=state.dashboardGameOverview;if(view?.revision)return !!view.open;const finished=catalog.some(g=>{const s=state[g.key+'State'];return s?.finished&&(!s.eveningStartedAt||!state.currentEveningStartedAt||s.eveningStartedAt===state.currentEveningStartedAt);});return !context(state).running&&!finished;}
  const description=(game,state)=>game.key==='sichern'?'Seite gegen Seite oder als Einzelspiel':
   game.key==='gluecksspirale'?'Zweierteams · Ziel '+(Number(state.gluecksspiraleSettings?.target)||50):game.description;
  function markup(state={}){

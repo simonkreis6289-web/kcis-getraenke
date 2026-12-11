@@ -68,7 +68,16 @@ function assertDashboard(db,key){
  const d=dashboard({root:()=>root,subscribe:(_,cb)=>{cb(root);return ()=>{};}});
  for(const f of ['js/kranz-policy.js','js/games/sechstage-core.js','js/games/table-games-core.js','js/games/individual-core.js','js/games/individual-view.js','js/games/extra-core.js','js/games/extra-view.js','js/game-overview.js']){vm.runInContext(read(f),d.c);Object.assign(d.c,d.c.window);}
  Object.defineProperty(d.document.getElementById('game-select'),'value',{value:key,writable:true});d.c.window.dashboardTest.connect('club','Test');
- assert(!d.document.querySelector('#game-body .placeholder'),key+' TV renders a game');assert(d.document.getElementById('game-body').textContent.includes('A'),key+' TV renders participants');
+ const body=d.document.getElementById('game-body');
+ assert(!body.querySelector('.placeholder'),key+' TV renders a game');
+ if(key==='parteienspiel'){
+  const state=root.parteienspielState;assert(body.querySelector('[data-extra-game="parteienspiel"]'),'finished party board stays visible');
+  assert.deepEqual([...body.querySelectorAll('.party-score-card footer strong')].map(el=>Number(el.textContent)),[state.scores.T1,state.scores.T2]);
+  assert.deepEqual([...body.querySelectorAll('[data-party-round-holz]')].map(el=>Number(el.textContent)),[state.roundResults.at(-1).totals.T1,state.roundResults.at(-1).totals.T2]);
+ }else if(key==='tor'){
+  assert(body.querySelector('.tor-tv'),'finished Tor board stays visible');
+  assert.deepEqual([...body.querySelectorAll('.tor-tv-team strong')].map(el=>Number(el.textContent)),[root.torState.scores.T2,root.torState.scores.T1]);
+ }else assert(body.textContent.includes('A'),key+' TV renders participants');
 }
 async function assignThrow(app,promise,name){
  for(let i=0;i<20&&!app.document.querySelector('.kc-wurf-names');i++)await new Promise(resolve=>setImmediate(resolve));
