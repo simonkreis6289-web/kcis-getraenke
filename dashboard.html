@@ -231,14 +231,14 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
 #tv-announcement{position:fixed;top:120px;left:50%;transform:translate(-50%,-20px);z-index:1000;background:#202b40;color:white;border:3px solid #f2b54c;border-radius:18px;padding:18px 38px;font-size:clamp(24px,3vw,45px);font-weight:900;box-shadow:0 15px 45px #0007;text-align:center;max-width:90vw;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s,visibility .2s;pointer-events:none}#tv-announcement.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
 header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:4px;padding:3px 10px;min-width:115px}#tv-countdown .timer-time{font-size:29px}#tv-countdown .timer-label{font-size:9px}}
 </style>
-<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261210-v373">
-<link rel="stylesheet" href="css/dashboard-layout.css?v=20261210-v373">
-<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261210-v373">
-<link rel="stylesheet" href="css/cash-overview.css?v=20261210-v373">
-<link rel="stylesheet" href="css/club-content.css?v=20261210-v373">
-<link rel="stylesheet" href="css/extra-games.css?v=20261210-v373">
-<link rel="stylesheet" href="css/penalty-table.css?v=20261210-v373">
-<link rel="stylesheet" href="css/evening-counters.css?v=20261210-v373">
+<style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261211-v374">
+<link rel="stylesheet" href="css/dashboard-layout.css?v=20261211-v374">
+<link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261211-v374">
+<link rel="stylesheet" href="css/cash-overview.css?v=20261211-v374">
+<link rel="stylesheet" href="css/club-content.css?v=20261211-v374">
+<link rel="stylesheet" href="css/extra-games.css?v=20261211-v374">
+<link rel="stylesheet" href="css/penalty-table.css?v=20261211-v374">
+<link rel="stylesheet" href="css/evening-counters.css?v=20261211-v374">
 </head>
 <body>
 <section id="club-content-dashboard" role="dialog" aria-modal="true" aria-labelledby="club-content-dashboard-title" hidden><div><h2 id="club-content-dashboard-title">Clubunterlagen</h2><p id="club-content-dashboard-help"></p></div><p id="club-content-dashboard-status" class="club-content-status" role="status"></p><div id="club-content-dashboard-reader" class="club-content-reader"><div data-content-body class="club-content-page-body" role="region" aria-label="Satzung"></div><div data-content-measure class="club-content-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Seiten"><button type="button" data-content-prev>← Zurück</button><span data-content-page aria-live="polite">Seite 1 von 1</span><button type="button" data-content-next>Weiter →</button></nav></div></section>
@@ -265,59 +265,60 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 <footer class="dashboard-footer"><div class="dashboard-ticker-region" id="dashboard-ticker-region"><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-left"><div class="dashboard-ticker" id="dashboard-ticker" tabindex="0" aria-label="Clubtermine und Informationen · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-ticker-track"><div class="dashboard-ticker-copy"><span id="kc-next-birthdays"></span><span id="kc-next-tour"></span><span id="kc-next-kegeln">🎳 Nächstes Kegeln: –</span></div></div></div></div><div class="dashboard-ticker-slot" id="dashboard-ticker-slot-right"><div class="dashboard-ticker" id="dashboard-football-ticker" tabindex="0" aria-label="Bundesliga-Ergebnisse · zum Anhalten fokussieren"><div class="dashboard-ticker-track" id="dashboard-football-ticker-track"><div class="dashboard-ticker-copy"><span>⚽ Bundesliga-Live</span></div></div></div></div></div><div class="header-actions"><details class="header-details"><summary>Info</summary><div class="header-detail-menu"><strong>Dashboard-Informationen</strong><div id="connection" title="Verbindungsstatus">Verbindung wird vorbereitet …</div><div id="version">Dashboard V364 · Update 08.12.2026</div><div id="sync-time">Noch keine Daten empfangen</div><div id="club-name">Club wird gesucht …</div><div class="dashboard-audio-settings"><label for="dashboard-sound-volume">Tonlautstärke</label><input id="dashboard-sound-volume" type="range" min="0" max="100" step="5" value="45"><p id="dashboard-sound-status" role="status">Ton ausgeschaltet</p><div class="dashboard-sound-tests"><button type="button" data-dashboard-sound-test="nine">9er / Kranz testen</button><button type="button" data-dashboard-sound-test="gutter">Gosse testen</button><button type="button" data-dashboard-sound-test="finish">Countdown testen</button></div></div></div></details><button class="dashboard-sound-toggle" id="dashboard-sound-toggle" type="button" aria-pressed="false">Ton an</button><div id="tv-link-feedback" class="tv-link-feedback" role="status" aria-live="polite" aria-atomic="true"></div><button class="tv-link-check" id="tv-link-check" type="button">TV-Verbindung prüfen</button><button class="fullscreen-btn" id="fullscreen-btn" type="button" aria-label="Vollbild aktivieren" title="Vollbild aktivieren">Vollbild</button></div></footer>
 </main>
-<link rel="stylesheet" href="css/sechstage.css?v=20261210-v373">
-<link rel="stylesheet" href="css/table-games.css?v=20261210-v373">
-<link rel="stylesheet" href="css/individual-games.css?v=20261210-v373">
-<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261210-v373">
-<link rel="stylesheet" href="css/game-rules.css?v=20261210-v373">
-<script src="js/shared-clock.js?v=20261210-v373"></script>
-<script src="js/game-stopwatch.js?v=20261210-v373"></script>
-<script src="js/games/plusminus-score.js?v=20261210-v373"></script>
-<script src="js/evening-counters.js?v=20261210-v373"></script>
-<script src="js/evening-counter-view.js?v=20261210-v373"></script>
-<script src="js/dashboard-layout.js?v=20261210-v373"></script>
-<script src="js/dashboard-link.js?v=20261210-v373"></script>
-<script src="js/kranz-policy.js?v=20261210-v373"></script>
-<script src="js/player-colors.js?v=20261210-v373"></script>
-<script src="js/player-names.js?v=20261210-v373"></script>
-<script src="js/game-player-rows.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261210-v373">
-<link rel="stylesheet" href="css/player-charts.css?v=20261210-v373">
-<script src="js/games/club-games-core.js?v=20261210-v373"></script><script src="js/games/club-games-view.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/expansion-games.css?v=20261210-v373"><link rel="stylesheet" href="css/stock-chart.css?v=20261210-v373">
-<script src="js/games/additional-core.js?v=20261210-v373"></script>
-<script src="js/games/additional-view.js?v=20261210-v373"></script>
-<script src="js/games/expansion-core.js?v=20261210-v373"></script><script src="js/stock-chart.js?v=20261210-v373"></script><script src="js/game-headings.js?v=20261210-v373"></script><script src="js/games/expansion-view.js?v=20261210-v373"></script>
-<script src="js/games/extra-core.js?v=20261210-v373"></script><script src="js/games/extra-view.js?v=20261210-v373"></script>
-<script src="js/games/individual-core.js?v=20261210-v373"></script><script src="js/games/individual-view.js?v=20261210-v373"></script>
-<script src="js/game-rules.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/starter-draw.css?v=20261210-v373"><script src="js/starter-draw.js?v=20261210-v373"></script>
-<script src="js/birthdays.js?v=20261210-v373"></script>
-<script src="js/games/sechstage-core.js?v=20261210-v373"></script>
-<script src="js/games/table-games-core.js?v=20261210-v373"></script>
-<script src="js/dashboard-sounds.js?v=20261210-v373"></script>
-<script src="js/cash-book.js?v=20261210-v373"></script>
-<script src="js/payment-visibility.js?v=20261210-v373"></script><script src="js/cash-overview.js?v=20261210-v373"></script>
-<script src="js/penalty-table.js?v=20261210-v373"></script>
-<script src="js/club-content.js?v=20261210-v373"></script><script src="js/club-content-pager.js?v=20261210-v373"></script><script src="js/club-content-dashboard.js?v=20261210-v373"></script>
-<script src="js/penalty-statistics.js?v=20261210-v373"></script><script src="js/activity-reports.js?v=20261210-v373"></script><script src="js/period-statistics.js?v=20261210-v373"></script>
-<script src="js/cash-dashboard.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/game-overview.css?v=20261210-v373"><script src="js/game-overview.js?v=20261210-v373"></script><script src="js/dashboard-carousel.js?v=20261210-v373"></script>
-<script src="js/table-alignment.js?v=20261210-v373"></script>
-<script src="js/shared-sync-core.js?v=20261210-v373"></script>
-<script src="js/shared-sync-transport.js?v=20261210-v373"></script>
-<script src="js/dashboard-toast-stack.js?v=20261210-v373"></script>
-<script src="js/football-live.js?v=20261210-v373"></script>
-<script src="js/game-results.js?v=20261210-v373"></script>
-<script src="js/dashboard-event-toasts.js?v=20261210-v373"></script>
-<script src="js/dashboard-lotto-animations.js?v=20261210-v373"></script>
-<script src="js/game-fine-policy.js?v=20261210-v373"></script>
-<script src="js/penalty-categories.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261210-v373">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261210-v373"><script src="js/penalty-booking-toasts.js?v=20261210-v373"></script>
-<script src="js/dashboard-layout-tv.js?v=20261210-v373"></script>
-<link rel="stylesheet" href="css/dashboard-light.css?v=20261210-v373">
-<script src="js/release.js?v=20261210-v373"></script>
+<link rel="stylesheet" href="css/sechstage.css?v=20261211-v374">
+<link rel="stylesheet" href="css/table-games.css?v=20261211-v374">
+<link rel="stylesheet" href="css/individual-games.css?v=20261211-v374">
+<link rel="stylesheet" href="css/dashboard-mensch.css?v=20261211-v374">
+<link rel="stylesheet" href="css/game-rules.css?v=20261211-v374">
+<script src="js/shared-clock.js?v=20261211-v374"></script>
+<script src="js/game-stopwatch.js?v=20261211-v374"></script>
+<script src="js/games/plusminus-score.js?v=20261211-v374"></script>
+<script src="js/evening-counters.js?v=20261211-v374"></script>
+<script src="js/evening-counter-view.js?v=20261211-v374"></script>
+<script src="js/dashboard-layout.js?v=20261211-v374"></script>
+<script src="js/dashboard-link.js?v=20261211-v374"></script>
+<script src="js/kranz-policy.js?v=20261211-v374"></script>
+<script src="js/player-colors.js?v=20261211-v374"></script>
+<script src="js/player-names.js?v=20261211-v374"></script>
+<script src="js/game-player-rows.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/club-games.css?v=20261211-v374">
+<link rel="stylesheet" href="css/player-charts.css?v=20261211-v374">
+<script src="js/games/club-games-core.js?v=20261211-v374"></script><script src="js/games/club-games-view.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/expansion-games.css?v=20261211-v374"><link rel="stylesheet" href="css/stock-chart.css?v=20261211-v374">
+<script src="js/games/additional-core.js?v=20261211-v374"></script>
+<script src="js/games/additional-view.js?v=20261211-v374"></script>
+<script src="js/games/expansion-core.js?v=20261211-v374"></script><script src="js/stock-chart.js?v=20261211-v374"></script><script src="js/game-headings.js?v=20261211-v374"></script><script src="js/games/expansion-view.js?v=20261211-v374"></script>
+<script src="js/games/extra-core.js?v=20261211-v374"></script><script src="js/games/extra-view.js?v=20261211-v374"></script>
+<script src="js/games/individual-core.js?v=20261211-v374"></script><script src="js/games/individual-view.js?v=20261211-v374"></script>
+<script src="js/game-rules.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/starter-draw.css?v=20261211-v374"><script src="js/starter-draw.js?v=20261211-v374"></script>
+<script src="js/birthdays.js?v=20261211-v374"></script>
+<script src="js/games/sechstage-core.js?v=20261211-v374"></script>
+<script src="js/games/table-games-core.js?v=20261211-v374"></script>
+<script src="js/dashboard-sounds.js?v=20261211-v374"></script>
+<script src="js/cash-book.js?v=20261211-v374"></script>
+<script src="js/payment-visibility.js?v=20261211-v374"></script><script src="js/cash-overview.js?v=20261211-v374"></script>
+<script src="js/penalty-table.js?v=20261211-v374"></script>
+<script src="js/club-content.js?v=20261211-v374"></script><script src="js/club-content-pager.js?v=20261211-v374"></script><script src="js/club-content-dashboard.js?v=20261211-v374"></script>
+<script src="js/penalty-statistics.js?v=20261211-v374"></script><script src="js/activity-reports.js?v=20261211-v374"></script><script src="js/period-statistics.js?v=20261211-v374"></script>
+<script src="js/cash-dashboard.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/game-overview.css?v=20261211-v374"><script src="js/game-overview.js?v=20261211-v374"></script><script src="js/dashboard-carousel.js?v=20261211-v374"></script>
+<script src="js/table-alignment.js?v=20261211-v374"></script>
+<script src="js/shared-sync-core.js?v=20261211-v374"></script>
+<script src="js/shared-sync-transport.js?v=20261211-v374"></script>
+<script src="js/dashboard-toast-stack.js?v=20261211-v374"></script>
+<script src="js/football-live.js?v=20261211-v374"></script>
+<script src="js/game-results.js?v=20261211-v374"></script>
+<script src="js/dashboard-event-toasts.js?v=20261211-v374"></script>
+<script src="js/dashboard-lotto-animations.js?v=20261211-v374"></script>
+<script src="js/game-fine-policy.js?v=20261211-v374"></script>
+<script src="js/penalty-categories.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261211-v374">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261211-v374"><script src="js/penalty-booking-toasts.js?v=20261211-v374"></script>
+<script src="js/dashboard-layout-tv.js?v=20261211-v374"></script>
+<link rel="stylesheet" href="css/dashboard-light.css?v=20261211-v374">
+<link rel="stylesheet" href="css/player-scoreboards.css?v=20261211-v374">
+<script src="js/release.js?v=20261211-v374"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -966,7 +967,7 @@ function renderMenschBoard(d,playerColor=dashboardPlayerColor()){
   const points=score(name);
   const throws=(d.throws?.[name]||[]).slice(-5).map(t=>t.physicalThrow?.kind==='durchgeworfen'?'0':t.pins===0?'G':(t.rawPins??t.pins)===12?'K ('+safe(t.pins)+')':safe(t.pins)).join(' · ');
   const highlight=name===current?' class="mensch-current" aria-current="true"':'';
-  return `<tr${globalThis.window?.KCPlayerRows?.row?.(name)||''}${highlight} style="--mensch-player-color:${colors.get(name)}"><td class="tv-name"><i class="mensch-color-dot" aria-hidden="true"></i>${safe(name)} ${d.winner===name?'🏆':''}</td><td><strong${globalThis.window?.KCPlayerRows?.score?.(name)||''}>${points}</strong></td><td><div class="tv-progress"><span style="width:${points/target*100}%"></span></div></td><td>${throws||'–'}</td></tr>`;
+  return `<tr${globalThis.window?.KCPlayerRows?.row?.(name)||''}${highlight} style="--mensch-player-color:${colors.get(name)}"><td class="tv-name">${safe(name)} ${d.winner===name?'🏆':''}</td><td><strong${globalThis.window?.KCPlayerRows?.score?.(name)||''}>${points}</strong></td><td><div class="tv-progress"><span style="width:${points/target*100}%"></span></div></td><td>${throws||'–'}</td></tr>`;
  }).join('');
  const turn=menschThrowCount(d);
  return `<div class="tv-board mensch-tv-board" data-mensch-turn="${turn}">
@@ -975,7 +976,7 @@ function renderMenschBoard(d,playerColor=dashboardPlayerColor()){
    <div class="mensch-board-center">
     <div class="mensch-board-info">
      <div class="mensch-start${activePosition===0?' mensch-active-field':''}"${activePosition===0?' aria-current="true"':''} data-mensch-position="0"><strong>Start · 0</strong><div class="mensch-pawns">${positions[0].join('')}</div></div>
-     ${current?`<div class="mensch-turn" style="--mensch-player-color:${colors.get(current)}"><i class="mensch-color-dot" aria-hidden="true"></i>Am Wurf <strong>${safe(current)}</strong></div>`:''}
+     ${current?`<div class="mensch-turn" style="--mensch-player-color:${colors.get(current)}">Am Wurf <strong>${safe(current)}</strong></div>`:''}
     </div>
     <table class="tv-table mensch-table"><thead><tr><th>Spieler</th><th>Punkte</th><th>Fortschritt</th><th>Letzte Würfe</th></tr></thead>
      <tbody${globalThis.window?.KCPlayerRows?.group?.('mensch',d,{turn})||''}>${tableRows}</tbody>
@@ -1121,6 +1122,31 @@ function fitHektikBoard(area,board){
  const size=Math.max(20,Math.floor(Math.min(rackWidth/5.5,rackHeight/5.5,120)));
  board.style.setProperty('--hektik-pin-size',size+'px');
 }
+function fitPartyBoard(area,board){
+ const px=value=>Number.parseFloat(value)||0,padding=getComputedStyle(area),room=Math.max(1,area.clientHeight-px(padding.paddingTop)-px(padding.paddingBottom)-2);
+ board.style.zoom='1';board.style.height=room+'px';board.style.width='100%';board.classList.add('party-fit-board');
+ board.style.setProperty('--party-history-font',Math.max(10,Math.min(22,Math.floor(room*.025)))+'px');
+ const cards=board.querySelector('.party-score-cards'),height=cards?.clientHeight||room*.5,width=cards?.clientWidth||600;
+ board.style.setProperty('--party-round-font',Math.max(22,Math.min(110,Math.floor(height*.38),Math.floor(width/9)))+'px');
+ board.style.setProperty('--party-points-font',Math.max(16,Math.min(36,Math.floor(height*.15)))+'px');
+}
+function fitAbschreibungBoard(area,board){
+ const px=value=>Number.parseFloat(value)||0,padding=getComputedStyle(area);
+ const room=Math.max(1,area.clientHeight-px(padding.paddingTop)-px(padding.paddingBottom)-2);
+ board.style.zoom='1';board.style.height=room+'px';board.style.width='100%';board.classList.add('abschreibung-fit-board');
+ const rows=board.querySelectorAll('.abschreibung-row'),stand=board.querySelector('.abschreibung-tv-stand');
+ const chart=board.querySelector('.abschreibung-chart'),count=rows.length||1;
+ const rowHeight=Math.max(14,(stand?.clientHeight||room)/count-5),width=stand?.clientWidth||300;
+ const font=Math.max(10,Math.min(26,Math.floor(rowHeight*.42),Math.floor(width/17)));
+ board.style.setProperty('--abschreibung-row-font',font+'px');
+ board.style.setProperty('--abschreibung-avatar',Math.max(14,Math.min(38,Math.floor(rowHeight*.65)))+'px');
+ const columns=board.querySelectorAll('[data-abschreibung-column]').length||1,chartWidth=chart?.clientWidth||500;
+ const gap=Math.max(1,Math.min(8,Math.floor(chartWidth/columns*.1)));
+ const column=Math.max(1,(chartWidth-16-gap*(columns-1))/columns);
+ board.style.setProperty('--abschreibung-chart-gap',gap+'px');
+ board.style.setProperty('--abschreibung-chart-font',Math.max(9,Math.min(30,Math.floor(column*.42)))+'px');
+ board.style.setProperty('--abschreibung-chart-name',Math.max(11,Math.min(24,Math.floor(column*.32)))+'px');
+}
 function fitVegasBoard(area,board){
  const padding=getComputedStyle(area),px=v=>Number.parseFloat(v)||0;
  board.style.zoom='1';board.style.height=Math.max(1,area.clientHeight-px(padding.paddingTop)-px(padding.paddingBottom)-2)+'px';board.classList.add('vegas-tv-fit-board');
@@ -1185,6 +1211,8 @@ function fitTvBoard(){
  if(!board||!(area.clientHeight>=20&&area.clientWidth>=20))return;
  fitInProgress=true;
  try{
+  if(board.querySelector('[data-extra-game="parteienspiel"]')){fitPartyBoard(area,board);return;}
+  if(board.querySelector('.abschreibung-tv-layout')){fitAbschreibungBoard(area,board);return;}
   if(board.querySelector('.exp-board')){fitExpansionBoard(area,board);return;}
   const hurdleArea=area.querySelector('.hurdle-tv-fit');
   if(hurdleArea){fitHurdleBoard(hurdleArea,board,hurdleFit);return;}
@@ -1299,7 +1327,7 @@ function markDashboardPlayers(body,key,playerColor){
  for(const element of body.querySelectorAll('[data-dashboard-player]')){
   element.style.setProperty('--dashboard-player-color',playerColor(element.dataset.dashboardPlayer));
  }
- if(key==='mensch'||key==='hindernis'||key==='lasvegas')return;
+ if(key==='hindernis'||key==='lasvegas')return;
  for(const row of body.querySelectorAll('[data-player-row]')){
   if(row.classList.contains('tg-spiral-team'))continue;
   const label=row.querySelector('.abschreibung-name strong,.extra-fence-name strong')||row.firstElementChild;
@@ -1310,21 +1338,6 @@ function markDashboardPlayers(body,key,playerColor){
  for(const column of body.querySelectorAll('[data-abschreibung-column]')){
   column.style.setProperty('--dashboard-player-color',playerColor(column.dataset.abschreibungColumn));
  }
-}
-const finishedGameDisplayMs=8000;
-let finishedGameScope='',finishedGameTimer=null,finishedGameExpired=false;
-function finishedGameOverview(key,data,manual){
- const scope=!manual&&data?.finished?JSON.stringify([clubId,key,data.id||data.startedAt||'',state?.currentEveningStartedAt]):'';
- if(scope===finishedGameScope)return finishedGameExpired;
- clearTimeout(finishedGameTimer);
- finishedGameScope=scope;
- finishedGameExpired=false;
- finishedGameTimer=scope?setTimeout(()=>{
-  finishedGameTimer=null;
-  finishedGameExpired=true;
-  paintGame();
- },finishedGameDisplayMs):null;
- return false;
 }
 function paintGame(){
  window.KCPlayerNames?.configure(state?.persons||[]);
@@ -1337,9 +1350,8 @@ function paintGame(){
  }
  const key=chosenGame(),data=key?gameState(key):null,body=$('game-body');
  const detailsOpen=!!body.querySelector('.tg-spiral-rounds')?.open;
- const automaticReturn=finishedGameOverview(key,data,$('game-select').value!=='auto');
  const overviewState={...state,...Object.fromEntries(games.map(k=>[k+'State',gameState(k)]))};
- const showingOverview=window.KCGameOverview&&(automaticReturn||window.KCGameOverview.visible(overviewState)||isEmptyDashboardGame(data));
+ const showingOverview=window.KCGameOverview&&(window.KCGameOverview.visible(overviewState)||isEmptyDashboardGame(data));
  const withoutThrower=window.KCEveningCounters?.hasUnassignedTeamThrows(key,data,overviewState.currentEveningStartedAt);
  window.KCPersonalThrowsView?.tv(state?.personalThrows,state?.persons||[],dashboardSeatAvatar,withoutThrower);
  if(showingOverview){

@@ -41,10 +41,17 @@
   }
 
   function styleLabel(label,name,people,avatar){
-    if(label.classList.contains('solo-player-label'))return;
+    const styled=label.classList.contains('solo-player-label');
     const person=people.find(p=>p.name===name)||{name};
     label.classList.add('solo-player-label','player-start-slot');
-    label.style.setProperty('--solo-player-color',window.KCPlayerColors?.forPerson(person)||'#405ab0');
+    const color=window.KCPlayerColors?.forPerson(person)||'#405ab0';
+    label.style.setProperty('--solo-player-color',color);
+    const row=label.closest('[data-player-row]')||label.closest('tr');
+    label.closest('table')?.classList.add('player-score-table');
+    row?.classList.add('player-score-row');
+    row?.style.setProperty('--player-row-color',color);
+    for(const dot of label.querySelectorAll('.mensch-color-dot'))dot.remove();
+    if(styled)return;
     const flag=label.querySelector('.player-start-marker');
     if(flag&&flag.parentElement!==label)label.prepend(flag);
     if(label.querySelector('.seat-avatar,.gs-avatar,.kc-avatar-image,.haus-avatar,.exp-avatar,.solo-player-avatar'))return;
@@ -61,6 +68,7 @@
     const groups=root.matches?.('[data-solo-player-rows]')?[root]:root.querySelectorAll('[data-solo-player-rows]');
     for(const group of groups){
       markStarter(group);
+      group.closest('table')?.classList.add('player-score-table');
       for(const row of group.children){
         const name=row.dataset.playerRow;
         if(!name||row.classList.contains('haus-score-row'))continue;

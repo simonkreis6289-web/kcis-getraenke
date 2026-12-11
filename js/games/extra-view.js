@@ -131,6 +131,20 @@ function euroTvSummary(s,current,escape,money,playerColor){
   '</strong></div><div class="euro-tv-delta '+(change>0?'is-plus':change<0?'is-minus':'')+'"><small>'+(change>0?'Zuschlag':change<0?'Abzug':'Ohne Änderung')+
   '</small><strong>'+signed+'</strong></div><div><small>'+(after<0?'Rechenstand':'Restbetrag')+'</small><strong>'+money(after)+'</strong></div></div></div></section>';
 }
+function partyScoreboard(s,current,esc,teamColor){
+ const last=s.roundResults.at(-1),totals=s.finished&&last?last.totals:s.roundTotals,round=s.finished&&last?last.round:s.round;
+ const largest=Math.max(1,totals.T1,totals.T2),difference=Math.abs(totals.T1-totals.T2),leading=totals.T1===totals.T2?null:totals.T1>totals.T2?'T1':'T2';
+ const cards=['T1','T2'].map(id=>{
+  const active=s.active&&s.participantTeams[id].includes(current),color=typeof gameSideColor==='function'?gameSideColor(id,teamColor):id==='T1'?'#29405c':'#bb3b4e';
+  const soft=window.KCPlayerColors?.tint(color)||'#edf3fa';
+  return '<article class="party-score-card'+(active?' is-active':'')+'" data-party-team="'+id+'" style="--party-color:'+color+';--party-soft:'+soft+'"><header><h3>'+esc(s.teamNames[id])+'</h3>'+(active?'<span>Am Zug</span>':'')+'</header><div class="party-round-score"><small>Rundenholz</small><strong data-party-round-holz>'+totals[id]+'</strong><div class="party-holz-meter" aria-hidden="true"><i style="width:'+(totals[id]/largest*100)+'%"></i></div></div><footer><span>Spielpunkte</span><strong'+(window.KCPlayerRows?.score?.(id)||'')+'>'+s.scores[id]+'</strong></footer></article>';
+ }).join('');
+ const top='<section class="party-live-scoreboard" aria-label="Rundenholz und Spielpunkte"><div class="party-round-caption"><strong>Runde '+round+(s.finished?' · abgeschlossen':' · live')+'</strong><span>'+(leading?esc(s.teamNames[leading])+' · '+difference+' Holz Vorsprung':'Gleichstand beim Rundenholz')+'</span></div><div class="party-score-cards">'+cards+'</div></section>';
+ const completed=s.roundResults.slice(-6).map(r=>'<tr><th>'+r.round+'</th><td>'+r.totals.T1+'</td><td>'+r.totals.T2+'</td><td>'+(r.winner?esc(s.teamNames[r.winner])+' +'+r.points:'Gleichstand · 0')+'</td></tr>').join('');
+ const live=s.active?'<tr class="party-live-round"><th>'+s.round+' · live</th><td>'+totals.T1+'</td><td>'+totals.T2+'</td><td>noch offen</td></tr>':'';
+ const body='<div class="ind-table-scroll party-round-history"><table class="ind-table"><thead><tr><th>Runde</th><th>'+esc(s.teamNames.T1)+' · Holz</th><th>'+esc(s.teamNames.T2)+' · Holz</th><th>Differenzpunkte</th></tr></thead><tbody>'+completed+live+'</tbody></table></div>';
+ return {top,body};
+}
 /* Die gleiche Spieltafel wird in der App und auf dem TV verwendet. */
 function renderRoundGameBoard(s,{controls='',dashboard=false,playerColor,teamColor}={}){
  if(!s?.id)return '';if(['poker','pfaelzer','tausend'].includes(s.gameKey))return renderClassicGameBoard(s,{controls,dashboard});const g=window.KCRoundGames,key=s.gameKey,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),money=v=>(v/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),number=n=>Number(n).toLocaleString('de-DE',{maximumFractionDigits:2}),current=window.KCExtraGames.current(s),party=key==='parteienspiel',jump=key==='hochsprung',euro=key==='dreieuro',end=s.round,begin=Math.max(1,end-5),rounds=Array.from({length:end-begin+1},(_,i)=>begin+i),name=n=>party?s.teamNames[n]:n;
@@ -138,8 +152,7 @@ function renderRoundGameBoard(s,{controls='',dashboard=false,playerColor,teamCol
  const rowPlayers=window.KCPlayerRows?.order(s.players,current,{running:s.active&&!s.finished,unavailable:n=>jump&&s.jumps[n].eliminated})||s.players;
  let top='',body='',turn=esc(current);
  if(party){
-  top='<div class="extra-team-grid">'+['T1','T2'].map(t=>'<article class="extra-team-card '+(s.active&&s.participantTeams[t].includes(current)?'extra-current':'')+'" style="border-top:5px solid '+(typeof gameSideColor==='function'?gameSideColor(t,teamColor):'currentColor')+'"><small>'+esc(s.teamNames[t])+'</small><strong'+(globalThis.window?.KCPlayerRows?.score?.(t)||'')+'>'+s.scores[t]+' Punkte</strong><span>Holz in dieser Runde: '+s.roundTotals[t]+'</span><span>'+s.participantTeams[t].map(n=>dashboard?'<span data-dashboard-player="'+esc(n)+'">'+esc(n)+'</span>':esc(n)).join(' · ')+'</span></article>').join('')+'</div>';
-  body='<div class="ind-table-scroll"><table class="ind-table"><thead><tr><th>Runde</th><th>'+esc(s.teamNames.T1)+'</th><th>'+esc(s.teamNames.T2)+'</th><th>Differenzpunkte</th></tr></thead><tbody>'+s.roundResults.slice(-6).map(r=>'<tr><th>'+r.round+'</th><td>'+r.totals.T1+'</td><td>'+r.totals.T2+'</td><td>'+(r.winner?esc(s.teamNames[r.winner])+' +'+r.points:'Gleichstand · 0')+'</td></tr>').join('')+'</tbody></table></div>';
+  ({top,body}=partyScoreboard(s,current,esc,teamColor));
   turn+=' · '+esc(s.teamNames[s.participantTeams.T1.includes(current)?'T1':'T2'])+' · Runde '+s.round;
  }else if(jump){
   const classic=s.config.classicLosers===true,index=s.round-1;turn+=' · Hürde '+s.round+' / '+s.config.targets.length+' · Ziel '+s.config.targets[index]+' · Versuch '+(s.turn.length+1)+' / 3';

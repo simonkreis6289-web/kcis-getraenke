@@ -31,7 +31,7 @@
         if(value!==null&&(ACTIVE_CLUB!==club||currentEveningStartedAt!==evening||JSON.stringify(state(key))!==stamp)){showToast('Spielstand geändert. Kranz bitte erneut eingeben.','error');resolve(null);return;}
         resolve(value);
       };
-      for(const n of P.values(key)){const b=document.createElement('button');b.type='button';b.className='kranz-value-btn';b.setAttribute('aria-label',n+' zählen');b.innerHTML='<strong>'+n+'</strong>';b.onclick=()=>done(n);grid.append(b);}
+      for(const n of P.values(key).filter(n=>key!=='abschreibung'||n!==10&&n!==11)){const b=document.createElement('button');b.type='button';b.className='kranz-value-btn';b.setAttribute('aria-label',n+' zählen');b.innerHTML='<strong>'+n+'</strong>';b.onclick=()=>done(n);grid.append(b);}
       modal.append(grid);const stop=document.createElement('button');stop.type='button';stop.className='secondary-btn';stop.textContent='Abbrechen';stop.onclick=cancel;modal.append(stop);backdrop.append(modal);document.body.append(backdrop);
       pending={done};backdrop.onclick=e=>{if(e.target===backdrop)cancel();};backdrop.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();cancel();}if(e.key==='Tab'){const buttons=[...modal.querySelectorAll('button')],first=buttons[0],last=buttons[buttons.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}};grid.firstElementChild?.focus();
     });

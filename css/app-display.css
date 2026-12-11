@@ -126,3 +126,9 @@ html[data-kc-application="main"] :is(.game-start-card, .game-order-editor, .gs-s
 html[data-kc-application="main"] .game-start-card > * { min-width: 0; max-width: 100%; }
 html[data-kc-application="main"] .gs-chip { flex-wrap: wrap; }
 html[data-kc-application="main"] .gs-moves { flex-wrap: wrap; }
+
+/* Keep the established menu size; the generic 44px rule is only a minimum elsewhere. */
+html[data-kc-application="main"] .side-nav .side-menu-item { flex: 0 0 auto; }
+html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 76px; }
+html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 1rem; }
+html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 1.65rem; }

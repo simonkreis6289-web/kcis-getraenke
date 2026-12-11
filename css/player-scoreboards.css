@@ -1,0 +1,91 @@
+/* Shared player columns, for table cells and equivalent score-list rows. */
+#main-spiele [data-solo-player-rows] .solo-player-label,
+#game-body [data-solo-player-rows] .solo-player-label,
+#main-spiele [data-solo-player-label].solo-player-label,
+#game-body [data-solo-player-label].solo-player-label {
+ border-left:4px solid var(--solo-player-color,var(--dashboard-player-color,#405ab0))!important;
+ padding-left:1.55em!important;text-align:left!important;vertical-align:middle;
+}
+#main-spiele .solo-player-label .new-game-person,
+#game-body .solo-player-label .new-game-person { justify-content:flex-start!important;text-align:left!important; }
+#main-spiele .player-score-table,
+#game-body .player-score-table { border-collapse:separate;border-spacing:0 3px; }
+#main-spiele .player-score-table .player-score-row>*,
+#game-body .player-score-table .player-score-row>* {
+ background:#fff;border-top:1px solid #c9d7e6;border-bottom:1px solid #c9d7e6;vertical-align:middle;
+}
+#main-spiele .player-score-table .player-score-row:nth-child(even)>*,
+#game-body .player-score-table .player-score-row:nth-child(even)>* { background:#f6f9fc; }
+#main-spiele .player-score-table .player-score-row>*:first-child,
+#game-body .player-score-table .player-score-row>*:first-child { border-radius:7px 0 0 7px; }
+#main-spiele .player-score-table .player-score-row>*:last-child,
+#game-body .player-score-table .player-score-row>*:last-child { border-right:1px solid #c9d7e6;border-radius:0 7px 7px 0; }
+#main-spiele .player-score-table tr.is-current>*,#game-body .player-score-table tr.is-current>*,
+#main-spiele .player-score-table tr.club-game-active-row>*,#game-body .player-score-table tr.club-game-active-row>*,
+#game-body .player-score-table tr.mensch-current>* { background:#e0f0ff;border-top-color:#589acb;border-bottom-color:#589acb; }
+#main-spiele .abschreibung-row.player-score-row,
+#game-body .abschreibung-row.player-score-row { border-left:4px solid var(--player-row-color,#405ab0); }
+#main-spiele .abschreibung-row>.solo-player-label,
+#game-body .abschreibung-row>.solo-player-label { border-left:0!important; }
+#main-spiele .abschreibung-row::before,#game-body .abschreibung-row::before { content:none;display:none; }
+#game-body .hektik-table .solo-player-label { font-size:var(--hektik-font,16px); }
+#game-body .hektik-table .new-game-person { font-size:inherit; }
+#game-body .hektik-table .solo-player-label .solo-player-avatar { width:var(--hektik-avatar,28px);height:var(--hektik-avatar,28px); }
+#game-body .mensch-table .solo-player-label { font-size:inherit; }
+
+/* Abschreibung gets its own fitted layout, with readable text instead of whole-board zoom. */
+#game-body .abschreibung-fit-board { display:flex;flex-direction:column;min-height:0;box-sizing:border-box;overflow:hidden; }
+#game-body .abschreibung-fit-board>[data-extra-game="abschreibung"] { display:flex;flex-direction:column;flex:1;min-height:0;box-sizing:border-box; }
+#game-body .abschreibung-fit-board .abschreibung-tv-round { flex:none;margin:0 0 6px;font-size:clamp(14px,1.3vw,23px); }
+#game-body .abschreibung-fit-board .abschreibung-tv-layout { flex:1;min-height:0;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+#game-body .abschreibung-fit-board .abschreibung-tv-stand,
+#game-body .abschreibung-fit-board .abschreibung-details { min-height:0; }
+#game-body .abschreibung-fit-board .abschreibung-order { min-height:0;grid-auto-rows:minmax(0,1fr);padding:0;border:0; }
+#game-body .abschreibung-fit-board .abschreibung-row { min-height:0;padding:4px 6px;gap:6px;grid-template-columns:minmax(0,1fr) minmax(16px,.3fr) max-content;font-size:var(--abschreibung-row-font,20px); }
+#game-body .abschreibung-fit-board .abschreibung-name { min-width:0;font-size:inherit; }
+#game-body .abschreibung-fit-board .abschreibung-name strong { font-size:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+#game-body .abschreibung-fit-board .solo-player-avatar { width:var(--abschreibung-avatar,30px);height:var(--abschreibung-avatar,30px); }
+#game-body .abschreibung-fit-board .abschreibung-chart { min-height:0;padding:8px; }
+#game-body .abschreibung-fit-board .abschreibung-chart ul { min-height:0;gap:var(--abschreibung-chart-gap,6px); }
+#game-body .abschreibung-fit-board .abschreibung-chart li { min-height:0;grid-template-rows:auto minmax(0,1fr);font-size:var(--abschreibung-chart-font,24px); }
+#game-body .abschreibung-fit-board .abschreibung-chart-fill { width:88%;max-width:none; }
+#game-body .abschreibung-fit-board .abschreibung-chart-name { font-size:var(--abschreibung-chart-name,20px); }
+#game-body .abschreibung-fit-board .abschreibung-details { font-size:clamp(12px,1vw,18px);gap:6px; }
+#game-body .abschreibung-fit-board .ind-help { flex:none;margin:4px 0 0;font-size:clamp(10px,.8vw,15px); }
+#main-spiele .solo-player-label .new-game-person,
+#game-body .solo-player-label .new-game-person { display:inline-flex!important;vertical-align:middle;max-width:100%;padding:0!important;min-height:0!important; }
+#main-spiele .solo-player-label>.solo-player-avatar+.new-game-person,
+#game-body .solo-player-label>.solo-player-avatar+.new-game-person { max-width:calc(100% - var(--hektik-avatar,1.5em) - .35em); }
+#main-spiele .player-score-table .solo-player-label,
+#game-body .player-score-table .solo-player-label { white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+#main-spiele .solo-player-label::before,#game-body .solo-player-label::before { content:none;display:none; }
+.solo-player-avatar[data-solo-initials]::before { font-size:.55em;line-height:1; }
+/* Parteienspiel: thrown round wood and awarded game points remain distinct. */
+.party-live-scoreboard { display:flex;flex-direction:column;gap:10px;margin-bottom:10px; }
+.party-round-caption { display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;color:#29445f;font-size:clamp(14px,1.3vw,23px); }
+.party-round-caption span { font-size:.8em;color:#526b80; }
+.party-score-cards { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+.party-score-card { display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;border:2px solid #c5d3e2;border-top:6px solid var(--party-color);border-radius:16px;background:linear-gradient(145deg,#fff,var(--party-soft));padding:16px;color:#18344e; }
+.party-score-card.is-active { outline:3px solid #dfa02f;outline-offset:-3px; }
+.party-score-card header { display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;padding:0;position:static;color:inherit; }
+.party-score-card h3 { margin:0;font:800 clamp(18px,2vw,32px)/1.2 'DM Sans',sans-serif;overflow-wrap:anywhere; }
+.party-score-card header span { border-radius:20px;background:#ffe7a7;padding:4px 10px;font-size:12px;font-weight:800;white-space:nowrap; }
+.party-round-score { display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding:12px 0; }
+.party-round-score small { font-size:clamp(13px,1.2vw,21px);font-weight:750;color:#526b80; }
+.party-round-score>strong { font:900 var(--party-round-font,clamp(40px,6vw,100px))/1.1 'DM Sans',sans-serif;font-variant-numeric:tabular-nums; }
+.party-holz-meter { width:90%;height:10px;border-radius:20px;background:#dae3ed;margin-top:8px;overflow:hidden; }
+.party-holz-meter i { display:block;height:100%;background:var(--party-color);border-radius:inherit; }
+.party-score-card footer { display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid #bbcadb;font-size:clamp(13px,1.2vw,22px);font-weight:750; }
+.party-score-card footer strong { font-size:var(--party-points-font,30px);font-variant-numeric:tabular-nums; }
+.party-round-history table { width:100%;table-layout:fixed; }
+.party-round-history th,.party-round-history td { white-space:normal;overflow-wrap:anywhere; }
+.party-round-history .party-live-round>* { background:#fff3cc; }
+#game-body .party-fit-board { display:flex;flex-direction:column;min-height:0;overflow:hidden;box-sizing:border-box; }
+#game-body .party-fit-board>[data-extra-game=parteienspiel] { flex:1;display:flex;flex-direction:column;min-height:0; }
+#game-body .party-fit-board .party-live-scoreboard { flex:1;min-height:0; }
+#game-body .party-fit-board .party-score-cards { flex:1;min-height:0; }
+#game-body .party-fit-board .party-score-card { min-height:0;padding:clamp(6px,1vw,18px); }
+#game-body .party-fit-board .party-round-history { flex:none;margin-top:4px; }
+#game-body .party-fit-board .party-round-history th,#game-body .party-fit-board .party-round-history td { padding:4px;font-size:var(--party-history-font,18px); }
+#game-body .party-fit-board .ind-help { flex:none;margin:4px 0 0;font-size:clamp(10px,.8vw,15px); }
+@media(max-width:600px){#tab-parteienspiel .party-score-cards{grid-template-columns:minmax(0,1fr)}.party-score-card{padding:10px}.party-score-card footer{padding-top:6px}}
