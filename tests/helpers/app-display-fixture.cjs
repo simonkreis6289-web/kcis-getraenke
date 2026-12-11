@@ -20,9 +20,9 @@ function isolated(html,options={}){
    for(const node of document.querySelectorAll('.main-panel'))node.classList.add('hidden');
    for(const node of document.querySelectorAll('.main-panel > [id^="tab-"]'))node.classList.add('hidden');
    for(const node of document.querySelectorAll('.modal-overlay'))node.classList.add('hidden');
-   const main=view==='settings'?'verwaltung':view==='drinks'?'getraenke':view==='penalties'?'strafen':'spiele';
+   const main=['attendance','seating'].includes(view)?'organisation':view==='settings'?'verwaltung':view==='drinks'?'getraenke':view==='penalties'?'strafen':'spiele';
    document.getElementById('main-'+main).classList.remove('hidden');
-   document.getElementById('tab-'+(view==='settings'?'einstellungen':view==='drinks'?'getraenke-uebersicht':view==='penalties'?'strafen-uebersicht':view)).classList.remove('hidden');
+   document.getElementById('tab-'+(view==='attendance'?'anwesenheit':view==='seating'?'sitzordnung':view==='settings'?'einstellungen':view==='drinks'?'getraenke-uebersicht':view==='penalties'?'strafen-uebersicht':view)).classList.remove('hidden');
  };
  window.displaySample('settings');
  </script></body>`);

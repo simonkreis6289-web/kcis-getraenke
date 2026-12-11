@@ -38,14 +38,32 @@
       window.dispatchEvent(new Event('resize'));
     }
   }
-  function tables() { return document.querySelectorAll('#app .main-panel table'); }
+  function tables() { return document.querySelectorAll('#app .main-panel table, .modal-overlay table, [role=dialog] table'); }
   function reflowTables() {
     const available = window.innerWidth / (percent / 100) - 48;
+    const rem = Number.parseFloat(window.getComputedStyle?.(root).fontSize) || 20;
+    const touch = Math.max(44, 44 / (percent / 100));
     for (const table of tables()) {
       const head = table.querySelector('thead tr');
       if (!head || table.querySelector('thead [rowspan], thead [colspan]')) continue;
       const booking = ['drinks-header', 'strafen-header'].includes(head.id);
-      table.dataset.appReflow = String(available < (booking ? Math.max(1050, 160 + (head.children.length - 1) * 125) : head.children.length * 90));
+      // A button's grid track must fit the actual touch target, including the
+      // compact penalty columns (one minus button) and manual +/- counters.
+      const minimum = booking ? Array.from(head.children, (cell, index) => {
+        if (!index) return 10 * rem;
+        if (cell.classList.contains('quick-penalty-column')) return touch + 2.8 * rem;
+        if (cell.classList.contains('manual-penalty-column') || head.id === 'drinks-header' && cell.classList.contains('drink-col')) return touch * 2 + 3.2 * rem;
+        return 5 * rem;
+      }).reduce((sum, width) => sum + width, 0) : table.closest('#lotterie-board') ? 11 * rem + (head.children.length - 1) * 4.4 * rem : head.children.length * 100;
+      const wrap = table.closest('.drinks-table-wrap,.game-table-scroll,.modal');
+      const room = wrap?.clientWidth || available;
+      const width = Math.min(available, room);
+      table.dataset.appReflow = String(width < minimum);
+      if (booking) {
+        const columns = Math.max(1, Math.floor((width - 10 * rem - 2 * rem) / (touch * 2 + 3.2 * rem + .6 * rem)));
+        table.style.setProperty('--app-booking-columns', String(columns));
+        table.style.setProperty('--app-booking-rows', String(Math.ceil((head.children.length - 1) / columns)));
+      }
     }
   }
   function labelTables() {
@@ -67,12 +85,14 @@
     document.getElementById('app-display-size')?.addEventListener('input', event => apply(event.target.value, true));
     document.getElementById('app-display-reset')?.addEventListener('click', () => apply(100, true));
     labelTables();
-    // View renderers replace table nodes. Ignore attributes/animation styles,
+    // View renderers replace table nodes. Ignore animation styles,
     // and only label again when a mutation actually contains table content.
-    const app = document.getElementById('app');
+    const app = document.body;
     if (app) new MutationObserver(records => {
-      if (records.some(record => record.target.closest?.('table') || Array.from(record.addedNodes).some(node => node.matches?.('table') || node.querySelector?.('table')))) labelTables();
-    }).observe(app, {childList:true, subtree:true});
+      if (records.some(record => record.type === 'attributes'
+        ? record.target.matches('.modal-overlay,[role=dialog],.main-panel,.main-panel > [id^=tab-]')
+        : record.target.closest?.('table') || Array.from(record.addedNodes).some(node => node.matches?.('table') || node.querySelector?.('table')))) labelTables();
+    }).observe(app, {childList:true, subtree:true, attributes:true, attributeFilter:['class','hidden']});
   }
   apply(percent, false);
   window.addEventListener('resize', layout);

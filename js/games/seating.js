@@ -140,6 +140,7 @@ function renderSeatingOrder() {
  if(seatPlanSelectedName&&!snapshot.teams.has(seatPlanSelectedName))seatPlanSelectedName='';
  for(const team of ['T1','T2']){
   const suffix=team.toLowerCase(),count=[...snapshot.teams.values()].filter(v=>v===team).length;
+  const side=document.getElementById(suffix==='t2'?'seating-left':'seating-right');if(side)side.dataset.groupLabel=getGroupLabel(team);
   text('seating-'+suffix+'-name',getGroupLabel(team));text('seat-plan-'+suffix+'-count',count+' Kegler');
   text('seat-plan-group-'+suffix,getGroupLabel(team));
  }
