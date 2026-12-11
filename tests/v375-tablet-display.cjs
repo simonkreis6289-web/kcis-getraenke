@@ -37,3 +37,12 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+test('popup headings fit with a wider fallback font at maximum display size',{skip:!executable&&'Working Chromium required',timeout:30000},async()=>{
+ const html=require('./helpers/app-display-fixture.cjs').isolated(fs.readFileSync('getraenke-abrechnung.html','utf8')),browser=await require('playwright').chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+ const page=await browser.newPage({viewport:{width:360,height:800}});await page.route('**/*',r=>r.abort());await page.setContent(html,{waitUntil:'domcontentloaded'});
+ await page.evaluate(()=>{const el=document.getElementById('app-display-size');el.value='180';el.dispatchEvent(new Event('input'));document.getElementById('drink-modal').classList.remove('hidden');document.querySelector('#drink-modal h3').style.fontFamily='monospace';});
+ const sizes=await page.locator('#drink-modal .modal').evaluate(el=>({dialog:[el.scrollWidth,el.clientWidth],heading:[el.querySelector('h3').scrollWidth,el.querySelector('h3').clientWidth]}));
+ assert(sizes.dialog[0]<=sizes.dialog[1]+1&&sizes.heading[0]<=sizes.heading[1]+1,JSON.stringify(sizes));
+ }finally{await browser.close();}
+});

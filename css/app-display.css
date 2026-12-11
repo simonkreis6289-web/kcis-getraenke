@@ -252,3 +252,5 @@ html[data-kc-application="main"] .modal { padding: clamp(10px,calc(var(--app-vie
 html[data-kc-application="main"] .modal .round-drink-row { display: flex; flex-wrap: wrap; }
 html[data-kc-application="main"] .modal .round-drink-name { flex: 1 1 8rem; font-size: 1rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .round-drink-row .counter { flex: none; }
+html[data-kc-application="main"] .modal { overflow-wrap: anywhere; }
+html[data-kc-application="main"] .modal .modal-input-row label { white-space: normal; }
