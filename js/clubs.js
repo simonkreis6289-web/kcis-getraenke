@@ -335,7 +335,7 @@ function saveClubSystem() {
     clubs: CLUBS
   };
 
-  localStorage.setItem('kcis_club_system_v1', JSON.stringify(payload));
+  KCLocalStore.setJSON('kcis_club_system_v1', payload);
 }
 
 function loadClubSystem() {
@@ -343,7 +343,7 @@ function loadClubSystem() {
     const raw = localStorage.getItem('kcis_club_system_v1');
     if (!raw) return false;
 
-    const data = JSON.parse(raw);
+    const data = KCLocalStore.decode(raw);
     CLUBS = data.clubs || {};
     ACTIVE_CLUB = data.activeClub || null;
     return true;

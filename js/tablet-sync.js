@@ -113,7 +113,7 @@
     const archive=el.querySelector('.shared-sync-local-archive');
     archive.hidden=!current?.hasRecoveryArchive;
     archive.onclick ||= ()=>{
-      try{downloadJson(JSON.parse(localStorage.getItem(recoveryKey(current.club))),'kegelclub-lokale-sicherung.json');}
+      try{downloadJson(KCLocalStore.getJSON(recoveryKey(current.club)),'kegelclub-lokale-sicherung.json');}
       catch(error){toast('Lokale Sicherung konnte nicht heruntergeladen werden: '+error.message);}
     };
   }
@@ -127,7 +127,7 @@
   async function collectConflictBackup(){
     const s=current;
     if(!s)throw Error('Kein Club ausgewählt.');
-    const tabletOutbox=JSON.parse(localStorage.getItem(key(s.club))||'null');
+    const tabletOutbox=KCLocalStore.getJSON(key(s.club));
     const batches=[tabletOutbox?.inflight,tabletOutbox?.pending].filter(Boolean);
     if(!batches.length)throw Error('Keine offenen Übertragungen vorhanden.');
     const read=async request=>{
@@ -141,7 +141,7 @@
     ]);
     return {exportedAt,tabletOutbox,firebaseState,receipts:batches.map((batch,index)=>({opId:batch.opId,...receipts[index]}))};
   }
-  function store(s){localStorage.setItem(key(s.club),JSON.stringify({seq:s.seq,pending:s.pending,inflight:s.inflight,lastConfirmedAt:s.lastConfirmedAt||null}));}
+  function store(s){KCLocalStore.setJSON(key(s.club),{seq:s.seq,pending:s.pending,inflight:s.inflight,lastConfirmedAt:s.lastConfirmedAt||null});}
   function cache(){try{if(typeof syncCurrentClubToStore==='function'){syncCurrentClubToStore();saveClubSystem();}}catch{/* Die dauerhafte Übertragungswarteschlange bleibt maßgeblich. */}}
   function project(state,render=false){
     const old=isApplyingRemoteState;try{isApplyingRemoteState=true;const previousPeople=new Map(persons.map(p=>[C.norm(p.name),p]));applyLoadedState(C.clone(state));persons=persons.map(p=>{const old=previousPeople.get(C.norm(p.name));if(!old)return p;for(const k of Object.keys(old))if(!Object.hasOwn(p,k))delete old[k];return Object.assign(old,p);});livePersonCounters.clear();for(const p of state.persons||[])livePersonCounters.set(p.name,C.clone(p));liveCountersReady=true;if(render)renderAll();cache();}finally{isApplyingRemoteState=old;}
@@ -291,7 +291,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     const s=current;
     let outbox;
     try{
-      outbox=C.normalizeGameData(JSON.parse(localStorage.getItem(key(club))||'null'));
+      outbox=C.normalizeGameData(KCLocalStore.getJSON(key(club)));
       if(!navigator.onLine)throw Error('Tablet ist offline');
       const saved=C.normalizeGameData(await cloudRequest(raw.initializeSharedState(club,defaults,id())));
       if(current!==s)return false;
@@ -479,7 +479,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
       if(current!==s||!s.directConflict||s.uploading||s.recovering)return false;
       s.recovering=true;status();
       try{
-        const stored=localStorage.getItem(key(s.club)),outbox=JSON.parse(stored||'null'),first=outbox?.inflight;
+        const stored=localStorage.getItem(key(s.club)),outbox=KCLocalStore.decode(stored),first=outbox?.inflight;
         if(!first||first.opId!==s.inflight?.opId||outbox.pending?.opId!==s.pending?.opId)
           throw Error('Die Warteschlange hat sich geändert. Bitte Seite neu laden.');
         const saved=await cloudRequest(raw.readTabletDocument(s.club,'clubs/'+s.club+'/state/current'));
@@ -488,11 +488,11 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
         if(!saved?.syncInitialized||!Array.isArray(saved.persons)||
            s.eveningConflict&&(!saved.currentEveningStartedAt||saved.currentEveningStartedAt===first.expectedEvening))
           throw Error('Der bestätigte Firebase-Stand konnte nicht ermittelt werden.');
-        const archives=JSON.parse(localStorage.getItem(recoveryKey(s.club))||'[]');
+        const archives=KCLocalStore.getJSON(recoveryKey(s.club),[]);
         if(!archives.some(row=>row.tabletOutbox.inflight.opId===first.opId&&row.tabletOutbox.pending?.opId===outbox.pending?.opId)){
           archives.push({savedAt:new Date().toISOString(),firebaseEvening:saved.currentEveningStartedAt||'',
             firebaseSequence:Number(saved.tabletSequence)||0,tabletOutbox:outbox});
-          localStorage.setItem(recoveryKey(s.club),JSON.stringify(archives));
+          KCLocalStore.setJSON(recoveryKey(s.club),archives);
         }
         s.hasRecoveryArchive=true;
         const cloudSequence=Number(saved.tabletSequence)||0;
