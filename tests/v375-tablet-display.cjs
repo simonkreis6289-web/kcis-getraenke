@@ -19,11 +19,12 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
    });assert.deepEqual(issues,[],`${width}x${height} ${percent}% ${view}`);
   }
   await page.evaluate(()=>displaySample('settings'));
-  for(const id of ['lotterie-throw-modal','drink-modal','free-strafe-modal','tiberius-throw-modal','quick-penalty-modal','table-assignment-modal','member-profile-modal']){
+  for(const id of ['round-modal','lotterie-throw-modal','drink-modal','free-strafe-modal','tiberius-throw-modal','quick-penalty-modal','table-assignment-modal','member-profile-modal']){
    const exists=await page.locator('#'+id).count();if(!exists)continue;
    await page.evaluate(id=>document.getElementById(id).classList.remove('hidden'),id);
    const popup=await page.locator('#'+id+' .modal').evaluate(el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,scroll:el.scrollWidth,width:el.clientWidth};});
    assert(popup.left>=-1&&popup.right<=width+1&&popup.top>=-1&&popup.bottom<=height+1&&popup.scroll<=popup.width+2,`${id} ${width}x${height} ${percent}% `+JSON.stringify(popup));
+   const overlaps=await page.locator('#'+id+' .counter').evaluateAll(nodes=>nodes.some(node=>{const parts=[...node.children].map(el=>el.getBoundingClientRect());return parts.some((a,i)=>parts.slice(i+1).some(b=>Math.min(a.right,b.right)-Math.max(a.left,b.left)>1&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>1));}));assert(!overlaps,id+' popup counters overlap');
    await page.evaluate(id=>document.getElementById(id).classList.add('hidden'),id);
   }
  }

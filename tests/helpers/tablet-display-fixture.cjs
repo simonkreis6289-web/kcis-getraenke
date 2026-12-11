@@ -16,6 +16,7 @@ async function populated(count=8){
  a.run('lotterieState.columnCount=8;lotterieState.columns=[.5,1,1.5,2,2.5,3,4,5];');await a.c.startLotterieGameFinal('Julian');
  a.c.openLotterieThrowModal('Julian',0);
  const lottery=a.document.getElementById('lotterie-throw-modal');lottery.classList.add('hidden');
+ a.c.openRoundModal();a.document.getElementById('round-person-select').value='Julian';a.c.handleRoundPersonChange();a.document.getElementById('round-modal').classList.add('hidden');
  return a.document.toString();
 }
 module.exports={populated};
