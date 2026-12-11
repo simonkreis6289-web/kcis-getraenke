@@ -270,18 +270,22 @@ test('dashboard indicator stays blue on a direct link independently of Firebase 
  f.status('Keine Internetverbindung');assert.equal(dot.className,'dot');
 });
 
-test('Abschreibung fits the board inside the padded stage even on browsers without :has',()=>{
- const html=read('dashboard.html'),{document}=parseHTML('<div id="game-body" class="has-abschreibung-board"><div class="tv-board"><div class="abschreibung-tv-layout"></div></div></div>');
- const area=document.getElementById('game-body'),board=area.querySelector('.tv-board'),layout=board.firstElementChild;
+test('Abschreibung fits the board inside the padded stage without shrinking text or requiring :has',()=>{
+ const html=read('dashboard.html'),{document}=parseHTML('<div id="game-body" class="has-abschreibung-board"><div class="tv-board"><div class="abschreibung-tv-layout"><div class="abschreibung-tv-stand">'+Array.from({length:8},()=>'<div class="abschreibung-row"></div>').join('')+'</div><div class="abschreibung-chart">'+Array.from({length:8},()=>'<div data-abschreibung-column></div>').join('')+'</div></div></div></div>');
+ const area=document.getElementById('game-body'),board=area.querySelector('.tv-board');
  Object.defineProperties(area,{clientHeight:{value:420},clientWidth:{value:700}});
- Object.defineProperties(board,{scrollHeight:{get:()=>Math.max(560,Number.parseFloat(layout.style.minHeight)||0)+30},scrollWidth:{value:650}});
- Object.defineProperty(layout,'offsetHeight',{get:()=>Math.max(560,Number.parseFloat(layout.style.minHeight)||0)});
+ Object.defineProperties(board.querySelector('.abschreibung-tv-stand'),{clientHeight:{value:350},clientWidth:{value:220}});
+ Object.defineProperty(board.querySelector('.abschreibung-chart'),'clientWidth',{value:440});
  const context={document,fitInProgress:false,getComputedStyle:()=>({paddingTop:'8px',paddingBottom:'8px',paddingLeft:'8px',paddingRight:'8px'})};
  vm.createContext(context);
- vm.runInContext(html.slice(html.indexOf('function fitTvBoard(){'),html.indexOf("if(typeof ResizeObserver!=='undefined')")),context);
+ vm.runInContext(html.slice(html.indexOf('function fitAbschreibungBoard('),html.indexOf('function fitVegasBoard('))+html.slice(html.indexOf('function fitTvBoard(){'),html.indexOf("if(typeof ResizeObserver!=='undefined')")),context);
  context.fitTvBoard();
- assert(Number(board.style.zoom)<1);
- assert(board.scrollHeight*Number(board.style.zoom)<=420-16);
+ assert.equal(board.style.zoom,'1','readable text is not shrunk with the entire board');
+ assert.equal(parseFloat(board.style.height),420-16-2);
+ assert.equal(board.style.width,'100%');
+ assert(board.classList.contains('abschreibung-fit-board'));
+ assert(parseFloat(board.style.getPropertyValue('--abschreibung-row-font'))>=10);
+ assert(parseFloat(board.style.getPropertyValue('--abschreibung-chart-font'))>=20);
  assert.match(html,/#game-body\.has-abschreibung-board\{overflow:hidden/);
 });
 
