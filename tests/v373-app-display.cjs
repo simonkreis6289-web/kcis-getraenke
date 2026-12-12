@@ -8,16 +8,16 @@ function fixture({saved,blocked=false,application='main'}={}){
  return {document,c,storage,writes,set};
 }
 test('display size defaults to 100, updates immediately in 5% steps, resets and stores only an app-local key',()=>{
- const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.5');
- a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'2.025');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
+ const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1');
+ a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.35');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
  const reload=fixture({saved:a.storage.get(key)});assert.equal(reload.document.getElementById('app-display-size').value,'135');
  reload.document.getElementById('app-display-reset').click();assert.equal(reload.storage.get(key),'100');
  assert(a.writes.every(([k])=>k===key));assert.equal(a.document.documentElement.dataset.appWidth,'compact');
- a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'compact');a.set(180);assert.equal(a.document.documentElement.dataset.appWidth,'phone');assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
+ a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'wide');a.set(180);assert.equal(a.document.documentElement.dataset.appWidth,'compact');assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
 });
 test('invalid local values fall back safely and unavailable storage still permits immediate adjustment',()=>{
  for(const saved of ['bad','0','-1','181','Infinity','NaN','',null])assert.equal(fixture({saved}).document.getElementById('app-display-size').value,'100');
- const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.875');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
+ const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.25');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
 });
 test('main-app display code and styles are isolated from dashboard and both station entry points',()=>{
  const a=fixture({application:'dashboard',saved:'180'});assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),undefined);assert.equal(a.writes.length,0);
@@ -45,7 +45,8 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
     const out=[];for(const el of document.querySelectorAll('body *')){
      const style=getComputedStyle(el),rect=el.getBoundingClientRect();
      if(!rect.width||!rect.height||style.display==='none'||style.visibility==='hidden'||el.closest('.side-nav,.kc-fixed-table-header,[data-content-measure],.club-editor-measure'))continue;
-     if(rect.right>innerWidth+2||rect.left < -2)out.push((el.id||el.className||el.tagName)+' outside viewport');
+     const scroller=el.parentElement?.closest('.drinks-table-wrap'),nativeScroll=scroller&&scroller.scrollWidth>scroller.clientWidth+1&&getComputedStyle(scroller).overflowX==='auto';
+     if((rect.right>innerWidth+2||rect.left < -2)&&!nativeScroll)out.push((el.id||el.className||el.tagName)+' outside viewport');
      if(el.matches('.quick-penalty-bar button,.kc-admin-tab,.game-input-panel .gi-throw,.header-menu-button,.counter-btn,#app-display-size,#app-display-reset')&&(rect.width<43.5||rect.height<43.5))out.push((el.id||el.className)+' touch target '+rect.width+'x'+rect.height);
     }return out.slice(0,12);
    });
@@ -55,7 +56,7 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   const fits=await page.locator('#drink-modal .modal').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.scrollWidth<=el.clientWidth+1;});
   assert(fits,`popup ${width}x${height} ${percent}%`);
  }
- await page.setViewportSize({width:3900,height:1000});
+ await page.setViewportSize({width:2600,height:1000});
  await page.evaluate(()=>{
   const table=document.getElementById('drinks-header').closest('table');
   for(const row of table.rows)while(row.cells.length>3)row.lastElementChild.remove();

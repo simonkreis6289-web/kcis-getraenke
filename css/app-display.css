@@ -1,9 +1,9 @@
 /* Main app only: readable defaults are independent of the optional local size. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  zoom: var(--app-display-scale, 1.5);
-  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1.5)));
-  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1.5)));
+  zoom: var(--app-display-scale, 1);
+  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1)));
+  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1)));
 }
 html[data-kc-application="main"] body { min-height: var(--app-viewport-height, 100dvh); }
 html[data-kc-application="main"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) {
@@ -267,3 +267,43 @@ html[data-kc-application="main"][data-app-width=phone] .app-display-control { fl
 html[data-kc-application="main"][data-app-width=phone] #app-display-size { flex-basis: 100%; }
 html[data-kc-application="main"] #seat-plan-progress { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 html[data-kc-application="main"] #table-assignment-modal .modal { max-height: calc(var(--app-viewport-height,100dvh) - 24px); }
+
+/* Restore the established tablet matrix and single-row toolbars. */
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .drinks-table {
+  display: table; width: 100%; table-layout: fixed;
+  min-width: var(--app-booking-min-width,0px)!important;
+}
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) :is(th,td) { padding: 8px 2px; font-size: 18px; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th { font-size: 14px; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .name-col { width: 160px; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .pname { font-size: 18px; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .table-avatar { width: 36px; height: 36px; min-width: 36px; }
+html[data-kc-application="main"] #tab-strafen-uebersicht .quick-penalty-column { width: calc(var(--app-booking-touch) + 26px); min-width: 0; }
+html[data-kc-application="main"] #tab-strafen-uebersicht .manual-penalty-column { width: calc(var(--app-booking-touch)*2 + 28px); min-width: 0; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter { gap: 2px; grid-template-columns: var(--app-booking-touch) 20px var(--app-booking-touch)!important; }
+html[data-kc-application="main"] #tab-strafen-uebersicht .quick-penalty-column .counter { grid-template-columns: var(--app-booking-touch) 20px!important; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { font-size: 18px; grid-column: auto; grid-row: auto; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-btn { grid-column: auto; grid-row: auto; }
+
+/* The six main menu buttons keep their size; expanding a group never shrinks them. */
+html[data-kc-application="main"] .side-nav .side-menu-item { width: 180px; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 360px; }
+html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 100px; }
+html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 20px; }
+html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 32px; }
+html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 44px; font-size: 18px; padding: 8px; }
+
+html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 12px; padding: 10px 12px; }
+html[data-kc-application="main"][data-app-width=wide] .stat { min-width: 0; flex: 0 1 auto; }
+html[data-kc-application="main"][data-app-width=wide] .stat-val { font-size: 21px; }
+html[data-kc-application="main"][data-app-width=wide] .stat-label { font-size: 13px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app { flex-wrap: nowrap; margin-left: auto; gap: 6px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,60px); gap: 4px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter { min-height: 44px; grid-template-columns: 18px minmax(0,1fr); padding: 3px; gap: 1px 3px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter :is(strong,svg) { font-size: 18px; width: 18px; height: 18px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter strong { width: auto; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter span { font-size: 12px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 44px; padding: 4px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
+html[data-kc-application="main"][data-app-width=wide] .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
+html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 72px; gap: 6px; max-height: none; overflow: visible; padding-right: 0; }

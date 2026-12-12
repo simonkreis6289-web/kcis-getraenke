@@ -57,7 +57,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: google-chrome --version
-      - run: node --test tests/v373-app-display.cjs tests/v375-tablet-display.cjs tests/v376-tablet-baseline.cjs
+      - run: node --test tests/v373-app-display.cjs tests/v375-tablet-display.cjs tests/v376-tablet-baseline.cjs tests/v377-tablet-structure.cjs
   station-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 8

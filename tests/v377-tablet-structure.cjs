@@ -1,0 +1,68 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const executable=process.env.CHROMIUM_PATH;
+
+test('tablet at 100% keeps one status row, one menu-band row, large complete menus and one penalty row per person',{
+  skip:!executable&&'Working Chromium required',timeout:120000
+},async()=>{
+  const {isolated}=require('./helpers/app-display-fixture.cjs');
+  const html=isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16));
+  const browser=await require('playwright').chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
+  try{
+    const page=await browser.newPage({viewport:{width:1722,height:950},deviceScaleFactor:1200/1033,isMobile:true,hasTouch:true});
+    await page.route('**/*',route=>route.abort());
+    await page.setContent(html,{waitUntil:'domcontentloaded'});
+    await page.evaluate(()=>{
+      const slider=document.getElementById('app-display-size');slider.value='100';slider.dispatchEvent(new Event('input'));
+      document.getElementById('stat-bahnzeit').textContent='24:55:44';
+      document.getElementById('stat-bahnpreis').textContent='175,00 €';
+      document.getElementById('stat-strafen').textContent='200,70 €';
+      document.getElementById('stat-gosseking').textContent='Marcel';
+      displaySample('settings');
+    });
+    const status=await page.locator('.status-bar').evaluate(bar=>{
+      const boxes=[...bar.children].map(el=>el.getBoundingClientRect());
+      return {centers:boxes.map(r=>r.top+r.height/2),overflow:bar.scrollWidth-bar.clientWidth,height:bar.getBoundingClientRect().height};
+    });
+    assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
+    assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
+    const tabs=await page.locator('.kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
+    assert(Math.max(...tabs.tops)-Math.min(...tabs.tops)<2,JSON.stringify(tabs));
+    assert(tabs.overflow<=1,'menu band must fit without horizontal scrolling: '+JSON.stringify(tabs));
+    for(const expanded of [false,true]){
+      await page.evaluate(expanded=>{
+        const nav=document.querySelector('.side-nav');nav.classList.add('menu-open');
+        for(const item of nav.querySelectorAll('.side-menu-item')){
+          item.classList.remove('expanded');item.querySelector('.side-submenu').classList.add('hidden');
+        }
+        if(expanded){nav.firstElementChild.classList.add('expanded');nav.querySelector('.side-submenu').classList.remove('hidden');}
+      },expanded);
+      const menu=await page.locator('.side-nav').evaluate(nav=>{
+        const r=nav.getBoundingClientRect();return {top:r.top,bottom:r.bottom,viewport:innerHeight,overflowY:nav.scrollHeight-nav.clientHeight,overflowX:nav.scrollWidth-nav.clientWidth,
+          buttons:[...nav.querySelectorAll('.side-menu-head')].map(button=>{const b=button.getBoundingClientRect();return {width:b.width,height:b.height};})};
+      });
+      assert(menu.top>=0&&menu.bottom<=menu.viewport+1,JSON.stringify(menu));
+      assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=99&&b.width>=175),'main menu buttons keep their full size: '+JSON.stringify(menu));
+    }
+    await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
+    const matrix=await page.locator('#strafen-header').evaluate(head=>{
+      const table=head.closest('table'),wrap=table.closest('.drinks-table-wrap');
+      return {display:getComputedStyle(table).display,headDisplay:getComputedStyle(table.tHead).display,reflow:table.dataset.appReflow,overflow:wrap.scrollWidth-wrap.clientWidth,
+        rows:[...table.tBodies[0].rows].map(row=>{const r=row.getBoundingClientRect();return {display:getComputedStyle(row).display,cellTops:[...row.cells].map(cell=>cell.getBoundingClientRect().top-r.top)};})};
+    });
+    assert.equal(matrix.display,'table');assert.equal(matrix.headDisplay,'table-header-group');assert.equal(matrix.reflow,'false');
+    assert.equal(matrix.rows.length,15,'one original table row for each of the 15 penalty participants');
+    assert(matrix.rows.every(row=>row.display==='table-row'&&row.cellTops.every(top=>Math.abs(top)<1)),JSON.stringify(matrix));
+    assert(matrix.overflow<=1,'complete catalog fits on the tablet at 100%: '+JSON.stringify(matrix));
+    // These are view-only operations: the original data and booking handlers remain.
+    assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
+    if(process.env.TABLET_SCREENSHOT_DIR){
+      fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});
+      await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/penalties.png'});
+      await page.evaluate(()=>displaySample('settings'));
+      await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/settings.png'});
+    }
+  }finally{await browser.close();}
+});
