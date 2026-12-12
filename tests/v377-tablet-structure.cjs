@@ -28,18 +28,20 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     });
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
+    assert(status.height>=73.5,'status bar gains a little height while retaining one row');
+    assert(await page.locator('#stat-strafen').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=23),'status values use the larger type');
     const labelsFit=await page.locator('.kc-counter-app .kc-counter :is(span,strong)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
     assert(labelsFit,'evening-counter labels and the actual sample counts must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
     assert(Math.max(...tabs.tops)-Math.min(...tabs.tops)<2,JSON.stringify(tabs));
     assert(tabs.overflow<=1,'menu band must fit without horizontal scrolling: '+JSON.stringify(tabs));
-    for(const expanded of [false,true]){
+    for(const expanded of [null,'organisation','getraenke','spiele','strafen','auswertung']){
       await page.evaluate(expanded=>{
         const nav=document.querySelector('.side-nav');nav.classList.add('menu-open');
         for(const item of nav.querySelectorAll('.side-menu-item')){
           item.classList.remove('expanded');item.querySelector('.side-submenu')?.classList.add('hidden');
         }
-        if(expanded){nav.firstElementChild.classList.add('expanded');nav.querySelector('.side-submenu').classList.remove('hidden');}
+        if(expanded){const item=nav.querySelector('[data-main="'+expanded+'"]');item.classList.add('expanded');item.querySelector('.side-submenu').classList.remove('hidden');}
       },expanded);
       const menu=await page.locator('.side-nav').evaluate(nav=>{
         const r=nav.getBoundingClientRect();return {top:r.top,bottom:r.bottom,viewport:innerHeight,overflowY:nav.scrollHeight-nav.clientHeight,overflowX:nav.scrollWidth-nav.clientWidth,
@@ -49,7 +51,11 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
       assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
       assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
-      assert(menu.buttons.every(b=>b.height>=87&&b.width>=175),'main menu buttons keep their full size: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=87&&b.width>=195),'main menu buttons keep their larger size: '+JSON.stringify(menu));
+      if(expanded){
+        const submenu=await page.locator('.side-menu-item.expanded .side-submenu button').evaluateAll(nodes=>nodes.map(el=>({height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})));
+        assert(submenu.every(b=>b.height>=47.5&&b.font>=20),'submenu buttons are larger as well: '+JSON.stringify(submenu));
+      }
     }
     await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
     const matrix=await page.locator('#strafen-header').evaluate(head=>{
@@ -63,6 +69,17 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     assert.equal(matrix.rows.length,15,'one original table row for each of the 15 penalty participants');
     assert(matrix.rows.every(row=>row.display==='table-row'&&row.cellTops.every(top=>Math.abs(top)<1)),JSON.stringify(matrix));
     assert(matrix.overflow<=1,'complete catalog fits on the tablet at 100%: '+JSON.stringify(matrix));
+    const spacing=await page.evaluate(()=>{
+      const rows=[...document.querySelectorAll('#strafen-body tr')];
+      const after=rows.map(row=>row.getBoundingClientRect().height);
+      const columns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);
+      const old=document.createElement('style');old.textContent='#tab-strafen-uebersicht tbody td {padding-top:8px!important;padding-bottom:8px!important}';document.head.append(old);
+      const before=rows.map(row=>row.getBoundingClientRect().height);
+      const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
+      return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns};
+    });
+    assert(spacing.delta.every(delta=>Math.abs(delta-4)<.25),'each player row grows by only 4px: '+JSON.stringify(spacing.delta));
+    assert.deepEqual(spacing.columns,spacing.previousColumns,'the accepted penalty columns retain their widths');
     // These are view-only operations: the original data and booking handlers remain.
     assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
     if(process.env.TABLET_SCREENSHOT_DIR){
