@@ -55,7 +55,7 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   const fits=await page.locator('#drink-modal .modal').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.scrollWidth<=el.clientWidth+1;});
   assert(fits,`popup ${width}x${height} ${percent}%`);
  }
- await page.setViewportSize({width:2600,height:1000});
+ await page.setViewportSize({width:3900,height:1000});
  await page.evaluate(()=>{
   const table=document.getElementById('drinks-header').closest('table');
   for(const row of table.rows)while(row.cells.length>3)row.lastElementChild.remove();
