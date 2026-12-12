@@ -20,7 +20,7 @@ function app(width=1722,height=1033,saved='100') {
 
 test('tablet baseline, percentage, layout width and dialog height share one scale',()=>{
   const a=app(),root=a.document.documentElement;
-  for(const [percent,scale] of [[80,1.2],[100,1.5],[130,1.95],[180,2.7]]){
+  for(const [percent,scale] of [[80,.8],[100,1],[130,1.3],[180,1.8]]){
     a.set(percent);
     assert.equal(Number(root.style.getPropertyValue('--app-display-scale')),scale);
     assert.equal(parseFloat(root.style.getPropertyValue('--app-viewport-width')),1722/scale);
@@ -28,11 +28,11 @@ test('tablet baseline, percentage, layout width and dialog height share one scal
     assert.equal(a.document.getElementById('app-display-percent').textContent,percent+' %');
   }
   a.document.getElementById('app-display-reset').click();
-  assert.equal(root.style.getPropertyValue('--app-display-scale'),'1.5');
+  assert.equal(root.style.getPropertyValue('--app-display-scale'),'1');
   assert.equal(root.dataset.appWidth,'wide');
   assert.equal(app(1033,1722).document.documentElement.dataset.appWidth,'compact');
   const laptop=app(1366,768,'80');
-  assert.equal(laptop.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.2');
+  assert.equal(laptop.document.documentElement.style.getPropertyValue('--app-display-scale'),'0.8');
 });
 
 const executable=process.env.CHROMIUM_PATH;
@@ -56,8 +56,8 @@ test('rendered tablet controls scale together at 80/100/130%, in mobile and desk
           return {height:button.getBoundingClientRect().height,minHeight:getComputedStyle(button).minHeight,zoom:Number(getComputedStyle(document.documentElement).zoom),width:parseFloat(document.documentElement.style.getPropertyValue('--app-viewport-width')),inner:innerWidth};
         },percent);
       }
-      assert.equal(sizes[100].zoom,1.5);
-      assert(sizes[100].height>=83.5,'the complete 56px control is enlarged at the tablet baseline: '+JSON.stringify(sizes));
+      assert.equal(sizes[100].zoom,1);
+      assert(sizes[100].height>=55.5,'the 56px control is visible at the unmodified baseline: '+JSON.stringify(sizes));
       for(const percent of [80,130]){
         assert(Math.abs(sizes[percent].height/sizes[100].height-percent/100)<.01,JSON.stringify(sizes));
         assert(Math.abs(sizes[percent].width-sizes[percent].inner/sizes[percent].zoom)<.1);

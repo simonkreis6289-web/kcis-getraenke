@@ -5,7 +5,7 @@ async function populated(count=8){
  const sampleNames=['Julian','Marcel','Marco','David','Daniel','Simon','Alex','Marius','Alexander Mustermann','Spieler mit langem Namen','Nico','Peter','Jörg','André','Gastkegler','Sauftourist'];
  persons=Array.from({length:${count}},(_,i)=>({...JSON.parse(JSON.stringify(persons[0])),name:sampleNames[i],tisch:i%2?'T2':'T1',arrivalTime:'20:28',isGuest:i===14,isDrinksOnly:i===15}));
  seatingOrder=Array(16).fill('');persons.filter(p=>!p.isDrinksOnly).forEach((p,i)=>{seatingOrder[(i%2?8:0)+Math.floor(i/2)]=p.name;});
- const samplePenalties=['Gosse','9er','Kranz','Durchgeworfen','Klingel','1. Verlierer','2. Verlierer','3. Verlierer','Kugel bringen','Lustwurf','Schnapszahl','Verspätet','Handy am Tisch','Sonstige Strafe'];
+ const samplePenalties=['Gosse','9er','Kranz','Durchgeworfen','Klingel','1. Verlierer','2. Verlierer','3. Verlierer','Kugel bringen','Lustwurf','Schnapszahl','Kugel fällt','Verhungern','Anschreiben'];
  STRAFEN=samplePenalties.map((label,i)=>({key:'s'+i,label}));strafPrices=Object.fromEntries(STRAFEN.map(s=>[s.key,.5]));
  persons.forEach(p=>{p.strafen=Object.fromEntries(STRAFEN.map((s,i)=>[s.key,i%3]));});
  DRINKS=Array.from({length:10},(_,i)=>({key:'d'+i,label:'Getränk '+(i+1),price:2.5}));

@@ -4,9 +4,8 @@
   const root = document.documentElement;
   if (root.dataset.kcApplication !== 'main') return;
   const key = 'kcis_main_display_percent_v1';
-  // The tablet is the reference device. The user's percentage adjusts this
-  // common baseline, including controls whose sizes are still specified in px.
-  const baseline = 1.5;
+  // Preserve the established layout at 100%; the local slider is optional.
+  const baseline = 1;
   function normalize(value) {
     if (value === null || value === '' || !Number.isFinite(Number(value))) return 100;
     const number = Number(value);
@@ -21,6 +20,7 @@
     // including desktop user agents in a tablet's PC mode. No UA/device guessing.
     const width = window.innerWidth / factor;
     root.dataset.appWidth = width < 600 ? 'phone' : width < 1100 ? 'compact' : 'wide';
+    root.dataset.appToolbar = width >= 1500 ? 'single' : 'wrap';
     root.style.setProperty('--app-viewport-width', width + 'px');
     root.style.setProperty('--app-viewport-height', window.innerHeight / factor + 'px');
     reflowTables();
@@ -54,20 +54,23 @@
       // A button's grid track must fit the actual touch target, including the
       // compact penalty columns (one minus button) and manual +/- counters.
       const minimum = booking ? Array.from(head.children, (cell, index) => {
-        if (!index) return 10 * rem;
-        if (cell.classList.contains('quick-penalty-column')) return touch + 2.8 * rem;
-        if (cell.classList.contains('manual-penalty-column') || head.id === 'drinks-header' && cell.classList.contains('drink-col')) return touch * 2 + 3.2 * rem;
-        return 5 * rem;
+        if (!index) return 160;
+        if (cell.classList.contains('quick-penalty-column')) return touch + 26;
+        if (cell.classList.contains('manual-penalty-column') || head.id === 'drinks-header' && cell.classList.contains('drink-col')) return touch * 2 + 28;
+        return 100;
       }).reduce((sum, width) => sum + width, 0) : table.closest('#lotterie-board') ? 11 * rem + (head.children.length - 1) * 4.4 * rem : head.children.length * 100;
+      if (booking) {
+        // Booking matrices always keep one table row per person. Narrow devices
+        // scroll the original matrix instead of turning cells into cards.
+        table.dataset.appReflow = 'false';
+        table.style.setProperty('--app-booking-min-width', minimum + 'px');
+        continue;
+      }
       const wrap = table.closest('.drinks-table-wrap,.game-table-scroll,.modal');
       const room = wrap?.clientWidth || available;
       const width = Math.min(available, room);
       table.dataset.appReflow = String(width < minimum);
-      if (booking) {
-        const columns = Math.max(1, Math.floor((width - 10 * rem - 2 * rem) / (touch * 2 + 3.2 * rem + .6 * rem)));
-        table.style.setProperty('--app-booking-columns', String(columns));
-        table.style.setProperty('--app-booking-rows', String(Math.ceil((head.children.length - 1) / columns)));
-      }
+
     }
   }
   function labelTables() {

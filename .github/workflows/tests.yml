@@ -49,6 +49,7 @@ jobs:
     timeout-minutes: 8
     env:
       CHROMIUM_PATH: /usr/bin/google-chrome
+      TABLET_SCREENSHOT_DIR: tablet-layout-previews
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -57,7 +58,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: google-chrome --version
-      - run: node --test tests/v373-app-display.cjs tests/v375-tablet-display.cjs tests/v376-tablet-baseline.cjs
+      - run: node --test tests/v373-app-display.cjs tests/v375-tablet-display.cjs tests/v376-tablet-baseline.cjs tests/v377-tablet-structure.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tablet-layout-previews
+          path: tablet-layout-previews/
+          retention-days: 7
   station-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 8

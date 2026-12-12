@@ -11,7 +11,8 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
    const issues=await page.evaluate(()=>{
     const out=[];for(const el of document.querySelectorAll('body *')){
      const r=el.getBoundingClientRect(),css=getComputedStyle(el);if(!r.width||!r.height||css.visibility==='hidden'||el.closest('.side-nav,.kc-fixed-table-header,[data-content-measure],.club-editor-measure'))continue;
-     if(r.left < -2 || r.right>innerWidth+2)out.push((el.id||el.className||el.tagName)+' outside viewport');
+     const scroller=el.parentElement?.closest('.drinks-table-wrap'),nativeScroll=scroller&&scroller.scrollWidth>scroller.clientWidth+1&&getComputedStyle(scroller).overflowX==='auto';
+     if((r.left < -2 || r.right>innerWidth+2)&&!nativeScroll)out.push((el.id||el.className||el.tagName)+' outside viewport');
      if(el.matches('.counter,.seat-pool-person,.seating-chair,.person-card,.game-cell-btn')&&el.scrollWidth>el.clientWidth+2)out.push((el.id||el.className)+' content clipped');
      if(el.matches('.counter')){const nodes=[...el.children].map(c=>c.getBoundingClientRect());for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++)if(Math.min(nodes[i].right,nodes[j].right)-Math.max(nodes[i].left,nodes[j].left)>1&&Math.min(nodes[i].bottom,nodes[j].bottom)-Math.max(nodes[i].top,nodes[j].top)>1)out.push('counter overlap');}
      if(el.matches('.counter-btn,.seat-pool-person,.seating-chair,.game-cell-btn,.quick-penalty-bar button')&&(r.width<43.5||r.height<43.5))out.push('small touch target '+el.className);
@@ -30,10 +31,10 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
  }
  assert.deepEqual([...failures.values()],[]);
  await page.setViewportSize({width:2000,height:1200});await page.evaluate(()=>{const el=document.getElementById('app-display-size');el.value='100';el.dispatchEvent(new Event('input'));displaySample('attendance');});
- assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).fontSize),'20px');assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).zoom),'1.5');
+ assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).fontSize),'20px');assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).zoom),'1');
  assert(await page.locator('.person-name').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
  await page.evaluate(()=>displaySample('seating'));assert(await page.locator('.seat-plan-name').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));assert(await page.locator('.seating-chair').first().evaluate(el=>el.getBoundingClientRect().height>=76));
- await page.evaluate(()=>displaySample('penalties'));assert.equal(await page.locator('#strafen-header').evaluate(el=>el.closest('table').dataset.appReflow),'true','large tablet controls reflow instead of shrinking the full penalty matrix');
+ await page.evaluate(()=>displaySample('penalties'));assert.equal(await page.locator('#strafen-header').evaluate(el=>el.closest('table').dataset.appReflow),'false','booking tables preserve their original single-row matrix');
  await page.evaluate(()=>displaySample('lotterie'));assert.equal(await page.locator('#lotterie-board table').getAttribute('data-app-reflow'),'false');assert.equal(await page.locator('#lotterie-board tbody tr').count(),15);
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
