@@ -8,16 +8,16 @@ function fixture({saved,blocked=false,application='main'}={}){
  return {document,c,storage,writes,set};
 }
 test('display size defaults to 100, updates immediately in 5% steps, resets and stores only an app-local key',()=>{
- const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1');
- a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.35');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
+ const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.5');
+ a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'2.025');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
  const reload=fixture({saved:a.storage.get(key)});assert.equal(reload.document.getElementById('app-display-size').value,'135');
  reload.document.getElementById('app-display-reset').click();assert.equal(reload.storage.get(key),'100');
  assert(a.writes.every(([k])=>k===key));assert.equal(a.document.documentElement.dataset.appWidth,'compact');
- a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'wide');a.set(180);assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
+ a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'compact');a.set(180);assert.equal(a.document.documentElement.dataset.appWidth,'phone');assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
 });
 test('invalid local values fall back safely and unavailable storage still permits immediate adjustment',()=>{
  for(const saved of ['bad','0','-1','181','Infinity','NaN','',null])assert.equal(fixture({saved}).document.getElementById('app-display-size').value,'100');
- const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.25');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
+ const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.875');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
 });
 test('main-app display code and styles are isolated from dashboard and both station entry points',()=>{
  const a=fixture({application:'dashboard',saved:'180'});assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),undefined);assert.equal(a.writes.length,0);
@@ -55,7 +55,7 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   const fits=await page.locator('#drink-modal .modal').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&el.scrollWidth<=el.clientWidth+1;});
   assert(fits,`popup ${width}x${height} ${percent}%`);
  }
- await page.setViewportSize({width:2600,height:1000});
+ await page.setViewportSize({width:3900,height:1000});
  await page.evaluate(()=>{
   const table=document.getElementById('drinks-header').closest('table');
   for(const row of table.rows)while(row.cells.length>3)row.lastElementChild.remove();
@@ -63,15 +63,15 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   for(let i=0;i<16;i++)body.append(row.cloneNode(true));
  });
  for(const percent of [80,100,180]){
-  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');window.scrollTo(0,1800);},String(percent));
+  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');const head=document.getElementById('drinks-header');window.scrollTo(0,scrollY+head.getBoundingClientRect().top+100);},String(percent));
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const pin=await page.evaluate(()=>{
    const layer=[...document.querySelectorAll('.kc-fixed-table-header')].find(el=>!el.hidden&&getComputedStyle(el).display!=='none');
-   if(!layer)return null;
+   if(!layer)return {missing:true,mode:document.documentElement.dataset.appWidth,scale:document.documentElement.style.getPropertyValue('--app-display-scale'),scroll:scrollY,heading:document.getElementById('drinks-header').getBoundingClientRect().toJSON()};
    const actual=layer.getBoundingClientRect(),wrap=document.querySelector('#tab-getraenke-uebersicht .drinks-table-wrap').getBoundingClientRect();
    return {left:actual.left,expected:wrap.left+1,width:actual.width,expectedWidth:wrap.width-2};
   });
-  assert(pin,'pinned booking header appears at '+percent+'%');assert(Math.abs(pin.left-pin.expected)<2,JSON.stringify(pin));assert(Math.abs(pin.width-pin.expectedWidth)<4,JSON.stringify(pin));
+  assert(pin&&!pin.missing,'pinned booking header appears at '+percent+'% '+JSON.stringify(pin));assert(Math.abs(pin.left-pin.expected)<2,JSON.stringify(pin));assert(Math.abs(pin.width-pin.expectedWidth)<4,JSON.stringify(pin));
  }
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.evaluate(()=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value='135';el.dispatchEvent(new Event('input'));});

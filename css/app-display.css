@@ -1,9 +1,9 @@
 /* Main app only: readable defaults are independent of the optional local size. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  zoom: var(--app-display-scale, 1);
-  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1)));
-  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1)));
+  zoom: var(--app-display-scale, 1.5);
+  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1.5)));
+  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1.5)));
 }
 html[data-kc-application="main"] body { min-height: var(--app-viewport-height, 100dvh); }
 html[data-kc-application="main"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) {
@@ -254,3 +254,16 @@ html[data-kc-application="main"] .modal .round-drink-name { flex: 1 1 8rem; font
 html[data-kc-application="main"] .modal .round-drink-row .counter { flex: none; }
 html[data-kc-application="main"] .modal { overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .modal-input-row label { white-space: normal; }
+
+/* A narrow phone at high zoom needs stacked header items, not a wider page. */
+html[data-kc-application="main"][data-app-width=phone] .app-header-identity { flex-wrap: wrap; gap: 8px; }
+html[data-kc-application="main"][data-app-width=phone] .app-header-title { flex: 1 1 100%; }
+html[data-kc-application="main"][data-app-width=phone] .status-bar { padding: 8px; }
+html[data-kc-application="main"][data-app-width=phone] .stat { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .stat-val { white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"][data-app-width=phone] .kc-operator-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"] .modal .modal-input-row label { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .app-display-control { flex-wrap: wrap; }
+html[data-kc-application="main"][data-app-width=phone] #app-display-size { flex-basis: 100%; }
+html[data-kc-application="main"] #seat-plan-progress { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"] #table-assignment-modal .modal { max-height: calc(var(--app-viewport-height,100dvh) - 24px); }
