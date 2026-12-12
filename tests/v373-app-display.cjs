@@ -63,7 +63,7 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   for(let i=0;i<16;i++)body.append(row.cloneNode(true));
  });
  for(const percent of [80,100,180]){
-  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');const head=document.getElementById('drinks-header');const sticky=document.querySelector('#app > header').getBoundingClientRect().height;window.scrollTo(0,scrollY+head.getBoundingClientRect().top-sticky+100);},String(percent));
+  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');const head=document.getElementById('drinks-header');window.scrollTo(0,scrollY+head.getBoundingClientRect().top+100);},String(percent));
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const pin=await page.evaluate(()=>{
    const layer=[...document.querySelectorAll('.kc-fixed-table-header')].find(el=>!el.hidden&&getComputedStyle(el).display!=='none');
