@@ -314,5 +314,5 @@ html[data-kc-application="main"] #tab-strafen-uebersicht th.drink-col:not(.quick
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { font-size: 14px; padding: 10px 6px; min-height: max(44px,calc(44px / var(--app-display-scale,1))); }
 
 html[data-kc-application="main"][data-app-toolbar=wrap] #main-verwaltung > .kc-admin-tabs { flex-wrap: wrap; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,72px); }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,76px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th { white-space: normal; overflow-wrap: anywhere; }

@@ -19,6 +19,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       document.getElementById('stat-bahnpreis').textContent='175,00 €';
       document.getElementById('stat-strafen').textContent='200,70 €';
       document.getElementById('stat-gosseking').textContent='Marcel';
+      document.querySelectorAll('.kc-counter-app .kc-counter strong').forEach((el,index)=>{el.textContent=['6','9','3','202','1.255'][index];});
       displaySample('settings');
     });
     const status=await page.locator('.status-bar').evaluate(bar=>{
@@ -27,8 +28,8 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     });
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
-    const labelsFit=await page.locator('.kc-counter-app .kc-counter span').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
-    assert(labelsFit,'evening-counter labels must fit their cells');
+    const labelsFit=await page.locator('.kc-counter-app .kc-counter :is(span,strong)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
+    assert(labelsFit,'evening-counter labels and the actual sample counts must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
     assert(Math.max(...tabs.tops)-Math.min(...tabs.tops)<2,JSON.stringify(tabs));
     assert(tabs.overflow<=1,'menu band must fit without horizontal scrolling: '+JSON.stringify(tabs));
