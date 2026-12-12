@@ -288,7 +288,7 @@ html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebe
 /* The six main menu buttons keep their size; expanding a group never shrinks them. */
 html[data-kc-application="main"] .side-nav .side-menu-item { width: 180px; }
 html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 360px; }
-html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 100px; }
+html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 88px; }
 html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 20px; }
 html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 32px; }
 html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 44px; font-size: 18px; padding: 8px; }
@@ -306,7 +306,7 @@ html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counte
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 44px; padding: 4px; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
-html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 72px; gap: 6px; max-height: none; overflow: visible; padding-right: 0; }
+html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 150px; gap: 6px; max-height: none; overflow: visible; padding-right: 0; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { min-width: 0; width: 20px; }
 html[data-kc-application="main"] #tab-getraenke-uebersicht th.drink-col { width: calc(var(--app-booking-touch)*2 + 28px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th.sum-col { width: 100px; }

@@ -46,8 +46,10 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
           buttons:[...nav.querySelectorAll('.side-menu-head')].map(button=>{const b=button.getBoundingClientRect();return {width:b.width,height:b.height};})};
       });
       assert(menu.top>=0&&menu.bottom<=menu.viewport+1,JSON.stringify(menu));
+      const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
+      assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
       assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
-      assert(menu.buttons.every(b=>b.height>=99&&b.width>=175),'main menu buttons keep their full size: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=87&&b.width>=175),'main menu buttons keep their full size: '+JSON.stringify(menu));
     }
     await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
     const matrix=await page.locator('#strafen-header').evaluate(head=>{
