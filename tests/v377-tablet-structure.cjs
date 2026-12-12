@@ -27,6 +27,8 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     });
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
+    const labelsFit=await page.locator('.kc-counter-app .kc-counter span').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
+    assert(labelsFit,'evening-counter labels must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
     assert(Math.max(...tabs.tops)-Math.min(...tabs.tops)<2,JSON.stringify(tabs));
     assert(tabs.overflow<=1,'menu band must fit without horizontal scrolling: '+JSON.stringify(tabs));
@@ -52,6 +54,8 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       return {display:getComputedStyle(table).display,headDisplay:getComputedStyle(table.tHead).display,reflow:table.dataset.appReflow,overflow:wrap.scrollWidth-wrap.clientWidth,
         rows:[...table.tBodies[0].rows].map(row=>{const r=row.getBoundingClientRect();return {display:getComputedStyle(row).display,cellTops:[...row.cells].map(cell=>cell.getBoundingClientRect().top-r.top)};})};
     });
+    const headingsFit=await page.locator('#strafen-header th').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
+    assert(headingsFit,'all table headings must remain fully readable');
     assert.equal(matrix.display,'table');assert.equal(matrix.headDisplay,'table-header-group');assert.equal(matrix.reflow,'false');
     assert.equal(matrix.rows.length,15,'one original table row for each of the 15 penalty participants');
     assert(matrix.rows.every(row=>row.display==='table-row'&&row.cellTops.every(top=>Math.abs(top)<1)),JSON.stringify(matrix));
