@@ -307,3 +307,8 @@ html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button {
 html[data-kc-application="main"][data-app-width=wide] .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
 html[data-kc-application="main"][data-app-width=wide] .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
 html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 72px; gap: 6px; max-height: none; overflow: visible; padding-right: 0; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { min-width: 0; width: 20px; }
+html[data-kc-application="main"] #tab-getraenke-uebersicht th.drink-col { width: calc(var(--app-booking-touch)*2 + 28px); }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th.sum-col { width: 100px; }
+html[data-kc-application="main"] #tab-strafen-uebersicht th.drink-col:not(.quick-penalty-column):not(.manual-penalty-column) { width: 100px; }
+html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { font-size: 14px; padding: 10px 6px; min-height: max(44px,calc(44px / var(--app-display-scale,1))); }

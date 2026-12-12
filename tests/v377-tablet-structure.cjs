@@ -27,7 +27,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     });
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
-    const tabs=await page.locator('.kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
+    const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
     assert(Math.max(...tabs.tops)-Math.min(...tabs.tops)<2,JSON.stringify(tabs));
     assert(tabs.overflow<=1,'menu band must fit without horizontal scrolling: '+JSON.stringify(tabs));
     for(const expanded of [false,true]){
