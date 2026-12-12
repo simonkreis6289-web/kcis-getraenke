@@ -34,7 +34,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       await page.evaluate(expanded=>{
         const nav=document.querySelector('.side-nav');nav.classList.add('menu-open');
         for(const item of nav.querySelectorAll('.side-menu-item')){
-          item.classList.remove('expanded');item.querySelector('.side-submenu').classList.add('hidden');
+          item.classList.remove('expanded');item.querySelector('.side-submenu')?.classList.add('hidden');
         }
         if(expanded){nav.firstElementChild.classList.add('expanded');nav.querySelector('.side-submenu').classList.remove('hidden');}
       },expanded);

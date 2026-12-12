@@ -20,6 +20,7 @@
     // including desktop user agents in a tablet's PC mode. No UA/device guessing.
     const width = window.innerWidth / factor;
     root.dataset.appWidth = width < 600 ? 'phone' : width < 1100 ? 'compact' : 'wide';
+    root.dataset.appToolbar = width >= 1500 ? 'single' : 'wrap';
     root.style.setProperty('--app-viewport-width', width + 'px');
     root.style.setProperty('--app-viewport-height', window.innerHeight / factor + 'px');
     reflowTables();
