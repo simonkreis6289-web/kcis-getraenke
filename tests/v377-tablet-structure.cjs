@@ -63,6 +63,8 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/penalties.png'});
       await page.evaluate(()=>displaySample('settings'));
       await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/settings.png'});
+      await page.evaluate(()=>document.querySelector('.side-nav').classList.add('menu-open'));
+      await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/menu.png'});
     }
   }finally{await browser.close();}
 });
