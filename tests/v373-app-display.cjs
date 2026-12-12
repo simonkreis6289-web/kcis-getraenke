@@ -8,16 +8,16 @@ function fixture({saved,blocked=false,application='main'}={}){
  return {document,c,storage,writes,set};
 }
 test('display size defaults to 100, updates immediately in 5% steps, resets and stores only an app-local key',()=>{
- const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1');
- a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.35');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
+ const a=fixture();assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.5');
+ a.set(135);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'2.025');assert.equal(a.document.getElementById('app-display-percent').textContent,'135 %');assert.equal(a.storage.get(key),'135');
  const reload=fixture({saved:a.storage.get(key)});assert.equal(reload.document.getElementById('app-display-size').value,'135');
  reload.document.getElementById('app-display-reset').click();assert.equal(reload.storage.get(key),'100');
  assert(a.writes.every(([k])=>k===key));assert.equal(a.document.documentElement.dataset.appWidth,'compact');
- a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'wide');a.set(180);assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
+ a.set(80);assert.equal(a.document.documentElement.dataset.appWidth,'compact');a.set(180);assert.equal(a.document.documentElement.dataset.appWidth,'phone');assert.equal(a.document.getElementById('app-display-percent').textContent,'180 %');
 });
 test('invalid local values fall back safely and unavailable storage still permits immediate adjustment',()=>{
  for(const saved of ['bad','0','-1','181','Infinity','NaN','',null])assert.equal(fixture({saved}).document.getElementById('app-display-size').value,'100');
- const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.25');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
+ const a=fixture({blocked:true});a.set(125);assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),'1.875');assert.match(a.document.getElementById('app-display-status').textContent,/nicht dauerhaft/);
 });
 test('main-app display code and styles are isolated from dashboard and both station entry points',()=>{
  const a=fixture({application:'dashboard',saved:'180'});assert.equal(a.document.documentElement.style.getPropertyValue('--app-display-scale'),undefined);assert.equal(a.writes.length,0);

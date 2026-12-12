@@ -4,7 +4,7 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
  const html=require('./helpers/app-display-fixture.cjs').isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16)),browser=await require('playwright').chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
  const page=await browser.newPage();await page.route('**/*',r=>r.abort());const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setContent(html,{waitUntil:'domcontentloaded'});
- for(const [width,height]of [[360,800],[844,390],[800,1280],[1280,800],[1366,768],[1600,960],[2000,1200]])for(const percent of [80,100,130,180]){
+ for(const [width,height]of [[360,800],[844,390],[800,1280],[1280,800],[1366,768],[1600,960],[1722,1033],[1033,1722],[2000,1200]])for(const percent of [80,100,130,180]){
   await page.setViewportSize({width,height});await page.evaluate(value=>{const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));},String(percent));
   for(const view of ['attendance','seating','penalties','drinks','lotterie','settings','boerse','tausend','poker','ansagen','haushoch','haustief']){
    await page.evaluate(v=>displaySample(v),view);
@@ -29,10 +29,10 @@ test('main-app defaults are readable at 100%; attendance, seating, Lotterie, boo
   }
  }
  await page.setViewportSize({width:2000,height:1200});await page.evaluate(()=>{const el=document.getElementById('app-display-size');el.value='100';el.dispatchEvent(new Event('input'));displaySample('attendance');});
- assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).fontSize),'20px');assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).zoom),'1');
+ assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).fontSize),'20px');assert.equal(await page.locator('html').evaluate(el=>getComputedStyle(el).zoom),'1.5');
  assert(await page.locator('.person-name').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));
  await page.evaluate(()=>displaySample('seating'));assert(await page.locator('.seat-plan-name').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=20));assert(await page.locator('.seating-chair').first().evaluate(el=>el.getBoundingClientRect().height>=76));
- await page.evaluate(()=>displaySample('penalties'));assert.equal(await page.locator('#strafen-header').evaluate(el=>el.closest('table').dataset.appReflow),'false','the full penalty matrix fits the large tablet viewport at 100%');
+ await page.evaluate(()=>displaySample('penalties'));assert.equal(await page.locator('#strafen-header').evaluate(el=>el.closest('table').dataset.appReflow),'true','large tablet controls reflow instead of shrinking the full penalty matrix');
  await page.evaluate(()=>displaySample('lotterie'));assert.equal(await page.locator('#lotterie-board table').getAttribute('data-app-reflow'),'false');assert.equal(await page.locator('#lotterie-board tbody tr').count(),15);
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

@@ -4,6 +4,9 @@
   const root = document.documentElement;
   if (root.dataset.kcApplication !== 'main') return;
   const key = 'kcis_main_display_percent_v1';
+  // The tablet is the reference device. The user's percentage adjusts this
+  // common baseline, including controls whose sizes are still specified in px.
+  const baseline = 1.5;
   function normalize(value) {
     if (value === null || value === '' || !Number.isFinite(Number(value))) return 100;
     const number = Number(value);
@@ -11,8 +14,9 @@
   }
   let percent = 100;
   try { percent = normalize(localStorage.getItem(key)); } catch (_) { /* Private/storage-restricted mode. */ }
+  function scale() { return percent * baseline / 100; }
   function layout() {
-    const factor = percent / 100;
+    const factor = scale();
     // CSS zoom performs real layout. Use its available CSS width for breakpoints,
     // including desktop user agents in a tablet's PC mode. No UA/device guessing.
     const width = window.innerWidth / factor;
@@ -23,7 +27,7 @@
   }
   function apply(value, save) {
     percent = normalize(value);
-    root.style.setProperty('--app-display-scale', String(percent / 100));
+    root.style.setProperty('--app-display-scale', String(scale()));
     layout();
     const slider = document.getElementById('app-display-size');
     const output = document.getElementById('app-display-percent');
@@ -40,9 +44,9 @@
   }
   function tables() { return document.querySelectorAll('#app .main-panel table, .modal-overlay table, [role=dialog] table'); }
   function reflowTables() {
-    const available = window.innerWidth / (percent / 100) - 48;
+    const available = window.innerWidth / scale() - 48;
     const rem = Number.parseFloat(window.getComputedStyle?.(root).fontSize) || 20;
-    const touch = Math.max(44, 44 / (percent / 100));
+    const touch = Math.max(44, 44 / scale());
     for (const table of tables()) {
       const head = table.querySelector('thead tr');
       if (!head || table.querySelector('thead [rowspan], thead [colspan]')) continue;

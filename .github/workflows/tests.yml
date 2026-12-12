@@ -44,6 +44,20 @@ jobs:
       - run: npm run build:tv
       - run: git diff --exit-code -- dashboard-compat.html tv-compat
       - run: node --test tests/v239-dashboard-layout.cjs tests/v240-dashboard-rotation.cjs tests/v253-tiberius-turns.cjs
+  tablet-layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: google-chrome --version
+      - run: node --test tests/v373-app-display.cjs tests/v375-tablet-display.cjs tests/v376-tablet-baseline.cjs
   station-rules:
     runs-on: ubuntu-latest
     timeout-minutes: 8

@@ -1,9 +1,9 @@
 /* Main app only: readable defaults are independent of the optional local size. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  zoom: var(--app-display-scale, 1);
-  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1)));
-  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1)));
+  zoom: var(--app-display-scale, 1.5);
+  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1.5)));
+  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1.5)));
 }
 html[data-kc-application="main"] body { min-height: var(--app-viewport-height, 100dvh); }
 html[data-kc-application="main"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) {
