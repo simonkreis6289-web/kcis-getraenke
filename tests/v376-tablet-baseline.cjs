@@ -47,6 +47,7 @@ test('rendered tablet controls scale together at 80/100/130%, in mobile and desk
       const page=await browser.newPage({viewport:{width:1722,height:1033},deviceScaleFactor:1200/1033,isMobile:mobile,hasTouch:true});
       await page.route('**/*',route=>route.abort());
       await page.setContent(isolated(fs.readFileSync('getraenke-abrechnung.html','utf8')));
+      await page.evaluate(()=>{document.getElementById('app').style.display='block';displaySample('settings');});
       const sizes={};
       for(const percent of [80,100,130]){
         sizes[percent]=await page.evaluate(value=>{

@@ -263,3 +263,7 @@ html[data-kc-application="main"][data-app-width=phone] .stat { min-width: 0; max
 html[data-kc-application="main"][data-app-width=phone] .stat-val { white-space: normal; overflow-wrap: anywhere; }
 html[data-kc-application="main"][data-app-width=phone] .kc-operator-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .modal-input-row label { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .app-display-control { flex-wrap: wrap; }
+html[data-kc-application="main"][data-app-width=phone] #app-display-size { flex-basis: 100%; }
+html[data-kc-application="main"] #seat-plan-progress { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"] #table-assignment-modal .modal { max-height: calc(var(--app-viewport-height,100dvh) - 24px); }
