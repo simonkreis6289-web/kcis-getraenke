@@ -63,15 +63,15 @@ test('real browser: size persistence, touch targets, responsive booking/game tab
   for(let i=0;i<16;i++)body.append(row.cloneNode(true));
  });
  for(const percent of [80,100,180]){
-  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');window.scrollTo(0,1800);},String(percent));
+  await page.evaluate(value=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value=value;el.dispatchEvent(new Event('input'));window.displaySample('drinks');const head=document.getElementById('drinks-header');const sticky=document.querySelector('#app > header').getBoundingClientRect().height;window.scrollTo(0,scrollY+head.getBoundingClientRect().top-sticky+100);},String(percent));
   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
   const pin=await page.evaluate(()=>{
    const layer=[...document.querySelectorAll('.kc-fixed-table-header')].find(el=>!el.hidden&&getComputedStyle(el).display!=='none');
-   if(!layer)return null;
+   if(!layer)return {missing:true,mode:document.documentElement.dataset.appWidth,scale:document.documentElement.style.getPropertyValue('--app-display-scale'),scroll:scrollY,heading:document.getElementById('drinks-header').getBoundingClientRect().toJSON()};
    const actual=layer.getBoundingClientRect(),wrap=document.querySelector('#tab-getraenke-uebersicht .drinks-table-wrap').getBoundingClientRect();
    return {left:actual.left,expected:wrap.left+1,width:actual.width,expectedWidth:wrap.width-2};
   });
-  assert(pin,'pinned booking header appears at '+percent+'%');assert(Math.abs(pin.left-pin.expected)<2,JSON.stringify(pin));assert(Math.abs(pin.width-pin.expectedWidth)<4,JSON.stringify(pin));
+  assert(pin&&!pin.missing,'pinned booking header appears at '+percent+'% '+JSON.stringify(pin));assert(Math.abs(pin.left-pin.expected)<2,JSON.stringify(pin));assert(Math.abs(pin.width-pin.expectedWidth)<4,JSON.stringify(pin));
  }
  await page.evaluate(()=>window.scrollTo(0,0));
  await page.evaluate(()=>{window.displaySample('settings');const el=document.getElementById('app-display-size');el.value='135';el.dispatchEvent(new Event('input'));});
