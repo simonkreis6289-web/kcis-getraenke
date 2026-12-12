@@ -286,27 +286,28 @@ html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebe
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-btn { grid-column: auto; grid-row: auto; }
 
 /* The six main menu buttons keep their size; expanding a group never shrinks them. */
-html[data-kc-application="main"] .side-nav .side-menu-item { width: 180px; }
-html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 360px; }
+html[data-kc-application="main"] .side-nav .side-menu-item { width: 200px; max-width: 100%; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 400px; }
 html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 88px; }
-html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 20px; }
-html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 32px; }
-html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 44px; font-size: 18px; padding: 8px; }
+html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 22px; }
+html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 36px; }
+html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 48px; font-size: 20px; padding: 6px; }
+html[data-kc-application="main"] .side-nav .side-submenu { gap: 0; padding: 0; }
 
-html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 12px; padding: 10px 12px; }
+html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 12px; padding: 12px; }
 html[data-kc-application="main"][data-app-width=wide] .stat { min-width: 0; flex: 0 1 auto; }
-html[data-kc-application="main"][data-app-width=wide] .stat-val { font-size: 21px; }
-html[data-kc-application="main"][data-app-width=wide] .stat-label { font-size: 13px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .stat-val { font-size: 23px; }
+html[data-kc-application="main"][data-app-width=wide] .stat-label { font-size: 14px; white-space: nowrap; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app { flex-wrap: nowrap; margin-left: auto; gap: 6px; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,60px); gap: 4px; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter { min-height: 44px; grid-template-columns: 18px minmax(0,1fr); padding: 3px; gap: 1px 3px; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter :is(strong,svg) { font-size: 18px; width: 18px; height: 18px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter { min-height: 48px; grid-template-columns: 18px minmax(0,1fr); padding: 3px; gap: 1px 3px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter :is(strong,svg) { font-size: 19px; width: 18px; height: 18px; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter strong { width: auto; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter span { font-size: 12px; white-space: nowrap; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 44px; padding: 4px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter span { font-size: 13px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 48px; padding: 4px; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
-html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 150px; gap: 6px; max-height: none; overflow: visible; padding-right: 0; }
+html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 144px; gap: 2px; max-height: none; overflow: visible; padding-right: 0; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { min-width: 0; width: 20px; }
 html[data-kc-application="main"] #tab-getraenke-uebersicht th.drink-col { width: calc(var(--app-booking-touch)*2 + 28px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th.sum-col { width: 100px; }
@@ -314,5 +315,8 @@ html[data-kc-application="main"] #tab-strafen-uebersicht th.drink-col:not(.quick
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { font-size: 14px; padding: 10px 6px; min-height: max(44px,calc(44px / var(--app-display-scale,1))); }
 
 html[data-kc-application="main"][data-app-toolbar=wrap] #main-verwaltung > .kc-admin-tabs { flex-wrap: wrap; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,76px); }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,80px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th { white-space: normal; overflow-wrap: anywhere; }
+
+/* Keep the accepted penalty matrix; add only 2px above and below each player. */
+html[data-kc-application="main"] #tab-strafen-uebersicht tbody td { padding-top: 10px; padding-bottom: 10px; }
