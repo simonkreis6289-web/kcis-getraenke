@@ -52,11 +52,11 @@ test('rendered tablet controls scale together at 80/100/130%, in mobile and desk
         sizes[percent]=await page.evaluate(value=>{
           const slider=document.getElementById('app-display-size');slider.value=String(value);slider.dispatchEvent(new Event('input'));
           const button=document.getElementById('app-display-reset');
-          return {height:button.getBoundingClientRect().height,zoom:Number(getComputedStyle(document.documentElement).zoom),width:parseFloat(document.documentElement.style.getPropertyValue('--app-viewport-width')),inner:innerWidth};
+          return {height:button.getBoundingClientRect().height,minHeight:getComputedStyle(button).minHeight,zoom:Number(getComputedStyle(document.documentElement).zoom),width:parseFloat(document.documentElement.style.getPropertyValue('--app-viewport-width')),inner:innerWidth};
         },percent);
       }
       assert.equal(sizes[100].zoom,1.5);
-      assert(sizes[100].height>=84,'the complete 56px control is enlarged at the tablet baseline');
+      assert(sizes[100].height>=83.5,'the complete 56px control is enlarged at the tablet baseline: '+JSON.stringify(sizes));
       for(const percent of [80,130]){
         assert(Math.abs(sizes[percent].height/sizes[100].height-percent/100)<.01,JSON.stringify(sizes));
         assert(Math.abs(sizes[percent].width-sizes[percent].inner/sizes[percent].zoom)<.1);

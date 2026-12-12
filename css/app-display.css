@@ -254,3 +254,12 @@ html[data-kc-application="main"] .modal .round-drink-name { flex: 1 1 8rem; font
 html[data-kc-application="main"] .modal .round-drink-row .counter { flex: none; }
 html[data-kc-application="main"] .modal { overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .modal-input-row label { white-space: normal; }
+
+/* A narrow phone at high zoom needs stacked header items, not a wider page. */
+html[data-kc-application="main"][data-app-width=phone] .app-header-identity { flex-wrap: wrap; gap: 8px; }
+html[data-kc-application="main"][data-app-width=phone] .app-header-title { flex: 1 1 100%; }
+html[data-kc-application="main"][data-app-width=phone] .status-bar { padding: 8px; }
+html[data-kc-application="main"][data-app-width=phone] .stat { min-width: 0; max-width: 100%; }
+html[data-kc-application="main"][data-app-width=phone] .stat-val { white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"][data-app-width=phone] .kc-operator-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"] .modal .modal-input-row label { min-width: 0; max-width: 100%; }
