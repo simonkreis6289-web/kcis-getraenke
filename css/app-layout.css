@@ -1,7 +1,7 @@
 /* Fixed main-app sizes. No app zoom, percentage preference or device multiplier. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  --app-layout-revision: 381;
+  --app-layout-revision: 382;
   --app-touch: 56px;
   --app-booking-touch: 44px;
 }
@@ -27,9 +27,9 @@ html[data-kc-application="main"] :is(.kc-admin-tabs, .billing-tabs.club-info-tab
 html[data-kc-application="main"] :is(.kc-admin-tabs .kc-admin-tab, .billing-tabs.club-info-tabs button) {
   font-size: .9rem; white-space: normal;
 }
-html[data-kc-application="main"] .status-bar { gap: 12px 20px; }
-html[data-kc-application="main"] .stat-label { font-size: .9rem; }
-html[data-kc-application="main"] .stat-val { font-size: 1.35rem; }
+html[data-kc-application="main"] .status-bar { gap: 12px 20px; padding: 16px 18px; }
+html[data-kc-application="main"] .stat-label { font-size: .95rem; }
+html[data-kc-application="main"] .stat-val { font-size: 1.45rem; }
 html[data-kc-application="main"] .kc-counter-app [data-evening-counters] {
   grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 100%;
 }
@@ -316,17 +316,17 @@ html[data-kc-application="main"] .side-nav .side-submenu button {
   html[data-kc-application="main"] .side-nav .side-submenu { position: static; width: 100%; border: 0; box-shadow: none; }
 }
 
-html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 12px; padding: 12px; }
+html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 10px; padding: 16px 12px; }
 html[data-kc-application="main"][data-app-width=wide] .stat { min-width: 0; flex: 0 1 auto; }
-html[data-kc-application="main"][data-app-width=wide] .stat-val { font-size: 23px; }
-html[data-kc-application="main"][data-app-width=wide] .stat-label { font-size: 14px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .stat-val { font-size: 25px; }
+html[data-kc-application="main"][data-app-width=wide] .stat-label { font-size: 15px; letter-spacing: .6px; white-space: nowrap; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app { flex-wrap: nowrap; margin-left: auto; gap: 6px; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,60px); gap: 4px; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter { min-height: 48px; grid-template-columns: 18px minmax(0,1fr); padding: 3px; gap: 1px 3px; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter :is(strong,svg) { font-size: 19px; width: 18px; height: 18px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter { min-height: 52px; grid-template-columns: 18px minmax(0,1fr); padding: 3px; gap: 1px 3px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter :is(strong,svg) { font-size: 20px; width: 18px; height: 18px; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter strong { width: auto; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter span { font-size: 13px; white-space: nowrap; }
-html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 48px; padding: 4px; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counter span { font-size: 14px; white-space: nowrap; }
+html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 52px; padding: 4px; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { min-width: 0; width: 20px; }
@@ -369,18 +369,40 @@ html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-score { 
 html[data-kc-application="main"]:not([data-app-width=phone]) :is(#tab-haushoch,#tab-haustief) .haus-table td { padding: 12px; }
 
 /* All throw dialogs get the same readable number pad, including house numbers. */
-html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card { width: min(680px,100%); max-width: min(680px,calc(100vw - 24px))!important; padding: 24px; }
-html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card h3 { font-size: 30px; }
-html[data-kc-application="main"] .game-throw-dialog :is(.modal-sub,.haus-modal-card>p) { font-size: 20px; line-height: 1.4; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card { width: min(860px,100%); max-width: min(860px,calc(100vw - 24px))!important; padding: 28px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card h3 { font-size: 34px; }
+html[data-kc-application="main"] .game-throw-dialog :is(.modal-sub,.haus-modal-card>p) { font-size: 22px; line-height: 1.4; }
 html[data-kc-application="main"] .game-throw-dialog .game-pinpad { max-width: none; }
-html[data-kc-application="main"] .game-throw-dialog .game-pinpad .gi-throw { min-height: 88px; font-size: 36px; }
-html[data-kc-application="main"] .game-throw-dialog .game-pin-circle { width: 52px; height: 52px; font-size: 36px; }
-html[data-kc-application="main"] .game-throw-dialog .game-pin-caption { font-size: 13px; }
-html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials .gi-throw { min-height: 72px; }
-html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials strong { font-size: 30px; }
-html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials small { font-size: 17px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad .gi-throw { min-height: 104px; gap: 4px; padding: 8px 5px; font-size: 44px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pin-circle { width: 64px; height: 64px; font-size: 44px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pin-caption { max-width: 100%; font-size: 15px; letter-spacing: .03em; overflow-wrap: anywhere; text-align: center; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials .gi-throw { min-height: 88px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials strong { font-size: 34px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials small { font-size: 19px; }
 html[data-kc-application="main"] .game-throw-dialog .game-pinpad-extras button { min-height: 56px!important; font-size: 20px!important; }
-html[data-kc-application="main"] .game-throw-dialog :is(.modal-cancel,.haus-modal-cancel) { min-height: 56px; font-size: 20px; }
+html[data-kc-application="main"] .game-throw-dialog :is(.modal-cancel,.haus-modal-cancel) { min-height: 64px; font-size: 22px; }
 html[data-kc-application="main"] #main-spiele .tor-pins { width: min(100%,480px); grid-template-rows: repeat(5,64px); gap: 8px; }
 html[data-kc-application="main"] #main-spiele .tor-pin { font-size: 24px!important; }
 html[data-kc-application="main"] #main-spiele .tor-history { font-size: 18px; }
+
+/* Large person selection, shared by quick penalties and their related pickers. */
+html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) {
+  display: flex; flex-direction: column; width: min(1000px,100%);
+  max-width: min(1000px,calc(100vw - 32px))!important; max-height: calc(100dvh - 32px); padding: 28px;
+}
+html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) h3 { flex: none; font-size: 36px; }
+html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) .modal-sub { flex: none; font-size: 22px; line-height: 1.4; }
+html[data-kc-application="main"] .modal .quick-penalty-person-grid {
+  flex: 1 1 auto; min-height: 0; max-height: none; overflow: auto; gap: 14px; margin: 20px 0; padding: 4px;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); grid-auto-rows: max-content; align-content: start;
+}
+html[data-kc-application="main"] .modal .quick-penalty-person-grid .quick-penalty-person-btn { min-height: 164px; min-width: 0; padding: 14px 12px; gap: 12px; font-size: 30px; line-height: 1.25; }
+html[data-kc-application="main"] .modal .quick-penalty-person-btn > span:not(.quick-penalty-avatar) { width: 100%; max-width: 100%; font-size: 30px; line-height: 1.25; white-space: normal; overflow-wrap: anywhere; text-align: center; }
+html[data-kc-application="main"] .modal .quick-penalty-avatar { width: 76px; height: 76px; min-width: 76px; flex: 0 0 76px; font-size: 32px; }
+html[data-kc-application="main"] .modal .buy-throw-remaining { font-size: 18px; }
+html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) .modal-btns { flex: none; margin-top: 0; gap: 14px; }
+html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) .modal-btns button { min-height: 64px; font-size: 24px; }
+@media (max-width:600px) {
+  html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) { padding: 16px; }
+  html[data-kc-application="main"] .modal:has(.quick-penalty-person-grid) h3 { font-size: 30px; }
+}

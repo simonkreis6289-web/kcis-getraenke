@@ -7,7 +7,7 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
   skip:!executable&&'Working Chromium required',timeout:120000
 },async()=>{
   const {isolated}=require('./helpers/app-display-fixture.cjs');
-  const html=isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16));
+  const html=isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16,async a=>{a.c.openPenaltyQuick('schnapszahl');assert.equal(a.document.querySelectorAll('#quick-penalty-person-grid button').length,15);a.document.getElementById('quick-penalty-modal').classList.add('hidden');}));
   const browser=await require('playwright').chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
   try{
     const page=await browser.newPage({viewport:{width:1722,height:950},deviceScaleFactor:1200/1033,isMobile:true,hasTouch:true});
@@ -27,8 +27,10 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
     });
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
-    assert(status.height>=73.5,'status bar gains a little height while retaining one row');
-    assert(await page.locator('#stat-strafen').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=23),'status values use the larger type');
+    assert(status.height>=85.5,'status bar is a little taller while retaining one row');
+    assert(await page.locator('#stat-strafen').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=25),'status values use the larger type');
+    const statusTextFit=await page.locator('.status-bar .stat :is(.stat-val,.stat-label)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
+    assert(statusTextFit,'larger status values and labels fit their columns');
     const labelsFit=await page.locator('.kc-counter-app .kc-counter :is(span,strong)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
     assert(labelsFit,'evening-counter labels and the actual sample counts must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
@@ -117,6 +119,22 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
     await page.evaluate(()=>displaySample('penalties'));
     // These are view-only operations: the original data and booking handlers remain.
     assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
+    const peopleMarkup=await page.locator('#quick-penalty-person-grid').innerHTML();
+    for(const [width,height]of [[1722,950],[1033,1722],[360,800]]){
+      await page.setViewportSize({width,height});
+      for(const count of [8,15]){
+        await page.evaluate(({markup,count})=>{displaySample('settings');const grid=document.getElementById('quick-penalty-person-grid');grid.innerHTML=markup;[...grid.children].slice(count).forEach(el=>el.remove());document.getElementById('quick-penalty-modal').classList.remove('hidden');},{markup:peopleMarkup,count});
+        const choice=await page.locator('#quick-penalty-modal .modal').evaluate(card=>{
+          const r=card.getBoundingClientRect(),footer=card.querySelector('.modal-btns').getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,overflow:card.scrollWidth-card.clientWidth,footer:footer.bottom,
+            people:[...card.querySelectorAll('.quick-penalty-person-btn')].map(button=>{const name=button.querySelector(':scope > span:not(.quick-penalty-avatar)'),avatar=button.querySelector('.quick-penalty-avatar');return {height:button.getBoundingClientRect().height,minHeight:getComputedStyle(button).minHeight,font:parseFloat(getComputedStyle(name).fontSize),avatar:avatar.getBoundingClientRect().width,overflow:name.scrollWidth-name.clientWidth,contentFits:avatar.getBoundingClientRect().top>=button.getBoundingClientRect().top&&name.getBoundingClientRect().bottom<=button.getBoundingClientRect().bottom};})};
+        });
+        assert(choice.left>=0&&choice.right<=width+1&&choice.top>=0&&choice.bottom<=height+1&&choice.overflow<=1&&choice.footer<=height+1,'large selection and booking controls fit: '+JSON.stringify({width,height,count,choice}));
+        assert(choice.width>=Math.min(995,width-64),'person selection is substantially wider');
+        assert(choice.people.length===count&&choice.people.every(p=>p.height>=164&&p.font>=30&&p.avatar>=76&&p.overflow<=1&&p.contentFits),'large readable names, portraits and touch targets: '+JSON.stringify({width,height,count,people:choice.people}));
+        if(process.env.TABLET_SCREENSHOT_DIR&&width===1722){fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/people-'+count+'.png'});}
+      }
+    }
+    await page.setViewportSize({width:1722,height:950});await page.evaluate(()=>displaySample('penalties'));
     if(process.env.TABLET_SCREENSHOT_DIR){
       fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});
       await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/penalties.png'});
