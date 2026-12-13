@@ -79,3 +79,24 @@ jobs:
           java-version: '21'
       - run: npm ci
       - run: npm run test:station-rules
+
+  tablet-workspace:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CHROMIUM_PATH: /usr/bin/google-chrome
+      TABLET_SCREENSHOT_DIR: tablet-workspace-previews
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/v386-tablet-workspace.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tablet-workspace-before-after
+          path: tablet-workspace-previews/
+          retention-days: 14
