@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const executable=process.env.CHROMIUM_PATH;
 
-test('tablet at 100% keeps one status row, one menu-band row, large complete menus and one penalty row per person',{
+test('tablet without app scaling keeps one status row, one menu-band row, large complete menus and one penalty row per person',{
   skip:!executable&&'Working Chromium required',timeout:120000
 },async()=>{
   const {isolated}=require('./helpers/app-display-fixture.cjs');
@@ -14,7 +14,6 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     await page.route('**/*',route=>route.abort());
     await page.setContent(html,{waitUntil:'domcontentloaded'});
     await page.evaluate(()=>{
-      const slider=document.getElementById('app-display-size');slider.value='100';slider.dispatchEvent(new Event('input'));
       document.getElementById('stat-bahnzeit').textContent='24:55:44';
       document.getElementById('stat-bahnpreis').textContent='175,00 €';
       document.getElementById('stat-strafen').textContent='200,70 €';
@@ -51,10 +50,10 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
       assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
       assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
-      assert(menu.buttons.every(b=>b.height>=89.5&&b.width>=235),'main menu buttons keep their larger size: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=89.5&&b.width>=275),'main menu buttons keep their larger size: '+JSON.stringify(menu));
       if(expanded){
         const submenu=await page.locator('.side-menu-item.expanded .side-submenu button').evaluateAll(nodes=>nodes.map(el=>({height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})));
-        assert(submenu.every(b=>b.height>=51.5&&b.font>=22),'submenu buttons are larger as well: '+JSON.stringify(submenu));
+        assert(submenu.every(b=>b.height>=51.5&&b.font>=26),'submenu buttons are larger as well: '+JSON.stringify(submenu));
       }
     }
     await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
@@ -68,7 +67,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
     assert.equal(matrix.display,'table');assert.equal(matrix.headDisplay,'table-header-group');assert.equal(matrix.reflow,'false');
     assert.equal(matrix.rows.length,15,'one original table row for each of the 15 penalty participants');
     assert(matrix.rows.every(row=>row.display==='table-row'&&row.cellTops.every(top=>Math.abs(top)<1)),JSON.stringify(matrix));
-    assert(matrix.overflow<=1,'complete catalog fits on the tablet at 100%: '+JSON.stringify(matrix));
+    assert(matrix.overflow<=1,'complete catalog fits on the tablet without app scaling: '+JSON.stringify(matrix));
     const spacing=await page.evaluate(()=>{
       const rows=[...document.querySelectorAll('#strafen-body tr')];
       const after=rows.map(row=>row.getBoundingClientRect().height);
@@ -78,7 +77,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
       return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns};
     });
-    assert(spacing.delta.every(delta=>Math.abs(delta-12)<.25),'each penalty row grows by 12px versus the original 8px spacing: '+JSON.stringify(spacing.delta));
+    assert(spacing.delta.every(delta=>Math.abs(delta-20)<.25),'each penalty row grows by 20px versus the original 8px spacing: '+JSON.stringify(spacing.delta));
     assert.deepEqual(spacing.columns,spacing.previousColumns,'the accepted penalty columns retain their widths');
     await page.evaluate(()=>displaySample('drinks'));
     const drinkSpacing=await page.locator('#drinks-body').evaluate(body=>{
@@ -90,7 +89,7 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
       return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns,display:getComputedStyle(body.closest('table')).display};
     });
-    assert(drinkSpacing.delta.length>0&&drinkSpacing.delta.every(delta=>Math.abs(delta-12)<.25),'drink rows gain 12px: '+JSON.stringify(drinkSpacing));
+    assert(drinkSpacing.delta.length>0&&drinkSpacing.delta.every(delta=>Math.abs(delta-20)<.25),'drink rows gain 20px: '+JSON.stringify(drinkSpacing));
     assert.deepEqual(drinkSpacing.columns,drinkSpacing.previousColumns,'drink column widths remain unchanged');
     assert.equal(drinkSpacing.display,'table');
     await page.evaluate(()=>displaySample('penalties'));

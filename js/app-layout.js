@@ -1,52 +1,22 @@
-/* Main-app presentation only. Never include these preferences in a club snapshot. */
+/* Main-app responsive layout only; there is no app-level scaling. */
 (() => {
   'use strict';
   const root = document.documentElement;
   if (root.dataset.kcApplication !== 'main') return;
-  const key = 'kcis_main_display_percent_v1';
-  // Preserve the established layout at 100%; the local slider is optional.
-  const baseline = 1;
-  function normalize(value) {
-    if (value === null || value === '' || !Number.isFinite(Number(value))) return 100;
-    const number = Number(value);
-    return number < 80 || number > 180 ? 100 : Math.round(number / 5) * 5;
-  }
-  let percent = 100;
-  try { percent = normalize(localStorage.getItem(key)); } catch (_) { /* Private/storage-restricted mode. */ }
-  function scale() { return percent * baseline / 100; }
+  // Discard the removed app preference; it must never change this layout.
+  try { localStorage.removeItem('kcis_main_display_percent_v1'); } catch (_) {}
+  root.style.removeProperty('--app-display-scale');
   function layout() {
-    const factor = scale();
-    // CSS zoom performs real layout. Use its available CSS width for breakpoints,
-    // including desktop user agents in a tablet's PC mode. No UA/device guessing.
-    const width = window.innerWidth / factor;
+    const width = window.innerWidth;
     root.dataset.appWidth = width < 600 ? 'phone' : width < 1100 ? 'compact' : 'wide';
     root.dataset.appToolbar = width >= 1500 ? 'single' : 'wrap';
-    root.style.setProperty('--app-viewport-width', width + 'px');
-    root.style.setProperty('--app-viewport-height', window.innerHeight / factor + 'px');
     reflowTables();
-  }
-  function apply(value, save) {
-    percent = normalize(value);
-    root.style.setProperty('--app-display-scale', String(scale()));
-    layout();
-    const slider = document.getElementById('app-display-size');
-    const output = document.getElementById('app-display-percent');
-    if (slider) slider.value = String(percent);
-    if (output) output.value = output.textContent = percent + ' %';
-    if (save) {
-      let saved = true;
-      try { localStorage.setItem(key, String(percent)); } catch (_) { saved = false; }
-      const status = document.getElementById('app-display-status');
-      if (status) status.textContent = saved ? '' : 'Die Anzeigegröße gilt jetzt. Auf diesem Gerät konnte sie nicht dauerhaft gespeichert werden.';
-      // Existing fixed table headers also need their measurements refreshed.
-      window.dispatchEvent(new Event('resize'));
-    }
   }
   function tables() { return document.querySelectorAll('#app .main-panel table, .modal-overlay table, [role=dialog] table'); }
   function reflowTables() {
-    const available = window.innerWidth / scale() - 48;
+    const available = window.innerWidth - 48;
     const rem = Number.parseFloat(window.getComputedStyle?.(root).fontSize) || 20;
-    const touch = Math.max(44, 44 / scale());
+    const touch = 44;
     for (const table of tables()) {
       const head = table.querySelector('thead tr');
       if (!head || table.querySelector('thead [rowspan], thead [colspan]')) continue;
@@ -88,9 +58,7 @@
     reflowTables();
   }
   function ready() {
-    apply(percent, false);
-    document.getElementById('app-display-size')?.addEventListener('input', event => apply(event.target.value, true));
-    document.getElementById('app-display-reset')?.addEventListener('click', () => apply(100, true));
+    layout();
     labelTables();
     // View renderers replace table nodes. Ignore animation styles,
     // and only label again when a mutation actually contains table content.
@@ -101,7 +69,7 @@
         : record.target.closest?.('table') || Array.from(record.addedNodes).some(node => node.matches?.('table') || node.querySelector?.('table')))) labelTables();
     }).observe(app, {childList:true, subtree:true, attributes:true, attributeFilter:['class','hidden']});
   }
-  apply(percent, false);
+  layout();
   window.addEventListener('resize', layout);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready, {once:true});
   else ready();
