@@ -65,7 +65,8 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
           const buttons=page.locator('.side-menu-item.expanded .side-submenu button');
           for(let index=0;index<await buttons.count();index++){
             const button=buttons.nth(index);await button.scrollIntoViewIfNeeded();
-            const box=await button.evaluate(el=>{const r=el.getBoundingClientRect(),nav=el.closest('.side-nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,font:parseFloat(getComputedStyle(el).fontSize),overflow:el.scrollWidth-el.clientWidth,navTop:nav.top,navBottom:nav.bottom};});
+            const box=await button.evaluate(el=>{const r=el.getBoundingClientRect(),nav=el.closest('.side-nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,font:parseFloat(getComputedStyle(el).fontSize),overflow:el.scrollWidth-el.clientWidth,wrapped:el.getBoundingClientRect().height>100,navTop:nav.top,navBottom:nav.bottom};});
+            if(width>760)assert(!box.wrapped,'tablet submenu captions fit without awkward word breaks: '+JSON.stringify({expanded,box}));
             assert(box.top>=box.navTop-1&&box.bottom<=box.navBottom+1&&box.height>=63.5&&box.font===26&&box.overflow<=1,'every submenu button is readable and reachable: '+JSON.stringify({width,height,expanded,box}));
           }
         }

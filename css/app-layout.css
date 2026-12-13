@@ -279,13 +279,14 @@ html[data-kc-application="main"] .side-nav {
   top: 144px; left: 16px; width: 320px; max-width: calc(100vw - 32px);
   gap: 12px; padding: 0 0 4px; max-height: calc(100dvh - 160px); overflow-x: hidden; overflow-y: auto;
 }
+html[data-kc-application="main"] .side-nav:has(.side-menu-item.expanded) { width: 460px; }
 html[data-kc-application="main"] .side-nav .side-menu-item,
 html[data-kc-application="main"] .side-nav .side-menu-item.expanded {
-  position: relative; width: 100%; max-width: 100%; overflow: hidden;
+  position: relative; width: 320px; max-width: 100%; overflow: hidden;
   border: 1px solid var(--border); border-radius: 16px;
   box-shadow: 0 4px 14px #172a4520;
 }
-html[data-kc-application="main"] .side-nav .side-menu-item.expanded { border-color: #d7a23b; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 100%; border-color: #d7a23b; }
 html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head {
   min-height: 112px; padding: 12px 20px; gap: 8px;
   border: 0; border-radius: 15px;
