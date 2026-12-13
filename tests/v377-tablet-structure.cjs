@@ -7,7 +7,7 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
   skip:!executable&&'Working Chromium required',timeout:120000
 },async()=>{
   const {isolated}=require('./helpers/app-display-fixture.cjs');
-  const html=isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16,async a=>{a.c.openPenaltyQuick('schnapszahl');assert.equal(a.document.querySelectorAll('#quick-penalty-person-grid button').length,15);a.document.getElementById('quick-penalty-modal').classList.add('hidden');}));
+  const html=isolated(await require('./helpers/tablet-display-fixture.cjs').populated(16,async a=>{a.run("persons[0].birthDate='1990-05-12';persons[0].memberSince='2010-03-01';renderMemberManagement();");a.c.openMemberProfile('Julian');a.document.getElementById('member-profile-modal').classList.add('hidden');a.c.openPenaltyQuick('schnapszahl');assert.equal(a.document.querySelectorAll('#quick-penalty-person-grid button').length,15);a.document.getElementById('quick-penalty-modal').classList.add('hidden');}));
   const browser=await require('playwright').chromium.launch({executablePath:executable,args:['--no-sandbox','--disable-dev-shm-usage']});
   try{
     const page=await browser.newPage({viewport:{width:1722,height:950},deviceScaleFactor:1200/1033,isMobile:true,hasTouch:true});
@@ -28,9 +28,15 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
     assert(Math.max(...status.centers)-Math.min(...status.centers)<2,JSON.stringify(status));
     assert(status.overflow<=1,'status bar must fit without horizontal scrolling: '+JSON.stringify(status));
     assert(status.height>=85.5,'status bar is a little taller while retaining one row');
-    assert(await page.locator('#stat-strafen').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=25),'status values use the larger type');
-    const statusTextFit=await page.locator('.status-bar .stat :is(.stat-val,.stat-label)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
-    assert(statusTextFit,'larger status values and labels fit their columns');
+    assert(await page.locator('#stat-strafen').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=26),'status values use the larger type');
+    const statusText=await page.locator('.status-bar .stat :is(.stat-val,.stat-label)').evaluateAll(nodes=>nodes.map(el=>({text:el.textContent,width:el.clientWidth,scroll:el.scrollWidth})));
+    assert(statusText.every(el=>el.scroll<=el.width+1),'larger status values and labels fit their columns: '+JSON.stringify(statusText));
+    const statusFonts=await page.locator('.status-bar :is(.stat-val,.kc-counter strong)').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+    assert(statusFonts.every(size=>size===26),'all status values and physical statistics use the same larger type: '+JSON.stringify(statusFonts));
+    const statusLabels=await page.locator('.status-bar :is(.stat-label,.kc-counter span)').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+    assert(statusLabels.every(size=>size===16),'all status labels use the same larger type');
+    const counterSizes=await page.locator('.kc-counter-app .kc-counter').evaluateAll(nodes=>nodes.map(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
+    assert(counterSizes.every(s=>s.height>=64&&s.width===counterSizes[0].width&&s.height===counterSizes[0].height),'all five statistics have the same larger fields: '+JSON.stringify(counterSizes));
     const labelsFit=await page.locator('.kc-counter-app .kc-counter :is(span,strong)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
     assert(labelsFit,'evening-counter labels and the actual sample counts must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
@@ -116,6 +122,21 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
     await page.evaluate(()=>displaySample('penalties'));
     // These are view-only operations: the original data and booking handlers remain.
     assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
+    for(const [width,height]of [[1722,950],[1033,1722],[360,800]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>{displaySample('attendance');document.getElementById('tab-anwesenheit').classList.add('hidden');document.getElementById('tab-mitglieder').classList.remove('hidden');});
+      const members=await page.locator('#tab-mitglieder').evaluate(tab=>({overflow:document.documentElement.scrollWidth-innerWidth,cards:[...tab.querySelectorAll('.member-manage-card')].map(card=>({left:card.getBoundingClientRect().left,right:card.getBoundingClientRect().right,avatar:card.querySelector('.member-manage-avatar').getBoundingClientRect().width,name:parseFloat(getComputedStyle(card.querySelector('strong')).fontSize),details:[...card.querySelectorAll('small')].map(e=>parseFloat(getComputedStyle(e).fontSize)),buttons:[...card.querySelectorAll('.member-manage-actions button')].map(e=>({font:parseFloat(getComputedStyle(e).fontSize),height:e.getBoundingClientRect().height,overflow:e.scrollWidth-e.clientWidth}))}))}));
+      assert(members.cards.length===16&&members.overflow<=1,'all member, guest and drinks-only cards fit: '+JSON.stringify({width,members}));
+      assert(members.cards.every(c=>c.left>=0&&c.right<=width+1&&c.avatar>=72&&c.name>=26&&c.details.every(s=>s>=20)&&c.buttons.every(b=>b.font>=22&&b.height>=56&&b.overflow<=1)),'member names, details, images and actions are readable: '+JSON.stringify({width,members}));
+      if(process.env.TABLET_SCREENSHOT_DIR&&width===1722){await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/members.png'});}
+      await page.evaluate(()=>document.getElementById('member-profile-modal').classList.remove('hidden'));
+      const profile=await page.locator('#member-profile-modal .modal').evaluate(card=>{const r=card.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:card.scrollWidth-card.clientWidth,labels:[...card.querySelectorAll('label')].map(e=>parseFloat(getComputedStyle(e).fontSize)),help:[...card.querySelectorAll('.profile-help')].map(e=>parseFloat(getComputedStyle(e).fontSize)),controls:[...card.querySelectorAll('input:not([type=checkbox]),select,button')].map(e=>({height:e.getBoundingClientRect().height,font:parseFloat(getComputedStyle(e).fontSize)}))};});
+      assert(profile.left>=0&&profile.right<=width+1&&profile.top>=0&&profile.bottom<=height+1&&profile.overflow<=1&&profile.labels.every(s=>s>=22)&&profile.help.every(s=>s>=20)&&profile.controls.every(e=>e.font>=22&&e.height>=56),'personal-data form fits with large controls: '+JSON.stringify({width,profile}));
+      await page.locator('#member-profile-modal button[type=submit]').scrollIntoViewIfNeeded();
+      const save=await page.locator('#member-profile-modal button[type=submit]').boundingBox();assert(save.y>=0&&save.y+save.height<=height,'profile save stays reachable');
+      if(process.env.TABLET_SCREENSHOT_DIR&&width===1722){await page.locator('#member-profile-modal .modal').evaluate(el=>el.scrollTop=0);await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/member-profile.png'});}
+      await page.evaluate(()=>document.getElementById('member-profile-modal').classList.add('hidden'));
+    }
     const peopleMarkup=await page.locator('#quick-penalty-person-grid').innerHTML();
     for(const [width,height]of [[1722,950],[1033,1722],[360,800]]){
       await page.setViewportSize({width,height});
