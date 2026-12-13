@@ -11,9 +11,10 @@ async function populated(){
 }
 function isolated(html,options={}){
  const raw=html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'').replace(/<link[^>]+rel="stylesheet"[^>]*>/gi,tag=>{
+  if(options.linkedStyles)return tag;
   const file=tag.match(/href="([^"?]+)/)?.[1];return file?.startsWith('css/')?'<style>'+read(file)+'</style>':'';
  });
- return raw.replace(/<\/head>/i,`<script>${read('js/app-display.js')}</script></head>`).replace(/<\/body>(?![\s\S]*<\/body>)/i,`<script>${read('js/table-headers.js')}</script><script>
+ return raw.replace(/<\/head>/i,(options.linkedStyles?'<script src="js/app-layout.js"></script></head>':`<script>${read('js/app-layout.js')}</script></head>`)).replace(/<\/body>(?![\s\S]*<\/body>)/i,`<script>${read('js/table-headers.js')}</script><script>
  document.getElementById('loading-screen')?.remove();
  document.getElementById('club-start-screen')?.remove();
  window.displaySample=function(view){

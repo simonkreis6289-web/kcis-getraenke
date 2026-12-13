@@ -38,7 +38,6 @@
     function update() {
       frame = 0;
       const top = topOffset();
-      const scale = Number.parseFloat(document.documentElement.style.getPropertyValue('--app-display-scale')) || 1;
       for (const entry of entries) {
         const {table, wrap, head, layer} = entry;
         if (!table.getClientRects().length || !head.getClientRects().length || !head.rows[0]?.cells.length) {
@@ -52,12 +51,12 @@
           continue;
         }
 
-        const widths = [...head.rows[0].cells].map(cell => cell.getBoundingClientRect().width / scale);
+        const widths = [...head.rows[0].cells].map(cell => cell.getBoundingClientRect().width);
         const size = [bounds.width, heading.height, ...widths].join(',');
         if (entry.dirty || entry.size !== size) {
           const copy = document.createElement('table');
           copy.className = table.className;
-          copy.style.width = bounds.width / scale + 'px';
+          copy.style.width = bounds.width + 'px';
           const columns = document.createElement('colgroup');
           widths.forEach(width => {
             const column = document.createElement('col');
@@ -75,11 +74,11 @@
           entry.size = size;
         }
         const viewport = wrap.getBoundingClientRect();
-        layer.style.left = viewport.left / scale + wrap.clientLeft + 'px';
+        layer.style.left = viewport.left + wrap.clientLeft + 'px';
         layer.style.width = wrap.clientWidth + 'px';
-        layer.style.height = heading.height / scale + 'px';
+        layer.style.height = heading.height + 'px';
         // Push the heading out with the final table row, just like native sticky.
-        layer.style.top = Math.min(top, bounds.bottom - heading.height) / scale + 'px';
+        layer.style.top = Math.min(top, bounds.bottom - heading.height) + 'px';
         layer.hidden = false;
         layer.scrollLeft = wrap.scrollLeft;
       }

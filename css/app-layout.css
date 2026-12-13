@@ -1,11 +1,12 @@
-/* Main app only: readable defaults are independent of the optional local size. */
+/* Fixed main-app sizes. No app zoom, percentage preference or device multiplier. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  zoom: var(--app-display-scale, 1);
-  --app-touch: max(56px, calc(44px / var(--app-display-scale, 1)));
-  --app-booking-touch: max(44px, calc(44px / var(--app-display-scale, 1)));
+  --app-layout-revision: 380;
+  --app-menu-head-height: clamp(90px, calc((100dvh - 410px) / 6), 112px);
+  --app-touch: 56px;
+  --app-booking-touch: 44px;
 }
-html[data-kc-application="main"] body { min-height: var(--app-viewport-height, 100dvh); }
+html[data-kc-application="main"] body { min-height: 100dvh; }
 html[data-kc-application="main"] :is(button, select, input:not([type=checkbox]):not([type=radio]), summary) {
   min-height: var(--app-touch);
 }
@@ -44,24 +45,16 @@ html[data-kc-application="main"] .counter-val { font-size: 1rem; }
 html[data-kc-application="main"] :is(.app-content, .main-panel, .kc-general-setting) { min-width: 0; }
 html[data-kc-application="main"] .app-version-row { flex-wrap: wrap; }
 html[data-kc-application="main"] :is(.modal, .haus-modal-card, .game-throw-dialog-card, .personal-correction-dialog, .kc-counter-editor section) {
-  max-width: 100%; max-height: calc(var(--app-viewport-height, 100dvh) - 32px); overflow: auto;
+  max-width: 100%; max-height: calc(100dvh - 32px); overflow: auto;
 }
 html[data-kc-application="main"] :is(.modal-input-row, .modal-btns) { flex-wrap: wrap; }
 html[data-kc-application="main"] .modal-input-row > :is(input, select) { min-width: 0; }
-html[data-kc-application="main"] .side-nav { max-height: calc(var(--app-viewport-height, 100dvh) - 100px); top: 88px; max-width: calc(100% - 16px); }
+html[data-kc-application="main"] .side-nav { max-height: calc(100dvh - 100px); top: 88px; max-width: calc(100% - 16px); }
 html[data-kc-application="main"] .side-menu-item.expanded { max-width: 100%; }
 html[data-kc-application="main"] .side-submenu button { font-size: .9rem; }
 html[data-kc-application="main"] .kc-fixed-table-header { max-width: 100%; }
-html[data-kc-application="main"] #app-display-settings { display: grid; gap: 10px; }
-html[data-kc-application="main"] #app-display-settings label { font-weight: 700; }
-html[data-kc-application="main"] .app-display-control { display: flex; align-items: center; gap: 12px; }
-html[data-kc-application="main"] #app-display-size { flex: 1; width: 100%; min-width: 0; }
-html[data-kc-application="main"] #app-display-percent { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
-html[data-kc-application="main"] #app-display-settings p { font-size: .9rem; line-height: 1.45; }
-html[data-kc-application="main"] #app-display-status:empty { display: none; }
-html[data-kc-application="main"] #app-display-reset { justify-self: start; max-width: 100%; white-space: normal; }
 
-/* Effective width accounts for the user's display size, also in standalone PWA. */
+/* Ordinary responsive breakpoints use the available viewport. */
 html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) .app-header-tools { flex-basis: 100%; }
 html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) .app-header-tools .header-btns { justify-content: flex-start; }
 html[data-kc-application="main"]:is([data-app-width=compact], [data-app-width=phone]) #tab-einstellungen { grid-template-columns: minmax(0, 1fr); }
@@ -90,7 +83,6 @@ html[data-kc-application="main"][data-app-width=phone] .quick-penalty-bar { grid
 html[data-kc-application="main"][data-app-width=phone] .kc-counter-app { max-width: 100%; }
 html[data-kc-application="main"][data-app-width=phone] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html[data-kc-application="main"][data-app-width=phone] #loser-quick-groups { grid-template-columns: minmax(0, 1fr); }
-@media print { html[data-kc-application="main"] { zoom: 1; } }
 html[data-kc-application="main"] .game-input-panel .game-pinpad {
   flex-wrap: wrap; overflow: visible;
 }
@@ -135,7 +127,7 @@ html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min
 html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 1rem; }
 html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 1.65rem; }
 
-/* The 100% baseline is a readable main-app UI; the local percentage is only a preference. */
+/* Readable fixed defaults for the main app. */
 html[data-kc-application="main"] body { font-size: 1rem; line-height: 1.4; }
 html[data-kc-application="main"] :is(input, select, textarea) { font-size: 1rem; }
 html[data-kc-application="main"] .app-club-crest { width: 4rem; height: 4rem; flex-basis: 4rem; }
@@ -184,7 +176,7 @@ html[data-kc-application="main"]:is([data-app-width=compact],[data-app-width=pho
 html[data-kc-application="main"][data-app-width=phone] #tab-sitzordnung .seating-chair.occupied { grid-template-columns: 1rem minmax(0,1fr); }
 html[data-kc-application="main"][data-app-width=phone] #tab-sitzordnung .seating-chair .seat-plan-name { grid-column: 1 / -1; }
 
-/* Booking controls and grid tracks always have the same size, also at 130%. */
+/* Booking controls and grid tracks share the same fixed size. */
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .drinks-table { table-layout: auto; min-width: 0!important; --app-touch: var(--app-booking-touch); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) :is(th,td) { font-size: 1rem; padding: .4rem; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .name-col { width: 10rem; }
@@ -216,8 +208,8 @@ html[data-kc-application="main"] #lotterie-board .solo-player-label { font-size:
 html[data-kc-application="main"] #lotterie-board table[data-app-reflow=true] .sticky-name { width: auto; }
 html[data-kc-application="main"] #lotterie-board table[data-app-reflow=true] .game-cell-btn { width: 100%; }
 
-/* Dialog width follows the zoomed layout viewport, not unscaled 100vw minima. */
-html[data-kc-application="main"] :is(.modal,.haus-modal-card,.game-throw-dialog-card,.personal-correction-dialog,.kc-kranz-dialog,.kc-wurf-dialog,.game-rules-dialog) { min-width: 0!important; max-width: min(100%,calc(var(--app-viewport-width,100vw) - 24px))!important; box-sizing: border-box; }
+/* Dialogs fit the available viewport. */
+html[data-kc-application="main"] :is(.modal,.haus-modal-card,.game-throw-dialog-card,.personal-correction-dialog,.kc-kranz-dialog,.kc-wurf-dialog,.game-rules-dialog) { min-width: 0!important; max-width: min(100%,calc(100vw - 24px))!important; box-sizing: border-box; }
 html[data-kc-application="main"] :is(.modal,.haus-modal-card,.game-throw-dialog-card,.personal-correction-dialog) table { min-width: 0!important; width: 100%; table-layout: fixed; }
 html[data-kc-application="main"] :is(.modal,.game-rules-dialog) :is(th,td) { white-space: normal; overflow-wrap: anywhere; min-width: 0; max-width: none; }
 html[data-kc-application="main"] :is(.modal,.haus-modal-card) > * { min-width: 0; max-width: 100%; }
@@ -235,7 +227,7 @@ html[data-kc-application="main"] .modal.loser-quick-dialog { width: min(100%,45r
 html[data-kc-application="main"] .modal.historical-modal { width: min(100%,70rem); }
 html[data-kc-application="main"] .app-club-crest { grid-template-columns: minmax(0,1fr); overflow: hidden; }
 html[data-kc-application="main"] .app-club-crest img { min-width: 0; max-width: 100%; width: 100%; height: 100%; object-fit: contain; }
-html[data-kc-application="main"] #toast { max-width: calc(var(--app-viewport-width,100vw) - 24px); white-space: normal; overflow-wrap: anywhere; font-size: .9rem; }
+html[data-kc-application="main"] #toast { max-width: calc(100vw - 24px); white-space: normal; overflow-wrap: anywhere; font-size: .9rem; }
 html[data-kc-application="main"][data-app-width=phone] #tab-sitzordnung .seat-map-head { display: none; }
 html[data-kc-application="main"][data-app-width=phone] #tab-sitzordnung .seating-layout { grid-template-columns: minmax(0,1fr); }
 html[data-kc-application="main"][data-app-width=phone] #tab-sitzordnung .seating-side { grid-template-columns: repeat(auto-fit,minmax(min(100%,8rem),1fr)); align-content: start; }
@@ -248,14 +240,14 @@ html[data-kc-application="main"] .darts-number-btn.kranz { grid-column: 1 / -1; 
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht,.kc-fixed-table-header) th { font-size: .9rem; line-height: 1.3; letter-spacing: 0; text-transform: none; word-break: normal; overflow-wrap: normal; hyphens: auto; }
 html[data-kc-application="main"] .kc-counter-app .kc-counter { grid-template-columns: 1.3rem minmax(0,1fr); gap: .15rem .4rem; padding: .3rem .4rem; }
 
-html[data-kc-application="main"] .modal { padding: clamp(10px,calc(var(--app-viewport-width,100vw) * .025),24px); }
+html[data-kc-application="main"] .modal { padding: clamp(10px,calc(100vw * .025),24px); }
 html[data-kc-application="main"] .modal .round-drink-row { display: flex; flex-wrap: wrap; }
 html[data-kc-application="main"] .modal .round-drink-name { flex: 1 1 8rem; font-size: 1rem; min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .round-drink-row .counter { flex: none; }
 html[data-kc-application="main"] .modal { overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .modal-input-row label { white-space: normal; }
 
-/* A narrow phone at high zoom needs stacked header items, not a wider page. */
+/* Narrow phones use stacked header items. */
 html[data-kc-application="main"][data-app-width=phone] .app-header-identity { flex-wrap: wrap; gap: 8px; }
 html[data-kc-application="main"][data-app-width=phone] .app-header-title { flex: 1 1 100%; }
 html[data-kc-application="main"][data-app-width=phone] .status-bar { padding: 8px; }
@@ -263,10 +255,8 @@ html[data-kc-application="main"][data-app-width=phone] .stat { min-width: 0; max
 html[data-kc-application="main"][data-app-width=phone] .stat-val { white-space: normal; overflow-wrap: anywhere; }
 html[data-kc-application="main"][data-app-width=phone] .kc-operator-badge { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 html[data-kc-application="main"] .modal .modal-input-row label { min-width: 0; max-width: 100%; }
-html[data-kc-application="main"][data-app-width=phone] .app-display-control { flex-wrap: wrap; }
-html[data-kc-application="main"][data-app-width=phone] #app-display-size { flex-basis: 100%; }
 html[data-kc-application="main"] #seat-plan-progress { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-html[data-kc-application="main"] #table-assignment-modal .modal { max-height: calc(var(--app-viewport-height,100dvh) - 24px); }
+html[data-kc-application="main"] #table-assignment-modal .modal { max-height: calc(100dvh - 24px); }
 
 /* Restore the established tablet matrix and single-row toolbars. */
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .drinks-table {
@@ -286,12 +276,12 @@ html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebe
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-btn { grid-column: auto; grid-row: auto; }
 
 /* The six main menu buttons keep their size; expanding a group never shrinks them. */
-html[data-kc-application="main"] .side-nav .side-menu-item { width: 240px; max-width: 100%; border-width: 1px; }
-html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 460px; }
-html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 90px; }
-html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 26px; }
-html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 40px; }
-html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 52px; font-size: 22px; padding: 8px; }
+html[data-kc-application="main"] .side-nav .side-menu-item { width: 280px; max-width: 100%; border-width: 1px; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 520px; }
+html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: var(--app-menu-head-height); }
+html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 30px; }
+html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 44px; }
+html[data-kc-application="main"] .side-nav .side-submenu button { min-height: 52px; font-size: 26px; padding: 8px; }
 html[data-kc-application="main"] .side-nav .side-submenu { gap: 0; padding: 0; }
 
 html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 12px; padding: 12px; }
@@ -307,17 +297,60 @@ html[data-kc-application="main"][data-app-width=wide] .kc-counter-app .kc-counte
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app > button { min-width: 36px; min-height: 48px; padding: 4px; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs { flex-wrap: nowrap; max-width: none; gap: 4px; overflow: visible; }
 html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { white-space: nowrap; font-size: 16px; padding: 10px 8px; min-height: 44px; }
-/* Six 90px heads, five 52px drink actions and borders need 812px. */
-html[data-kc-application="main"][data-app-width=wide] .side-nav { top: clamp(132px,calc(var(--app-viewport-height,100dvh) - 812px),144px); gap: 0; max-height: calc(var(--app-viewport-height,100dvh) - 132px); overflow-y: auto; padding-right: 0; }
+/* Reserve space for all categories and the longest submenu at the larger type size. */
+html[data-kc-application="main"][data-app-width=wide] .side-nav { top: 132px; gap: 0; max-height: calc(100dvh - 132px); overflow-y: auto; padding-right: 0; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { min-width: 0; width: 20px; }
 html[data-kc-application="main"] #tab-getraenke-uebersicht th.drink-col { width: calc(var(--app-booking-touch)*2 + 28px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th.sum-col { width: 100px; }
 html[data-kc-application="main"] #tab-strafen-uebersicht th.drink-col:not(.quick-penalty-column):not(.manual-penalty-column) { width: 100px; }
-html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { font-size: 14px; padding: 10px 6px; min-height: max(44px,calc(44px / var(--app-display-scale,1))); }
+html[data-kc-application="main"][data-app-width=wide] #main-verwaltung > .kc-admin-tabs .kc-admin-tab { font-size: 14px; padding: 10px 6px; min-height: 44px; }
 
 html[data-kc-application="main"][data-app-toolbar=wrap] #main-verwaltung > .kc-admin-tabs { flex-wrap: wrap; }
 html[data-kc-application="main"][data-app-width=wide] .kc-counter-app [data-evening-counters] { grid-template-columns: repeat(5,80px); }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) th { white-space: normal; overflow-wrap: anywhere; }
 
 /* Give both booking matrices more space above and below each player. */
-html[data-kc-application="main"] :is(#drinks-body,#strafen-body) td { padding-top: 14px; padding-bottom: 14px; }
+html[data-kc-application="main"] :is(#drinks-body,#strafen-body) td { padding-top: 18px; padding-bottom: 18px; }
+
+/* Fixed tablet game sizes shared by all game pages. */
+html[data-kc-application="main"] #main-spiele .game-input-panel .gi-heading { font-size: 20px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .gi-turn { font-size: 26px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .gi-turn :is(small,.gi-turn-label) { font-size: 17px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .gi-options button { font-size: 20px; padding: 10px 16px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .game-pinpad .gi-throw { min-height: 80px; height: auto; font-size: 30px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .game-pin-circle { width: 42px; height: 42px; font-size: 30px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .game-pinpad-specials strong { font-size: 25px; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .game-pinpad-specials small { font-size: 15px; white-space: normal; }
+html[data-kc-application="main"] #main-spiele .game-input-panel .game-pinpad-extras .gi-throw { min-height: 80px!important; font-size: 20px!important; white-space: normal; }
+html[data-kc-application="main"] #main-spiele :is(.ind-table,.tg-board table,.game-compact-table) :is(th,td) { font-size: 20px; padding: 12px 10px; }
+html[data-kc-application="main"] #main-spiele :is(.ind-table,.tg-board table,.game-compact-table) small { font-size: 16px; }
+html[data-kc-application="main"] #main-spiele :is(.ind-help,.haus-help,.ind-event) { font-size: 18px; line-height: 1.45; }
+
+/* High and low house numbers use identical tablet sizes. */
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-table-wrap { max-width: none; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-game-header { font-size: 22px; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-game-header strong { font-size: 24px; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-table { font-size: 22px; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-table th { font-size: 20px; white-space: normal; overflow-wrap: anywhere; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-player { font-size: 22px; min-width: 0; overflow-wrap: anywhere; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-turn-tag { font-size: 18px; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-slot { min-width: 0; width: min(100%,124px); min-height: 80px; font-size: 36px; }
+html[data-kc-application="main"] :is(#tab-haushoch,#tab-haustief) .haus-score { font-size: 36px; }
+html[data-kc-application="main"]:not([data-app-width=phone]) :is(#tab-haushoch,#tab-haustief) .haus-table td { padding: 12px; }
+
+/* All throw dialogs get the same readable number pad, including house numbers. */
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card { width: min(680px,100%); max-width: min(680px,calc(100vw - 24px))!important; padding: 24px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card h3 { font-size: 30px; }
+html[data-kc-application="main"] .game-throw-dialog :is(.modal-sub,.haus-modal-card>p) { font-size: 20px; line-height: 1.4; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad { max-width: none; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad .gi-throw { min-height: 88px; font-size: 36px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pin-circle { width: 52px; height: 52px; font-size: 36px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pin-caption { font-size: 13px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials .gi-throw { min-height: 72px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials strong { font-size: 30px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-specials small { font-size: 17px; }
+html[data-kc-application="main"] .game-throw-dialog .game-pinpad-extras button { min-height: 56px!important; font-size: 20px!important; }
+html[data-kc-application="main"] .game-throw-dialog :is(.modal-cancel,.haus-modal-cancel) { min-height: 56px; font-size: 20px; }
+html[data-kc-application="main"] #main-spiele .tor-pins { width: min(100%,480px); grid-template-rows: repeat(5,64px); gap: 8px; }
+html[data-kc-application="main"] #main-spiele .tor-pin { font-size: 24px!important; }
+html[data-kc-application="main"] #main-spiele .tor-history { font-size: 18px; }

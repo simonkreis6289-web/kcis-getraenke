@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),read=p=>fs.readFileSync(p,'utf8');
-async function populated(count=8){
+async function populated(count=8,prepare){
  const source=read('tests/v230-player-rows.cjs'),{app}=new Function('require','__dirname',source.slice(0,source.indexOf('const keys='))+';return {app};')(require,path.join(__dirname,'..')),a=await app();
  a.run(`
  const sampleNames=['Julian','Marcel','Marco','David','Daniel','Simon','Alex','Marius','Alexander Mustermann','Spieler mit langem Namen','Nico','Peter','Jörg','André','Gastkegler','Sauftourist'];
@@ -17,6 +17,7 @@ async function populated(count=8){
  a.c.openLotterieThrowModal('Julian',0);
  const lottery=a.document.getElementById('lotterie-throw-modal');lottery.classList.add('hidden');
  a.c.openRoundModal();a.document.getElementById('round-person-select').value='Julian';a.c.handleRoundPersonChange();a.document.getElementById('round-modal').classList.add('hidden');
+ if(prepare)await prepare(a);
  return a.document.toString();
 }
 module.exports={populated};
