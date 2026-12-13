@@ -1,7 +1,8 @@
 const assert=require('node:assert/strict');
-async function populated(count=8){
+async function populated(count=8,prepare,finish){
  return require('./tablet-display-fixture.cjs').populated(count,async a=>{
   const keys=Array.from(a.c.KCGameOverview.catalog,g=>g.key);
+  if(prepare)await prepare(a);
   const renderAll=a.c.renderAll,renderGames=a.c.renderIndividualGames;
   a.c.renderAll=()=>{};a.c.renderIndividualGames=()=>{};a.c.persistState=()=>{};
   const context=()=>({people:a.run('persons'),seatingOrder:a.run('seatingOrder'),now:new Date().toISOString(),eveningStartedAt:a.run('currentEveningStartedAt')});
@@ -45,6 +46,7 @@ async function populated(count=8){
   for(const key of keys)assert(a.c.gameSetupState(key)?.active,'final game must remain active: '+key);
   a.document.getElementById('toast').textContent='';
   a.document.body.dataset.tabletGames=JSON.stringify(keys);
+  if(finish)await finish(a);
  });
 }
 module.exports={populated};

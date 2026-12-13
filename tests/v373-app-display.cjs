@@ -37,7 +37,7 @@ test('real browser: fixed sizes, touch targets, responsive booking/game tables a
  const page=await browser.newPage();await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());
  const errors=[];page.on('pageerror',error=>errors.push(error.message));await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'domcontentloaded'});
  for(const [width,height] of [[360,800],[390,844],[844,390],[800,1280],[1280,800],[1366,768],[1920,1080],[2000,1200]]){
-  await page.setViewportSize({width,height});await page.evaluate(()=>window.displaySample('settings'));
+  await page.setViewportSize({width,height});await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));await page.evaluate(()=>window.displaySample('settings'));
   for(const view of ['settings','drinks','penalties','boerse','tausend','poker','ansagen','haushoch','haustief']){
    await page.evaluate(value=>window.displaySample(value),view);
    const failures=await page.evaluate(()=>{
