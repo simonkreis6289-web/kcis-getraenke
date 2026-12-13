@@ -43,19 +43,41 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
         if(expanded){const item=nav.querySelector('[data-main="'+expanded+'"]');item.classList.add('expanded');item.querySelector('.side-submenu').classList.remove('hidden');}
       },expanded);
       const menu=await page.locator('.side-nav').evaluate(nav=>{
-        const r=nav.getBoundingClientRect();return {top:r.top,bottom:r.bottom,viewport:innerHeight,overflowY:nav.scrollHeight-nav.clientHeight,overflowX:nav.scrollWidth-nav.clientWidth,
+        const r=nav.getBoundingClientRect();return {top:r.top,bottom:r.bottom,viewport:innerHeight,overflowY:nav.scrollHeight-nav.clientHeight,overflowX:getComputedStyle(nav).overflowX,gap:parseFloat(getComputedStyle(nav).gap),tileGaps:[...nav.children].slice(1).map((el,i)=>el.getBoundingClientRect().top-nav.children[i].getBoundingClientRect().bottom),
           buttons:[...nav.querySelectorAll('.side-menu-head')].map(button=>{const b=button.getBoundingClientRect();return {width:b.width,height:b.height};})};
       });
       assert(menu.top>=0&&menu.bottom<=menu.viewport+1,JSON.stringify(menu));
       const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
       assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
-      assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
-      assert(menu.buttons.every(b=>b.height>=89.5&&b.width>=275),'main menu buttons keep their larger size: '+JSON.stringify(menu));
+      assert(menu.overflowX==='visible'&&menu.overflowY<=1,'tablet menu must not clip its side panel: '+JSON.stringify(menu));
+      assert(menu.gap>=12&&menu.tileGaps.every(gap=>gap>=11.5),'main categories have clear space between them: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=111.5&&b.width>=315),'main menu buttons keep their larger size: '+JSON.stringify(menu));
+      const fonts=await page.locator('.side-menu-head strong').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
+      assert(fonts.every(size=>size===30),'category text keeps the existing 30px size');
+      if(process.env.TABLET_SCREENSHOT_DIR){fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/menu-'+(expanded||'closed')+'.png'});}
       if(expanded){
+        const panel=await page.locator('.side-menu-item.expanded .side-submenu').evaluate(el=>{const r=el.getBoundingClientRect(),tile=el.parentElement.getBoundingClientRect(),css=getComputedStyle(el);return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,viewport:innerHeight,width:innerWidth,tileRight:tile.right,padding:[css.paddingTop,css.paddingRight,css.paddingBottom,css.paddingLeft].map(parseFloat),gap:parseFloat(css.gap)};});
+        assert(panel.left-panel.tileRight>=12&&panel.right<=panel.width&&panel.top>=0&&panel.bottom<=panel.viewport,'submenu fits beside its category: '+JSON.stringify(panel));
+        assert(panel.padding.every(p=>p>=16)&&panel.gap>=10,'submenu buttons have outer and inner spacing: '+JSON.stringify(panel));
         const submenu=await page.locator('.side-menu-item.expanded .side-submenu button').evaluateAll(nodes=>nodes.map(el=>({height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})));
-        assert(submenu.every(b=>b.height>=51.5&&b.font>=26),'submenu buttons are larger as well: '+JSON.stringify(submenu));
+        assert(submenu.every(b=>b.height>=63.5&&b.font===26),'submenu buttons are larger as well: '+JSON.stringify(submenu));
       }
     }
+    for(const [width,height]of [[1033,1722],[1280,800],[1366,768],[360,800]]){
+      await page.setViewportSize({width,height});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(resolve)));
+      for(const expanded of ['organisation','getraenke','spiele','strafen','auswertung']){
+        const layout=await page.locator('.side-nav').evaluate((nav,key)=>{
+          nav.scrollTop=0;for(const item of nav.children){const selected=item.dataset.main===key;item.classList.toggle('expanded',selected);item.querySelector('.side-submenu')?.classList.toggle('hidden',!selected);}
+          const panel=nav.querySelector('.expanded .side-submenu'),r=panel.getBoundingClientRect(),css=getComputedStyle(panel);
+          return {position:css.position,left:r.left,right:r.right,top:r.top,bottom:r.bottom,scroll:getComputedStyle(nav).overflowY,tiles:[...nav.querySelectorAll('.side-menu-head')].map(e=>{const b=e.getBoundingClientRect();return {left:b.left,right:b.right,bottom:b.bottom};})};
+        },expanded);
+        assert(layout.left>=0&&layout.right<=width+1,JSON.stringify({width,height,expanded,layout}));
+        if(width>760){assert(layout.top>=0&&layout.bottom<=height+1&&layout.tiles.every(t=>t.bottom<=height+1),'all tablet tiles and submenu remain visible: '+JSON.stringify({width,height,expanded,layout}));assert.equal(layout.position,'absolute');}
+        else{assert.equal(layout.position,'static');await page.locator('.side-menu-head').last().scrollIntoViewIfNeeded();const last=await page.locator('.side-menu-head').last().boundingBox();assert(last.y+last.height<=height,'phone menu remains scrollable to its final category');}
+      }
+    }
+    await page.setViewportSize({width:1722,height:950});
     await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
     const matrix=await page.locator('#strafen-header').evaluate(head=>{
       const table=head.closest('table'),wrap=table.closest('.drinks-table-wrap');
