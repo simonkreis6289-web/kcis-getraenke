@@ -36,7 +36,9 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
     const statusLabels=await page.locator('.status-bar :is(.stat-label,.kc-counter span)').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
     assert(statusLabels.every(size=>size===16),'all status labels use the same larger type');
     const counterSizes=await page.locator('.kc-counter-app .kc-counter').evaluateAll(nodes=>nodes.map(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height})));
-    assert(counterSizes.every(s=>s.height>=64&&s.width===counterSizes[0].width&&s.height===counterSizes[0].height),'all five statistics have the same larger fields: '+JSON.stringify(counterSizes));
+    assert(counterSizes.every(s=>s.height>=64&&s.width>=94&&s.width===counterSizes[0].width&&s.height===counterSizes[0].height),'all five statistics have the same larger fields: '+JSON.stringify(counterSizes));
+    const statisticsSettings=await page.locator('.kc-counter-app > button').boundingBox();
+    assert(statisticsSettings.width>=88&&statisticsSettings.height>=64,'statistics settings has a distinctly wider touch target');
     const labelsFit=await page.locator('.kc-counter-app .kc-counter :is(span,strong)').evaluateAll(nodes=>nodes.every(el=>el.scrollWidth<=el.clientWidth+1));
     assert(labelsFit,'evening-counter labels and the actual sample counts must fit their cells');
     const tabs=await page.locator('#main-verwaltung > .kc-admin-tabs').evaluate(nav=>({tops:[...nav.children].map(el=>el.getBoundingClientRect().top),overflow:nav.scrollWidth-nav.clientWidth}));
@@ -99,26 +101,35 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
       const rows=[...document.querySelectorAll('#strafen-body tr')];
       const after=rows.map(row=>row.getBoundingClientRect().height);
       const columns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);
-      const old=document.createElement('style');old.textContent='#tab-strafen-uebersicht tbody td {padding-top:8px!important;padding-bottom:8px!important}';document.head.append(old);
+      const old=document.createElement('style');old.textContent='#tab-strafen-uebersicht tbody td {padding-top:18px!important;padding-bottom:18px!important}';document.head.append(old);
       const before=rows.map(row=>row.getBoundingClientRect().height);
       const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
       return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns};
     });
-    assert(spacing.delta.every(delta=>Math.abs(delta-20)<.25),'each penalty row grows by 20px versus the original 8px spacing: '+JSON.stringify(spacing.delta));
+    assert(spacing.delta.every(delta=>Math.abs(delta-4)<.25),'each penalty row gains 4px of padding versus V384: '+JSON.stringify(spacing.delta));
     assert.deepEqual(spacing.columns,spacing.previousColumns,'the accepted penalty columns retain their widths');
     await page.evaluate(()=>displaySample('drinks'));
     const drinkSpacing=await page.locator('#drinks-body').evaluate(body=>{
       const rows=[...body.rows].filter(row=>row.querySelector('.counter'));
       const after=rows.map(row=>row.getBoundingClientRect().height);
       const columns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);
-      const old=document.createElement('style');old.textContent='#drinks-body td {padding-top:8px!important;padding-bottom:8px!important}';document.head.append(old);
+      const old=document.createElement('style');old.textContent='#drinks-body td {padding-top:18px!important;padding-bottom:18px!important}';document.head.append(old);
       const before=rows.map(row=>row.getBoundingClientRect().height);
       const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
       return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns,display:getComputedStyle(body.closest('table')).display};
     });
-    assert(drinkSpacing.delta.length>0&&drinkSpacing.delta.every(delta=>Math.abs(delta-20)<.25),'drink rows gain 20px: '+JSON.stringify(drinkSpacing));
+    assert(drinkSpacing.delta.length>0&&drinkSpacing.delta.every(delta=>Math.abs(delta-4)<.25),'drink rows gain 4px of padding versus V384: '+JSON.stringify(drinkSpacing));
     assert.deepEqual(drinkSpacing.columns,drinkSpacing.previousColumns,'drink column widths remain unchanged');
     assert.equal(drinkSpacing.display,'table');
+    for(const [view,body,gap]of [['drinks','drinks-body',6],['penalties','strafen-body',4]]){
+      await page.evaluate(v=>displaySample(v),view);
+      await page.locator('#'+body+' .counter-val').first().evaluate(el=>el.textContent='12');
+      const controls=await page.locator('#'+body+' .counter').evaluateAll(nodes=>nodes.map(el=>{
+        const number=el.querySelector('.counter-val').getBoundingClientRect(),minus=el.querySelector('.minus').getBoundingClientRect(),plus=el.querySelector('.plus')?.getBoundingClientRect();return {height:minus.height,width:minus.width,font:parseFloat(getComputedStyle(el.querySelector('.minus')).fontSize),left:number.left-minus.right,right:plus?plus.left-number.right:null,numberOverflow:el.querySelector('.counter-val').scrollWidth-el.querySelector('.counter-val').clientWidth,childrenInside:[...el.querySelectorAll('button,.counter-val')].every(b=>{const r=b.getBoundingClientRect(),cell=b.closest('td').getBoundingClientRect();return r.left>=cell.left-.5&&r.right<=cell.right+.5;})};
+      }));
+      assert(controls.length&&controls.every(c=>c.height>=50&&c.width>=50&&c.font>=24&&c.left>=gap-.5&&(c.right===null||c.right>=gap-.5)&&c.numberOverflow<=1&&c.childrenInside),'larger booking controls, clear number spacing and no cell overlap: '+JSON.stringify({view,controls:controls.slice(0,16)}));
+      if(process.env.TABLET_SCREENSHOT_DIR){await page.screenshot({path:process.env.TABLET_SCREENSHOT_DIR+'/'+view+'-controls.png'});}
+    }
     await page.evaluate(()=>displaySample('penalties'));
     // These are view-only operations: the original data and booking handlers remain.
     assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
