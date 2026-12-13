@@ -290,7 +290,7 @@ html[data-kc-application="main"] .side-nav .side-menu-item.expanded {
 }
 html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 100%; border-color: #d7a23b; }
 html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head {
-  min-height: 112px; padding: 12px 20px; gap: 8px;
+  min-height: 124px; padding: 12px 20px; gap: 8px;
   border: 0; border-radius: 15px;
 }
 html[data-kc-application="main"] .side-nav .side-menu-item.expanded .side-menu-head { background: #ffefb0; border-radius: 15px 15px 0 0; }
@@ -302,15 +302,15 @@ html[data-kc-application="main"] .side-nav .side-submenu {
   background: #fff8cc; box-shadow: none;
 }
 html[data-kc-application="main"] .side-nav .side-submenu button {
-  min-height: 64px; font-size: 26px; line-height: 1.25; padding: 14px 16px;
+  min-height: 72px; font-size: 26px; line-height: 1.25; padding: 14px 16px;
   border-radius: 10px; white-space: normal; overflow-wrap: anywhere;
 }
 @media (max-height:900px) {
   html[data-kc-application="main"] .side-nav { top: 132px; gap: 10px; max-height: calc(100dvh - 132px); }
-  html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 100px; padding: 8px 20px; gap: 6px; }
+  html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 112px; padding: 8px 20px; gap: 6px; }
 }
 @media (max-height:780px) {
-  html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 94px; padding: 5px 20px; }
+  html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head { min-height: 106px; padding: 5px 20px; }
 }
 @media (max-width:760px), (max-height:740px) {
   html[data-kc-application="main"] .side-nav { top: 132px; max-height: calc(100dvh - 148px); overflow: auto; padding: 0 4px 4px 0; }

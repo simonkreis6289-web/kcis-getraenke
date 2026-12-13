@@ -57,7 +57,7 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
         const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
         assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
         assert(menu.gap>=10&&menu.tileGaps.every(gap=>gap>=9.5),'main categories retain clear space between them');
-        assert(menu.buttons.every(b=>b.height>=(height>900?111.5:height>780?99.5:93.5)&&b.width>=300),'main menu buttons keep their larger size: '+JSON.stringify({width,height,menu}));
+        assert(menu.buttons.every(b=>b.height>=(height>900?123.5:height>780?111.5:105.5)&&b.width>=300),'main menu buttons keep their larger size: '+JSON.stringify({width,height,menu}));
         const fonts=await page.locator('.side-menu-head strong').evaluateAll(nodes=>nodes.map(el=>parseFloat(getComputedStyle(el).fontSize)));
         assert(fonts.every(size=>size===30),'category text keeps the existing 30px size');
         if(expanded){
@@ -73,7 +73,7 @@ test('tablet without app scaling keeps one status row, one menu-band row, large 
             const button=buttons.nth(index);await button.scrollIntoViewIfNeeded();
             const box=await button.evaluate(el=>{const r=el.getBoundingClientRect(),nav=el.closest('.side-nav').getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height,font:parseFloat(getComputedStyle(el).fontSize),overflow:el.scrollWidth-el.clientWidth,wrapped:el.getBoundingClientRect().height>100,navTop:nav.top,navBottom:nav.bottom};});
             if(width>760)assert(!box.wrapped,'tablet submenu captions fit without awkward word breaks: '+JSON.stringify({expanded,box}));
-            assert(box.top>=box.navTop-1&&box.bottom<=box.navBottom+1&&box.height>=63.5&&box.font===26&&box.overflow<=1,'every submenu button is readable and reachable: '+JSON.stringify({width,height,expanded,box}));
+            assert(box.top>=box.navTop-1&&box.bottom<=box.navBottom+1&&box.height>=71.5&&box.font===26&&box.overflow<=1,'every submenu button is readable and reachable: '+JSON.stringify({width,height,expanded,box}));
           }
         }
         await page.locator('.side-menu-head').last().scrollIntoViewIfNeeded();
