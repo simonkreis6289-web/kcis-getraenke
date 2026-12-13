@@ -57,7 +57,7 @@ test('all catalog games and their actual throw dialogs use fixed tablet sizes th
    for(const id of popups){
     await page.evaluate(id=>{displaySample('haushoch');document.getElementById(id).classList.remove('hidden')},id);
     const sizes=await page.locator('#'+id+' .game-throw-dialog-card').evaluate(el=>{const r=el.getBoundingClientRect();return {width:r.width,left:r.left,right:r.right,top:r.top,bottom:r.bottom,overflow:el.scrollWidth-el.clientWidth,font:parseFloat(getComputedStyle(el.querySelector('h3')).fontSize),buttons:[...el.querySelectorAll('.game-pinpad-numbers .gi-throw')].map(b=>b.getBoundingClientRect().height)}});
-    assert(sizes.width>=679&&sizes.left>=0&&sizes.right<=width+1&&sizes.top>=0&&sizes.bottom<=height+1&&sizes.overflow<=1&&sizes.font>=30&&sizes.buttons.every(h=>h>=88),id+' '+JSON.stringify(sizes));
+    assert(sizes.width>=859&&sizes.left>=0&&sizes.right<=width+1&&sizes.top>=0&&sizes.bottom<=height+1&&sizes.overflow<=1&&sizes.font>=34&&sizes.buttons.every(h=>h>=104),id+' '+JSON.stringify(sizes));
     await page.evaluate(id=>document.getElementById(id).classList.add('hidden'),id);
    }
   }
