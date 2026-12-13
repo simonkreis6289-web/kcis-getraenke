@@ -1,7 +1,7 @@
 /* Fixed main-app sizes. No app zoom, percentage preference or device multiplier. */
 html[data-kc-application="main"] {
   font-size: 20px;
-  --app-layout-revision: 382;
+  --app-layout-revision: 383;
   --app-touch: 56px;
   --app-booking-touch: 44px;
 }
@@ -274,30 +274,30 @@ html[data-kc-application="main"] #tab-strafen-uebersicht .quick-penalty-column .
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { font-size: 18px; grid-column: auto; grid-row: auto; }
 html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-btn { grid-column: auto; grid-row: auto; }
 
-/* Spacious categories with a separate submenu panel on tablet and desktop. */
+/* Spacious categories with submenus directly underneath their category. */
 html[data-kc-application="main"] .side-nav {
   top: 144px; left: 16px; width: 320px; max-width: calc(100vw - 32px);
-  gap: 12px; padding: 0; max-height: calc(100dvh - 160px); overflow: visible;
+  gap: 12px; padding: 0 0 4px; max-height: calc(100dvh - 160px); overflow-x: hidden; overflow-y: auto;
 }
+html[data-kc-application="main"] .side-nav:has(.side-menu-item.expanded) { width: 460px; }
 html[data-kc-application="main"] .side-nav .side-menu-item,
 html[data-kc-application="main"] .side-nav .side-menu-item.expanded {
-  position: relative; width: 100%; max-width: 100%; overflow: visible;
+  position: relative; width: 320px; max-width: 100%; overflow: hidden;
   border: 1px solid var(--border); border-radius: 16px;
   box-shadow: 0 4px 14px #172a4520;
 }
-html[data-kc-application="main"] .side-nav .side-menu-item.expanded { border-color: #d7a23b; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded { width: 100%; border-color: #d7a23b; }
 html[data-kc-application="main"] .side-nav .side-menu-item .side-menu-head {
   min-height: 112px; padding: 12px 20px; gap: 8px;
   border: 0; border-radius: 15px;
 }
-html[data-kc-application="main"] .side-nav .side-menu-item.expanded .side-menu-head { background: #ffefb0; }
+html[data-kc-application="main"] .side-nav .side-menu-item.expanded .side-menu-head { background: #ffefb0; border-radius: 15px 15px 0 0; }
 html[data-kc-application="main"] .side-nav .side-menu-head strong { font-size: 30px; }
 html[data-kc-application="main"] .side-nav .side-menu-head span { font-size: 44px; }
 html[data-kc-application="main"] .side-nav .side-submenu {
-  position: absolute; top: -1px; left: calc(100% + 14px);
-  width: min(460px,calc(100vw - 366px)); gap: 10px; padding: 16px;
-  border: 1px solid var(--border); border-radius: 16px;
-  background: #fff8cc; box-shadow: 0 8px 24px #172a4526;
+  position: static; width: 100%; gap: 10px; padding: 16px;
+  border: 0; border-radius: 0 0 15px 15px;
+  background: #fff8cc; box-shadow: none;
 }
 html[data-kc-application="main"] .side-nav .side-submenu button {
   min-height: 64px; font-size: 26px; line-height: 1.25; padding: 14px 16px;
@@ -312,8 +312,6 @@ html[data-kc-application="main"] .side-nav .side-submenu button {
 }
 @media (max-width:760px), (max-height:740px) {
   html[data-kc-application="main"] .side-nav { top: 132px; max-height: calc(100dvh - 148px); overflow: auto; padding: 0 4px 4px 0; }
-  html[data-kc-application="main"] .side-nav .side-menu-item { overflow: hidden; }
-  html[data-kc-application="main"] .side-nav .side-submenu { position: static; width: 100%; border: 0; box-shadow: none; }
 }
 
 html[data-kc-application="main"][data-app-width=wide] .status-bar { flex-wrap: nowrap; gap: 10px; padding: 16px 12px; }
