@@ -51,10 +51,10 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const toggleBottom=await page.locator('.header-menu-button').evaluate(el=>el.getBoundingClientRect().bottom);
       assert(toggleBottom<=menu.top,'the main menu toggle remains reachable while the menu is open');
       assert(menu.overflowX<=1&&menu.overflowY<=1,'menu must not have its own scrollbars: '+JSON.stringify(menu));
-      assert(menu.buttons.every(b=>b.height>=87&&b.width>=195),'main menu buttons keep their larger size: '+JSON.stringify(menu));
+      assert(menu.buttons.every(b=>b.height>=89.5&&b.width>=235),'main menu buttons keep their larger size: '+JSON.stringify(menu));
       if(expanded){
         const submenu=await page.locator('.side-menu-item.expanded .side-submenu button').evaluateAll(nodes=>nodes.map(el=>({height:el.getBoundingClientRect().height,font:parseFloat(getComputedStyle(el).fontSize)})));
-        assert(submenu.every(b=>b.height>=47.5&&b.font>=20),'submenu buttons are larger as well: '+JSON.stringify(submenu));
+        assert(submenu.every(b=>b.height>=51.5&&b.font>=22),'submenu buttons are larger as well: '+JSON.stringify(submenu));
       }
     }
     await page.evaluate(()=>{document.querySelector('.side-nav').classList.remove('menu-open');displaySample('penalties');});
@@ -78,8 +78,22 @@ test('tablet at 100% keeps one status row, one menu-band row, large complete men
       const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
       return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns};
     });
-    assert(spacing.delta.every(delta=>Math.abs(delta-4)<.25),'each player row grows by only 4px: '+JSON.stringify(spacing.delta));
+    assert(spacing.delta.every(delta=>Math.abs(delta-12)<.25),'each penalty row grows by 12px versus the original 8px spacing: '+JSON.stringify(spacing.delta));
     assert.deepEqual(spacing.columns,spacing.previousColumns,'the accepted penalty columns retain their widths');
+    await page.evaluate(()=>displaySample('drinks'));
+    const drinkSpacing=await page.locator('#drinks-body').evaluate(body=>{
+      const rows=[...body.rows].filter(row=>row.querySelector('.counter'));
+      const after=rows.map(row=>row.getBoundingClientRect().height);
+      const columns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);
+      const old=document.createElement('style');old.textContent='#drinks-body td {padding-top:8px!important;padding-bottom:8px!important}';document.head.append(old);
+      const before=rows.map(row=>row.getBoundingClientRect().height);
+      const previousColumns=[...rows[0].cells].map(cell=>cell.getBoundingClientRect().width);old.remove();
+      return {delta:after.map((height,i)=>height-before[i]),columns,previousColumns,display:getComputedStyle(body.closest('table')).display};
+    });
+    assert(drinkSpacing.delta.length>0&&drinkSpacing.delta.every(delta=>Math.abs(delta-12)<.25),'drink rows gain 12px: '+JSON.stringify(drinkSpacing));
+    assert.deepEqual(drinkSpacing.columns,drinkSpacing.previousColumns,'drink column widths remain unchanged');
+    assert.equal(drinkSpacing.display,'table');
+    await page.evaluate(()=>displaySample('penalties'));
     // These are view-only operations: the original data and booking handlers remain.
     assert(await page.locator('#strafen-body .counter-btn.minus').first().getAttribute('onclick'));
     if(process.env.TABLET_SCREENSHOT_DIR){
