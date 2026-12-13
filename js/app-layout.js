@@ -16,7 +16,7 @@
   function reflowTables() {
     const available = window.innerWidth - 48;
     const rem = Number.parseFloat(window.getComputedStyle?.(root).fontSize) || 20;
-    const touch = 44;
+    const touch = Number.parseFloat(window.getComputedStyle?.(root)?.getPropertyValue('--app-booking-touch')) || 50;
     for (const table of tables()) {
       const head = table.querySelector('thead tr');
       if (!head || table.querySelector('thead [rowspan], thead [colspan]')) continue;
@@ -25,8 +25,9 @@
       // compact penalty columns (one minus button) and manual +/- counters.
       const minimum = booking ? Array.from(head.children, (cell, index) => {
         if (!index) return 160;
-        if (cell.classList.contains('quick-penalty-column')) return touch + 26;
-        if (cell.classList.contains('manual-penalty-column') || head.id === 'drinks-header' && cell.classList.contains('drink-col')) return touch * 2 + 28;
+        if (cell.classList.contains('quick-penalty-column')) return touch + 32;
+        if (cell.classList.contains('manual-penalty-column')) return touch * 2 + 36;
+        if (head.id === 'drinks-header' && cell.classList.contains('drink-col')) return touch * 2 + 40;
         return 100;
       }).reduce((sum, width) => sum + width, 0) : table.closest('#lotterie-board') ? 11 * rem + (head.children.length - 1) * 4.4 * rem : head.children.length * 100;
       if (booking) {
