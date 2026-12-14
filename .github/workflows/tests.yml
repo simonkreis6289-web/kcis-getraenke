@@ -93,7 +93,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/v386-tablet-workspace.cjs tests/v387-header-seven-seating.cjs
+      - run: node --test tests/v386-tablet-workspace.cjs tests/v387-header-seven-seating.cjs tests/v388-seven-price-preview.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
