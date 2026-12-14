@@ -1,0 +1,72 @@
+/* Operator app only: booking numbers, booking feedback, milk targets and start review. */
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .drinks-table { table-layout:auto; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter { grid-template-columns:var(--app-booking-touch) max-content var(--app-booking-touch)!important; width:max-content; }
+html[data-kc-application="main"] #tab-strafen-uebersicht .quick-penalty-column .counter { grid-template-columns:var(--app-booking-touch) max-content!important; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .counter-val { width:auto; min-width:1ch; font-size:28px; font-weight:800; line-height:1.25; font-variant-numeric:tabular-nums; white-space:nowrap; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) :is(.total-cell,.paid-cell) { font-size:24px; font-weight:800; font-variant-numeric:tabular-nums; }
+html[data-kc-application="main"] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .penalty-free-details { font-size:16px; font-weight:500; }
+
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table b { font-size:24px; line-height:1.3; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table .is-money { width:110px; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) :is(.is-money,.penalty-booking-change) b { font-size:22px; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-change { width:120px; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-change :is(b,small) { display:block; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-change small { margin:3px 0 0;font-size:12px;line-height:1.3; }
+html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody :is(th,td) { padding-top:9px; padding-bottom:9px; }
+/* In a narrow window, labeled values have room instead of squeezing the whole catalog. */
+@media(max-width:1200px) {
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) :is(.penalty-booking-table,.penalty-booking-table tbody) { display:block; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table thead { position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0); }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody tr { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-bottom:2px solid #a9bed2; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody .penalty-booking-name { position:static;grid-column:1/-1;grid-row:auto;width:auto;padding:8px; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-person { flex-wrap:nowrap;font-size:18px; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody td { width:auto;min-width:0;padding:8px 4px; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody td::before { content:attr(data-booking-label);display:block;margin-bottom:4px;font-size:12px;line-height:1.3;color:#46617b;overflow-wrap:anywhere; }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-change small { display:block;margin:3px 0 0;font-size:12px; }
+}
+@media(max-width:700px) {
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table tbody tr { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ html[data-kc-application="main"] .penalty-booking-toasts:not(.penalty-booking-tv) .penalty-booking-table b { font-size:22px; }
+}
+html[data-kc-application="main"] .station-booking-app .station-booking-card { font-size:22px; }
+html[data-kc-application="main"] .station-booking-app :is(.station-booking-list li strong,.station-booking-total strong) { font-size:26px; }
+html[data-kc-application="main"] .station-booking-app .station-booking-list li span { font-size:24px; }
+
+/* Keep enough space between random target positions for the larger circles. */
+html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-cows { grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--exp-cow-slots) * 160px)),1fr));gap:14px; }
+html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-udder { min-height:calc(180px * var(--exp-cow-rows)); }
+html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-udder .exp-game-chip { width:clamp(80px,calc(60% / var(--exp-cow-slots)),104px);max-width:none;height:auto;aspect-ratio:1;min-height:0;font-size:44px; }
+@media(max-width:700px) {
+ html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-udder { display:grid;grid-template-columns:repeat(var(--exp-cow-slots),minmax(0,1fr));gap:12px;min-height:0;align-content:start; }
+ html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-udder .exp-game-chip { position:static;transform:none;width:100%;min-height:44px;font-size:30px; }
+ html[data-kc-application="main"] #main-spiele #tab-kuhstall .exp-board:not(.exp-tv) .exp-udder:has(.exp-cow-cleared) { display:flex;min-height:180px; }
+}
+
+html[data-kc-application="main"] .modal.start-review-dialog { width:min(960px,calc(100vw - 32px));max-width:960px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;gap:16px;padding:28px;box-sizing:border-box;overflow:hidden; }
+html[data-kc-application="main"] .start-review-dialog h3 { flex:none;margin:0;font-size:32px;line-height:1.2; }
+html[data-kc-application="main"] .start-review-dialog > p { flex:none;margin:0;font-size:20px;line-height:1.4; }
+html[data-kc-application="main"] .start-review-dialog .start-review-list { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-height:0;margin:0;overflow:auto; }
+html[data-kc-application="main"] .start-review-dialog .start-review-list > div { gap:16px;padding:16px;min-width:0;align-items:center; }
+html[data-kc-application="main"] .start-review-dialog :is(dt,dd) { min-width:0;overflow-wrap:anywhere;line-height:1.35; }
+html[data-kc-application="main"] .start-review-dialog dt { font-size:20px; }
+html[data-kc-application="main"] .start-review-dialog dd { font-size:24px; }
+html[data-kc-application="main"] .start-review-dialog .modal-actions { flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
+html[data-kc-application="main"] .start-review-dialog .modal-actions button { min-width:0;min-height:64px;font-size:20px;line-height:1.3;white-space:normal; }
+@media(max-width:700px) {
+ html[data-kc-application="main"] .modal.start-review-dialog { padding:18px;gap:12px; }
+ html[data-kc-application="main"] .start-review-dialog h3 { font-size:26px; }
+ html[data-kc-application="main"] .start-review-dialog > p { font-size:17px; }
+ html[data-kc-application="main"] .start-review-dialog .start-review-list { grid-template-columns:1fr; }
+ html[data-kc-application="main"] .start-review-dialog dt { font-size:18px; }
+ html[data-kc-application="main"] .start-review-dialog dd { font-size:22px; }
+ html[data-kc-application="main"] .start-review-dialog .modal-actions { grid-template-columns:1fr;gap:8px; }
+ html[data-kc-application="main"] .start-review-dialog .modal-actions button { min-height:52px;font-size:18px; }
+}
+@media(max-height:600px) {
+ html[data-kc-application="main"] .modal.start-review-dialog { padding:16px;gap:8px; }
+ html[data-kc-application="main"] .start-review-dialog h3 { font-size:24px; }
+ html[data-kc-application="main"] .start-review-dialog > p { font-size:16px; }
+ html[data-kc-application="main"] .start-review-dialog .start-review-list > div { padding:10px; }
+ html[data-kc-application="main"] .start-review-dialog .modal-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+ html[data-kc-application="main"] .start-review-dialog .modal-actions button { min-height:48px;font-size:16px; }
+}
