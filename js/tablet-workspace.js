@@ -3,9 +3,11 @@
   if (document.documentElement.dataset.kcApplication !== 'main') return;
   let pending = false;
   const originalLabels = new WeakMap();
+  const extraHomes = new WeakMap();
   function decorate() {
     pending = false;
     if (!window.matchMedia('(min-width:1000px)').matches) {
+      for (const extra of document.querySelectorAll('.tablet-game-extra')) { for (const button of [...extra.children]) extraHomes.get(button)?.prepend(button); extra.remove(); }
       for (const button of document.querySelectorAll('#main-verwaltung > .kc-admin-tabs > .tablet-tab')) { button.textContent = originalLabels.get(button) || button.textContent.trim(); button.classList.remove('tablet-tab'); }
       for (const button of document.querySelectorAll('.tablet-game-action')) button.classList.remove('tablet-game-action');
       return;
@@ -24,6 +26,14 @@
     }
     for (const button of document.querySelectorAll('#main-spiele :is([data-game-undo],[data-game-pause],[data-game-next],[data-game-dashboard])')) {
       button.classList.add('tablet-game-action');
+    }
+    for (const button of document.querySelectorAll('#main-spiele .game-dashboard-toolbar > [data-lotto-random-targets]')) {
+      const toolbar=button.parentElement,header=toolbar.closest('.game-title-with-actions');
+      if(!header)continue;
+      extraHomes.set(button,toolbar);
+      let extra=header.parentElement.querySelector(':scope > .tablet-game-extra');
+      if(!extra){extra=document.createElement('div');extra.className='tablet-game-extra';header.after(extra);}
+      extra.append(button);
     }
   }
   function schedule() { if (!pending) { pending = true; requestAnimationFrame(decorate); } }

@@ -172,6 +172,15 @@ function renderHurdleTables(s,rowPlayers,{dashboard,preview,colors,current}){
  }).join('')+'</tbody></table></div></section>';
  return scores+obstacles;
 }
+/* Dashboard-only live card. All values come from the existing frozen game state. */
+function renderSevenLiveCard(s,name){
+ const columns=KCIndividual.sevenColumns(s),finished=!!s.finished,ready=!!s.readyToFinish;
+ const throws=(s.turn||[]).slice(0,2),complete=columns.filter(n=>!!s.sheet[name]?.[n]).length;
+ const remaining=Math.max(0,KCIndividual.sevenAddLimit(s)-KCIndividual.sevenAddCount(s,name));
+ const dice=[0,1].map(i=>'<div class="seven-live-throw'+(throws[i]===undefined?' is-empty':'')+'"><small>'+(i+1)+'. Wurf</small><strong>'+ (throws[i]===undefined?'–':indEscape(throws[i]))+'</strong></div>').join('');
+ const preview=throws.length===2?'<div class="seven-live-result"><span>Produkt</span><strong>'+throws[0]*throws[1]+'</strong>'+(remaining?'<small>Alternativ addieren: '+(throws[0]+throws[1])+'</small>':'')+'</div>':'<p class="seven-live-hint">'+(throws.length?'Zweiter Wurf folgt':'Zwei Würfe · eine Zielzahl')+'</p>';
+ return '<aside class="seven-live-card" aria-label="7er-Spiel live"><div class="seven-live-emblem" aria-hidden="true">7<span>ER</span></div><span class="seven-live-eyebrow">'+(finished?'Endstand':ready?'Runde beendet':'Am Wurf · Runde '+s.round)+'</span><strong class="seven-live-name">'+indEscape(finished?(s.winners||[]).join(' · '):name)+'</strong>'+(!finished&&!ready?'<div class="seven-live-throws">'+dice+'</div>'+preview:'<div class="seven-live-finish">'+(finished?'🏆':'🏁')+'</div>')+'<div class="seven-live-targets"><span>Zielzahlen · '+complete+' / '+columns.length+'</span><div>'+columns.map(n=>'<b class="'+(s.sheet[name]?.[n]?'is-done':'is-open')+'" aria-label="'+n+(s.sheet[name]?.[n]?' erledigt':' offen')+'">'+n+'</b>').join('')+'</div></div><p class="seven-live-rules">'+indEuro(KCIndividual.sevenSettings(s.config?.seven).pinCents)+' je Pin Abstand<br>'+indEscape(KCIndividual.sevenKranzLabel(s.config?.seven))+(KCIndividual.sevenSettings(s.config?.seven).divisor!==1?'<br>Endbetrag ÷ '+KCIndividual.sevenSettings(s.config?.seven).divisor.toLocaleString('de-DE'):'')+'</p></aside>';
+}
 function renderIndividualBoard(s,options={}){
  if(!s?.id)return '';
  const seven=s.gameKey==='siebener',name=KCIndividual.current(s),ready=s.readyToFinish||KCIndividual.reachedTarget(s),head=s.finished?'🏆 '+s.winners.map(indEscape).join(' · '):ready?(seven?'🏁 Runde beendet – Abschließen':'🏁 Ziel erreicht – Abschließen'):(seven?'🎲 7er-Spiel':'🏃 Hindernislauf')+' · Runde '+s.round;
@@ -198,6 +207,7 @@ function renderIndividualBoard(s,options={}){
    (turn?'<div class="hurdle-tv-turn">'+turn+(preview?hurdleThrowCards(s,name,preview.targets):'')+'</div>':'')+'</div><div class="hurdle-tv-fit" data-hurdle-game="'+indEscape(s.id)+'">'+
    '<div class="tv-board ind-tv-board hurdle-tv-board"><section class="ind-board ind-hindernis-board ind-hurdle-tv">'+body+'</section></div></div></div>';
  }
+ if(seven&&options.dashboard)return '<section class="seven-tv-board" style="--seven-player-count:'+Math.max(1,s.players.length)+'" aria-label="7er-Spiel · Runde '+s.round+'">'+renderSevenLiveCard(s,name)+'<div class="seven-tv-table">'+body+'</div></section>';
  const events=seven?'':(s.events||[]).slice(-3).reverse().map(e=>'<div class="ind-event">'+indEscape(e.name)+' · '+(e.point??'')+' · '+indEscape(e.text)+'</div>').join('');
  return '<section class="ind-board'+(!seven?' ind-hindernis-board':'')+'"><h2>'+head+'</h2>'+turn+(seven?'<p class="ind-help">'+indEuro(KCIndividual.sevenSettings(s.config?.seven).pinCents)+' je Pin Abstand · '+indEscape(KCIndividual.sevenKranzLabel(s.config?.seven))+(divided?' · Endbetrag ÷ '+KCIndividual.sevenSettings(s.config?.seven).divisor.toLocaleString('de-DE'):'')+'</p>':'')+(options.controls||'')+(seven?'':renderHurdleTrack(s,name))+body+events+'</section>';
 }

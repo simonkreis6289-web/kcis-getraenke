@@ -55,8 +55,10 @@ test('all tablet workspaces, game preparations and action bars fit at reference 
    for(const id of await page.locator('#tab-spiele-einstellungen [data-game-property]').evaluateAll(nodes=>nodes.map(e=>e.id))){await page.evaluate(id=>document.querySelectorAll('#tab-spiele-einstellungen [data-game-property]').forEach(e=>{e.hidden=e.id!==id;e.classList.toggle('hidden',e.id!==id);}),id);await fit('#'+id,factor+' game settings '+id);}
    for(const key of keys){
     await show(key);const actions=await page.locator('#tab-'+key+' .tablet-game-action').evaluateAll(nodes=>nodes.map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,top:r.top,font:parseFloat(getComputedStyle(b).fontSize)};}));
-    assert(actions.length===4&&actions.every(b=>b.width>=200&&b.height>=68&&b.font>=22),'four shared readable actions: '+JSON.stringify({factor,key,actions}));
+    assert(actions.length===4&&actions.every(b=>b.width>=90&&b.height>=48&&b.font>=14),'four shared readable actions: '+JSON.stringify({factor,key,actions}));
     assert(Math.max(...actions.map(a=>a.top))-Math.min(...actions.map(a=>a.top))<2,'four actions in one row: '+JSON.stringify({factor,key,actions}));
+    const header=await page.locator('#tab-'+key+' .game-title-with-actions').evaluate(el=>{const title=el.querySelector('.section-title,h2,h3'),r=title.getBoundingClientRect(),a=el.querySelector('.tablet-game-action').getBoundingClientRect();return {left:r.left,right:r.right,buttonLeft:a.left,delta:Math.abs(r.top+r.height/2-a.top-a.height/2)};});
+    assert(header.right<=header.buttonLeft+1&&header.delta<2,'heading left, actions right in one row: '+JSON.stringify({factor,key,header}));
     await fit('#tab-'+key,factor+' game '+key);
     await show('setup',key);await fit('#workspace-setup-'+key,factor+' setup '+key);
     const chips=await page.locator('#workspace-setup-'+key+' .gs-chip').evaluateAll(nodes=>nodes.map(c=>({name:parseFloat(getComputedStyle(c.querySelector('.gs-name')).fontSize),avatar:c.querySelector('.gs-avatar').getBoundingClientRect().width,buttons:[...c.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)})));

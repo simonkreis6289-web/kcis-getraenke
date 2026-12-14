@@ -228,7 +228,7 @@ function renderGameDashboardButton(key,panel,s){
   toolbar.insertBefore(undo,pause||next);
  }
  undo.disabled=!canUndoGameAction(key,s)||gameInputBusy[key]||!!(window.KCSharedSync&&!window.KCSharedSync.ready);
- const randomTargets=toolbar.querySelector('[data-lotto-random-targets]');
+ const randomTargets=panel.querySelector('[data-lotto-random-targets]');
  if(key==='lottokoenig'&&s?.active&&s.phase==='numbers'){
   const button=randomTargets||document.createElement('button');
   if(!randomTargets){

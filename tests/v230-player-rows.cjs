@@ -12,7 +12,7 @@ async function check(a,d,key,expected){assert(await a.c.KCSharedSync.waitForUplo
  assert.equal(active?.dataset.playerRow,expected[0]);
  assert.equal(active.getAttribute('aria-current'),'true');
  const s=a.c.indGet(key),open=a.c.KCIndividual.sevenColumns(s).filter(number=>!s.sheet[expected[0]][number]);
- assert.deepEqual([...d.document.querySelectorAll('.ind-seven-open b')].map(chip=>Number(chip.textContent)),Array.from(open));
+ assert.deepEqual([...d.document.querySelectorAll('.seven-live-targets .is-open')].map(chip=>Number(chip.textContent)),Array.from(open));
  }else assert(!d.document.querySelector('#game-body tr.ind-current,#game-body tr.tg-current,#game-body .tv-current'));
  const s=a.c.gameSetupState(key),order=s.players||s.playerOrder||s.order;assert.deepEqual(copy(order),['A','B','C','D'],'frozen order is unchanged');}
 const keys=['mensch','plusminus','sichern','blackjack','siebener','hindernis','bergundtal','guterschnitt','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','lattenzaun'];
@@ -53,7 +53,8 @@ for(const key of keys)test(key+': real app and TV move rows with the actual turn
   const assertTurn=async message=>{
    assert(await a.c.KCSharedSync.waitForUpload());d.update();
    assert(a.document.querySelector('#tab-siebener .ind-turn').textContent.includes(message));
-   assert(d.document.querySelector('#game-body .ind-turn').textContent.includes(message));
+   const shown=[...d.document.querySelectorAll('#game-body .seven-live-throw:not(.is-empty) strong')].map(e=>Number(e.textContent));
+   assert.equal(shown.length,Number(message[0]));if(shown.length)assert.equal(shown[0],Number(message.split(' · ')[1]));
   };
   await roll(5);await assertTurn('1 / 2 Würfe · 5');
   await a.c.indAction(key,'undo');await assertTurn('0 / 2 Würfe');

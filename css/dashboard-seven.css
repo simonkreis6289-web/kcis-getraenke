@@ -1,0 +1,49 @@
+/* V387: full-height seats and a live scorecard for the 7er-Spiel. TV only. */
+#dashboard-seating .tv-seat-column { gap:6px; }
+#dashboard-seating .tv-seat-column .tv-seat { max-height:none; align-self:stretch; padding:6px 4px; }
+#dashboard-seating .tv-table-center { background:linear-gradient(180deg,#26394a,#152333); }
+#dashboard-seating .seat-avatar { flex-basis:clamp(22px,2.1vw,38px); width:clamp(22px,2.1vw,38px); height:clamp(22px,2.1vw,38px); }
+#game-body .seven-tv-shell { align-self:stretch; height:100%; min-height:0; max-height:100%; overflow:hidden; }
+#game-body .seven-tv-board { display:grid; grid-template-columns:minmax(125px,20%) minmax(0,1fr); gap:12px; height:100%; min-height:0; }
+#game-body .seven-tv-board { --seven-row:calc((100vh - 250px) / var(--seven-player-count,8)); --seven-font:clamp(10px,calc(var(--seven-row) * .28),22px); --seven-avatar:clamp(14px,calc(var(--seven-row) * .42),30px); --seven-detail:clamp(7px,calc(var(--seven-row) * .17),12px); }
+.seven-live-card { display:flex; flex-direction:column; align-items:center; gap:10px; min-width:0; min-height:0; box-sizing:border-box; padding:16px 10px; border:1px solid #d8c592; border-radius:14px; background:linear-gradient(155deg,#fff8df,#fffef7 55%,#edf4f6); color:#243b50; text-align:center; }
+.seven-live-emblem { display:flex; align-items:baseline; justify-content:center; width:clamp(70px,7vw,114px); height:clamp(70px,7vw,114px); flex:none; border:3px solid #dab35f; border-radius:50%; background:#fffdf1; box-shadow:0 0 0 5px #f4e3b2; font-size:clamp(52px,5vw,82px); line-height:1.3; font-weight:900; color:#8a5c15; }
+.seven-live-emblem span { font-size:.18em; letter-spacing:.03em; }
+.seven-live-eyebrow { font-size:clamp(10px,.8vw,14px); font-weight:800; text-transform:uppercase; letter-spacing:.1em; }
+.seven-live-name { font-size:clamp(16px,1.5vw,26px); line-height:1.15; overflow-wrap:anywhere; }
+.seven-live-throws { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; width:100%; }
+.seven-live-throw { display:flex; flex-direction:column; gap:4px; padding:10px 2px; border:1px solid #aebdcb; border-radius:10px; background:white; }
+.seven-live-throw small { font-size:clamp(9px,.8vw,13px); }
+.seven-live-throw strong { font-size:clamp(30px,3vw,48px); line-height:1; }
+.seven-live-throw.is-empty { border-style:dashed; color:#8292a2; background:#ffffff66; }
+.seven-live-result { display:flex; flex-direction:column; gap:3px; width:100%; padding:10px 0; border-top:1px solid #dbcfa9; border-bottom:1px solid #dbcfa9; }
+.seven-live-result span,.seven-live-hint,.seven-live-targets>span,.seven-live-rules { font-size:clamp(10px,.85vw,14px); line-height:1.4; margin:0; }
+.seven-live-result>strong { font-size:clamp(30px,3.8vw,60px); line-height:1; color:#976818; }
+.seven-live-result small { font-size:clamp(10px,.75vw,13px); }
+.seven-live-targets { margin-top:auto; width:100%; }
+.seven-live-targets>div { display:flex; flex-wrap:wrap; justify-content:center; gap:6px; margin-top:8px; }
+.seven-live-targets b { display:grid; place-items:center; width:clamp(27px,2.5vw,40px); height:clamp(27px,2.5vw,40px); border:1px solid #d8b864; border-radius:50%; background:#fff; font-size:clamp(13px,1.1vw,18px); font-variant-numeric:tabular-nums; }
+.seven-live-targets .is-done { border-color:#a6c9bf; background:#dcefe7; color:#3e7666; text-decoration:line-through; }
+.seven-live-finish { font-size:clamp(40px,6vw,90px); }
+.seven-live-rules { padding-top:8px; color:#5c6e7c; }
+#game-body .seven-tv-table,#game-body .seven-tv-table .ind-table-scroll { height:100%; min-height:0; min-width:0; box-sizing:border-box; }
+#game-body .seven-tv-table .ind-table-scroll { overflow:hidden; border-radius:12px; }
+#game-body .seven-tv-table .ind-table { height:100%; table-layout:fixed; min-width:0; border-spacing:0 2px; }
+#game-body .seven-tv-table .ind-table thead { height:36px; }
+#game-body .seven-tv-table .ind-table th,#game-body .seven-tv-table .ind-table td { padding:1px 3px; text-align:center; font-size:var(--seven-font); line-height:1.1; }
+#game-body .seven-tv-table .ind-table th:first-child { width:21%; text-align:left; }
+#game-body .seven-tv-table .ind-table th:last-child { width:14%; }
+#game-body .seven-tv-table .ind-table tbody th { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#game-body .seven-tv-table .ind-table small { display:block; font-size:var(--seven-detail); line-height:1.1; white-space:normal; margin:1px 0 0; }
+#game-body .seven-tv-table .ind-table td>strong { font-size:var(--seven-font); }
+#game-body .seven-tv-table .solo-player-avatar,#game-body .seven-tv-table .solo-player-avatar .seat-avatar { width:var(--seven-avatar); height:var(--seven-avatar); min-width:0; min-height:0; flex-basis:var(--seven-avatar); }
+#game-body .seven-tv-table .ind-table tbody tr:nth-child(even):not(.ind-current) :is(td,th) { background:#eef3f6; }
+@media(max-height:760px) {
+ .seven-live-card { gap:7px; padding:10px 8px; }
+ .seven-live-emblem { width:64px; height:64px; font-size:48px; }
+ .seven-live-throw { padding:6px 2px; }
+ .seven-live-throw strong { font-size:30px; }
+ .seven-live-result { padding:6px 0; }
+ .seven-live-result>strong { font-size:34px; }
+ .seven-live-targets b { width:26px; height:26px; }
+}
