@@ -37,6 +37,12 @@
         table.style.setProperty('--app-booking-min-width', minimum + 'px');
         continue;
       }
+      // Las Vegas keeps one row per team and readable round values; its own
+      // scroll wrapper handles a long round catalog without shrinking text.
+      if (table.classList.contains('vegas-table')) {
+        table.dataset.appReflow = 'false';
+        continue;
+      }
       const wrap = table.closest('.drinks-table-wrap,.game-table-scroll,.modal');
       const room = wrap?.clientWidth || available;
       const width = Math.min(available, room);
