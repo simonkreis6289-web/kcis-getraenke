@@ -10,17 +10,22 @@
  function chooseName(names,title){
   return new Promise(resolve=>{
    const focus=document.activeElement,backdrop=document.createElement('div'),dialog=document.createElement('section');
-   backdrop.className='kc-kranz-backdrop';dialog.className='kc-kranz-dialog';
+   backdrop.className='kc-kranz-backdrop';dialog.className='kc-kranz-dialog kc-thrower-dialog';
    dialog.setAttribute('role','dialog');dialog.setAttribute('aria-modal','true');dialog.setAttribute('aria-label',title);
    const heading=document.createElement('h3');heading.textContent=title;
+   const help=document.createElement('p');help.className='kc-wurf-name-help';help.textContent='Auf einen Namen tippen, um den Wurf zu buchen.';
    const grid=document.createElement('div');grid.className='kc-wurf-names';
    const done=name=>{backdrop.remove();focus?.focus?.();resolve(name);};
    for(const name of names){
-    const button=document.createElement('button');button.type='button';button.textContent=name;
+    const button=document.createElement('button');button.type='button';button.className='kc-wurf-name-button';button.dataset.thrower=name;button.setAttribute('aria-label',name);
+    const avatar=document.createElement('span');avatar.className='kc-wurf-name-avatar';avatar.setAttribute('aria-hidden','true');
+    if(typeof gameSetupAvatar==='function')avatar.innerHTML=gameSetupAvatar(name);
+    else avatar.textContent=String(name).trim().split(/\s+/).map(part=>part[0]||'').join('').slice(0,2).toLocaleUpperCase('de');
+    const label=document.createElement('span');label.className='kc-wurf-name-label';label.textContent=name;button.append(avatar,label);
     button.onclick=()=>done(name);grid.append(button);
    }
-   const cancel=document.createElement('button');cancel.type='button';cancel.textContent='Abbrechen';cancel.onclick=()=>done(null);
-   dialog.append(heading,grid,cancel);backdrop.append(dialog);document.body.append(backdrop);
+   const cancel=document.createElement('button');cancel.type='button';cancel.className='secondary-btn kc-wurf-name-cancel';cancel.textContent='Abbrechen';cancel.onclick=()=>done(null);
+   dialog.append(heading,help,grid,cancel);backdrop.append(dialog);document.body.append(backdrop);
    backdrop.onclick=event=>{if(event.target===backdrop)done(null);};
    backdrop.onkeydown=event=>{
     if(event.key==='Escape'){event.preventDefault();done(null);}

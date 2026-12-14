@@ -81,7 +81,7 @@ function assertDashboard(db,key){
 }
 async function assignThrow(app,promise,name){
  for(let i=0;i<20&&!app.document.querySelector('.kc-wurf-names');i++)await new Promise(resolve=>setImmediate(resolve));
- const person=[...app.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.textContent===name);
+ const person=[...app.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.dataset.thrower===name);
  assert(person);person.onclick();return promise;
 }
 const legacyCases={

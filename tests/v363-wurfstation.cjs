@@ -28,7 +28,7 @@ async function setup(){
 }
 async function selectName(app,name){
  for(let tries=0;tries<20&&!app.document.querySelector('.kc-wurf-names');tries++)await flush();
- const button=[...app.document.querySelectorAll('.kc-wurf-names button')].find(el=>el.textContent===name);
+ const button=[...app.document.querySelectorAll('.kc-wurf-names button')].find(el=>el.dataset.thrower===name);
  assert(button,'Name zur Direktbuchung: '+name);
  button.onclick();
 }
@@ -124,6 +124,11 @@ test('Darts asks for Kranz value before the name, and cancelling a normal Tannen
  const before=copy(db.root()),tannenbaum=app.c.gameInputThrow('tannenbaum',6);
  const cancel=app.document.querySelector('.kc-wurf-names').nextElementSibling;cancel.onclick();
  await tannenbaum;assert.deepEqual(db.root(),before);
+ const next=app.c.gameInputThrow('tannenbaum',6);
+ await selectName(app,'A');assert.equal(await next,true);assert(await app.c.KCTabletSync.waitForUpload());
+ const treeHit=db.root().tannenbaumState.history[0];
+ assert.equal(treeHit.number,6);assert.equal(treeHit.physicalThrow.pins,6);assert.equal(treeHit.thrower,'A');
+ assert.equal(db.root().personalThrows.rows.find(row=>row.name==='A').throws,2);
 });
 test('Hausnummer keeps the selected place, stale game changes and revoked station commands reject',async()=>{
  const {db,app}=await setup();
