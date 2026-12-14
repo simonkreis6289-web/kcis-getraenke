@@ -33,7 +33,7 @@
  function show(){
   if(!pending)return;close();
   const p=pending;backdrop=document.createElement('div');backdrop.className='modal-overlay';
-  const modal=document.createElement('section');modal.className='modal';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','start-review-title');
+  const modal=document.createElement('section');modal.className='modal start-review-dialog';modal.setAttribute('role','dialog');modal.setAttribute('aria-modal','true');modal.setAttribute('aria-labelledby','start-review-title');
   modal.innerHTML='<h3 id="start-review-title">🎳 '+esc(KCGameFinePolicy.titles[p.key]||p.key)+'</h3><p>'+esc(window.KCGameOverview?.catalog.find(g=>g.key===p.key)?.desc||'')+'</p><p>Mit diesen Einstellungen starten:</p><dl class="start-review-list">'+settings(p.key).map(([l,v])=>'<div><dt>'+esc(l)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl><div class="modal-actions"><button type="button" data-cancel class="secondary-btn">Abbrechen</button><button type="button" data-edit class="secondary-btn">✏️ Einstellungen bearbeiten</button><button type="button" data-start class="primary-btn">▶ Spiel starten</button></div>';
   if(p.key==='hochsprung'&&typeof extraConfig==='function'&&!extraConfig('hochsprung').targets.length)modal.querySelector('[data-start]').disabled=true;
   modal.querySelector('[data-cancel]').onclick=cancel;
