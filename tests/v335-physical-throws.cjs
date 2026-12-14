@@ -92,7 +92,7 @@ for(const key of ['haushoch','haustief','plusminus','mensch','sichern','fuchsjag
     return a.c.torThrow(kind);
    })():a.c.gameInputThrow(key,kind==='kranz'?12:pins,kind==='gosse');
    for(let i=0;i<30&&!a.document.querySelector('.kc-wurf-names');i++)await new Promise(r=>setImmediate(r));
-   const name=[...a.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.textContent==='A');
+   const name=[...a.document.querySelectorAll('.kc-wurf-names button')].find(button=>button.dataset.thrower==='A');
    assert(name,key+' asks for the thrower');name.onclick();await pending;
   }
   const after=copy(a.run('getFirestoreState()'));assert.equal(after.eveningCounters.throws,1,key+' '+kind+' throw recorded');assert.deepEqual(after.eveningCounters,expected,key+' '+kind+' physical metrics');
