@@ -1,0 +1,74 @@
+/* Main app only: header hints, operator status and drink settlement. */
+html[data-kc-application="main"] #app .app-header #club-notes-alert {
+ width:80px;height:80px;min-width:80px;min-height:80px;flex:0 0 80px;font-size:46px;border-radius:14px;
+}
+html[data-kc-application="main"] #club-notes-alert .club-note-deferred-dot { width:16px;height:16px;border-width:2px; }
+html[data-kc-application="main"] #main-verwaltung #club-notes-stage .club-note { padding:26px; }
+html[data-kc-application="main"] #main-verwaltung #club-notes-stage .club-note-text { font-size:26px;line-height:1.6; }
+html[data-kc-application="main"] #main-verwaltung #club-notes-stage :is(.club-note-heading,.club-note-target,.club-note-priority select) { font-size:20px;line-height:1.4; }
+
+html[data-kc-application="main"] .app-version-row { flex-wrap:wrap;gap:8px 14px;align-items:center; }
+html[data-kc-application="main"] #kc-operator-badge {
+ --operator-dot:#facc15;display:inline-flex;align-items:center;gap:7px;min-width:0;min-height:44px;
+ padding:8px 6px;border:0;border-radius:6px;box-shadow:none;background:transparent;color:var(--title_fc,#fff);
+ font:400 16px/1.35 'DM Sans',sans-serif;white-space:normal;text-align:left;cursor:pointer;
+}
+html[data-kc-application="main"] #kc-operator-badge strong { position:static;width:auto;height:auto;clip-path:none;overflow:visible;font:inherit; }
+html[data-kc-application="main"] #kc-operator-badge::before {
+ content:'';flex:0 0 12px;width:12px;height:12px;border-radius:50%;background:var(--operator-dot);box-shadow:0 0 0 2px #ffffff26;
+}
+html[data-kc-application="main"] #kc-operator-badge[data-state="signed-in"] { --operator-dot:#4ade80; }
+html[data-kc-application="main"] #kc-operator-badge:is([data-state="signed-out"],[data-state="error"]) { --operator-dot:#ff6369; }
+html[data-kc-application="main"] #kc-operator-badge:hover { background:#ffffff20; }
+html[data-kc-application="main"] #kc-operator-badge:focus-visible { outline:2px solid currentColor;outline-offset:3px; }
+html[data-kc-application="main"] .app-version-row .shared-sync-indicator { min-height:44px;height:auto;padding:8px 6px;font-size:16px;line-height:1.35; }
+html[data-kc-application="main"] .shared-sync-panel { z-index:2000;width:min(600px,calc(100vw - 32px));max-height:calc(100dvh - 180px);overflow:auto;padding:22px;font-size:20px;line-height:1.5; }
+html[data-kc-application="main"] .shared-sync-actions { gap:12px; }
+html[data-kc-application="main"] .shared-sync-actions button { min-height:56px;padding:12px 16px;font-size:18px;white-space:normal; }
+html[data-kc-application="main"] .dashboard-connection-diagnostics { grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 18px;font-size:18px; }
+
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-card { min-width:0;min-height:300px;padding:22px;box-sizing:border-box; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-head { gap:14px;margin-bottom:12px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-avatar { width:64px;height:64px;flex:0 0 64px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-name { font-size:26px;line-height:1.3;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung :is(.abrech-role,.abrech-tisch) { font-size:18px;line-height:1.4; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-total { font-size:56px;line-height:1.2;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung :is(.abrech-paid-info,.abrech-left-info,.abrech-rest,.abrech-ueberschuss) { font-size:20px;line-height:1.4;margin-top:8px;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-item { font-size:18px;line-height:1.5;gap:12px;margin-top:5px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-item > span { min-width:0;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-item > span:last-child { flex-shrink:0;white-space:nowrap; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .tap-hint { font-size:16px;line-height:1.5;margin-top:16px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-guest-separator { font-size:20px;margin:20px 0 12px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary { gap:16px; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary-card { min-width:0;min-height:140px;padding:22px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary-val { font-size:clamp(32px,4vw,48px);line-height:1.2;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary-label { font-size:18px;line-height:1.4; }
+
+html[data-kc-application="main"] #payment-modal { padding:16px;box-sizing:border-box; }
+html[data-kc-application="main"] #payment-modal .modal { width:min(900px,calc(100vw - 32px));max-width:900px;max-height:calc(100dvh - 32px);overflow:auto;padding:28px;box-sizing:border-box; }
+html[data-kc-application="main"] #payment-modal h3 { font-size:34px;line-height:1.25; }
+html[data-kc-application="main"] #payment-modal .modal-sub { font-size:22px; }
+html[data-kc-application="main"] #payment-modal .modal-total-due { font-size:64px;line-height:1.15; }
+html[data-kc-application="main"] #payment-modal .modal-meta { grid-template-columns:repeat(2,minmax(0,1fr));gap:14px; }
+html[data-kc-application="main"] #payment-modal .modal-meta-row { font-size:20px;line-height:1.4;padding:14px;min-width:0; }
+html[data-kc-application="main"] #payment-modal .modal-meta-row strong { min-width:0;overflow-wrap:anywhere;font-size:24px;text-align:right; }
+html[data-kc-application="main"] #payment-modal .modal-input-row { display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;margin:20px 0; }
+html[data-kc-application="main"] #payment-modal .modal-input-row label { font-size:22px; }
+html[data-kc-application="main"] #payment-modal #modal-paid-input { width:100%;min-width:0;min-height:64px;font-size:32px;padding:12px 16px;box-sizing:border-box; }
+html[data-kc-application="main"] #payment-modal .modal-check { display:flex;align-items:center;gap:14px;font-size:22px;line-height:1.4;min-height:48px; }
+html[data-kc-application="main"] #payment-modal #modal-left-check { width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px; }
+html[data-kc-application="main"] #payment-modal .modal-rest { font-size:24px;line-height:1.4;margin:18px 0; }
+html[data-kc-application="main"] #payment-modal :is(#modal-teamspiele-breakdown,#modal-runden-breakdown) > div:first-child { font-size:18px!important; }
+html[data-kc-application="main"] #payment-modal .modal-btns { gap:14px; }
+html[data-kc-application="main"] #payment-modal .modal-btns button { min-height:64px;font-size:22px;padding:14px 18px; }
+@media(max-width:700px) {
+ html[data-kc-application="main"] #app .app-header #club-notes-alert { width:64px;height:64px;min-width:64px;min-height:64px;flex-basis:64px;font-size:38px; }
+ html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ html[data-kc-application="main"] #tab-getraenke-abrechnung .abrech-summary-card { padding:16px; }
+ html[data-kc-application="main"] #payment-modal .modal { padding:18px; }
+ html[data-kc-application="main"] #payment-modal .modal-meta { grid-template-columns:1fr; }
+ html[data-kc-application="main"] #payment-modal .modal-input-row { grid-template-columns:1fr;gap:8px; }
+ html[data-kc-application="main"] #payment-modal .modal-total-due { font-size:52px; }
+ html[data-kc-application="main"] .shared-sync-panel { padding:16px;font-size:18px;max-height:calc(100dvh - 100px); }
+}
