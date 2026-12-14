@@ -9,4 +9,4 @@
 
 ## Prüfung
 
-Browserprüfungen für Tablet, Hochformat und Handy bei fünf Bildschirmgrößen mit 16 Abrechnungskarten, langen Namen und Rundenbeschreibungen. Kontrolliert werden erreichbare Zahlungsaktionen, größere Eingaben, Überläufe, alle Statusfarben und die bestehenden Klickaktionen für Anmeldung und Notizen. Screenshots werden im CI-Artefakt gespeichert. Bestehende Tests für Zahlungen, Anmeldung, Versionsanzeige und Tablet-Darstellung laufen zusätzlich.
+Browserprüfungen für Tablet, Hochformat und Handy bei sechs Bildschirmgrößen mit 16 Abrechnungskarten, langen Namen und Rundenbeschreibungen. Kontrolliert werden erreichbare Zahlungsaktionen, größere Eingaben, Überläufe, alle Statusfarben und die bestehenden Klickaktionen für Anmeldung und Notizen. Die linke Kopfzeile bleibt oben ausgerichtet, damit das geöffnete Menü seinen Schalter bei mehrzeiligen Werkzeugleisten nicht überdeckt. Screenshots werden im CI-Artefakt gespeichert. Bestehende Tests für Zahlungen, Anmeldung, Versionsanzeige und Tablet-Darstellung laufen zusätzlich.

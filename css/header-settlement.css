@@ -1,4 +1,5 @@
 /* Main app only: header hints, operator status and drink settlement. */
+html[data-kc-application="main"] .app-header-identity { align-self:flex-start; }
 html[data-kc-application="main"] #app .app-header #club-notes-alert {
  width:80px;height:80px;min-width:80px;min-height:80px;flex:0 0 80px;font-size:46px;border-radius:14px;
 }
