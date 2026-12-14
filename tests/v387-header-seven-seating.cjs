@@ -6,7 +6,7 @@ test('seven live card projects current throws, remaining targets and addition wi
  const c=model(),s=state(),before=JSON.stringify(s),doc=parseHTML(c.renderIndividualBoard(s,{dashboard:true})).document;
  assert(doc.querySelector('.seven-tv-board'));assert.equal(doc.querySelector('.seven-live-name').textContent,'Anna');
  assert.equal(doc.querySelector('.seven-live-result>strong').textContent,'15');assert.match(doc.querySelector('.seven-live-result small').textContent,/8/);
- assert.deepEqual([...doc.querySelectorAll('.seven-live-targets .is-open')].map(e=>Number(e.textContent)),[14,21]);
+ assert.deepEqual([...doc.querySelectorAll('.seven-live-targets .is-open .seven-target-number')].map(e=>Number(e.textContent)),[14,21]);
  assert.equal(doc.querySelector('tbody tr').dataset.playerRow,'Anna');assert.equal(JSON.stringify(s),before);
  assert(!parseHTML(c.renderIndividualBoard(s)).document.querySelector('.seven-live-card'),'main app keeps its existing board');
  s.turn=[0];let out=parseHTML(c.renderIndividualBoard(s,{dashboard:true})).document;assert.equal(out.querySelector('.seven-live-throw strong').textContent,'0');assert.equal(out.querySelectorAll('.seven-live-throw.is-empty').length,1);assert(!out.querySelector('.seven-live-result'));
