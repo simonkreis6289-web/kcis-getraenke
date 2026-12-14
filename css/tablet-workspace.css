@@ -21,7 +21,7 @@
   }
   html[data-kc-application="main"][data-app-width] .status-bar .stat { position:relative; flex:0 0 auto; min-width:0; }
   html[data-kc-application="main"][data-app-width] .status-bar .stat::after {
-    content:""; position:absolute; top:8%; bottom:8%; right:-5px; border-right:1px solid #293d6e30;
+    content:none; display:none;
   }
   html[data-kc-application="main"][data-app-width] .status-bar .kc-counter-app { margin-left:0; flex-wrap:nowrap; }
   html[data-kc-application="main"][data-app-width] .status-bar :is(.stat-val,.kc-counter strong) { font-size:clamp(16px,1.51vw,26px); }
@@ -115,6 +115,13 @@
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-edit input { width:28px; height:28px; min-width:28px; min-height:28px; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-order { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr)); gap:14px; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-chip { display:grid; grid-template-columns:24px 56px minmax(0,1fr); min-height:104px; padding:14px; gap:10px; width:100%; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-chip > .gs-place { grid-column:1; grid-row:1; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-chip > .gs-avatar { grid-column:2; grid-row:1; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-chip > .gs-name { grid-column:3; grid-row:1; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-team .gs-chip { grid-template-columns:56px minmax(0,1fr); }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-team .gs-chip > .gs-avatar { grid-column:1; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-team .gs-chip > .gs-name { grid-column:2; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .gs-pair-slot { gap:10px; padding:10px; min-height:96px; box-sizing:border-box; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-name { font-size:22px; line-height:1.4; max-width:none; white-space:normal; overflow:visible; overflow-wrap:anywhere; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-place { font-size:16px; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-avatar { width:56px; height:56px; min-width:56px; flex-basis:56px; font-size:22px; }
@@ -125,6 +132,21 @@
   html[data-kc-application="main"][data-app-width] #main-spiele :is(.gs-pair-slot,.gs-card-select) select { min-height:56px; font-size:20px; padding:10px; }
   html[data-kc-application="main"][data-app-width] #main-spiele :is(.gs-start-card,[data-game-start-panel]) :is(button,select,input:not([type=checkbox])) { min-height:60px; font-size:22px; }
   html[data-kc-application="main"][data-app-width] #main-spiele .gs-team-actions button { min-height:60px; font-size:22px; }
+
+  /* Targeted touch controls for throws and number choices, including cow targets. */
+  html[data-kc-application="main"][data-app-width] #main-spiele .game-input-panel .game-pinpad { flex-wrap:wrap; gap:10px; overflow-x:visible; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .game-input-panel .game-pinpad .gi-throw { flex-basis:70px; min-width:64px; min-height:96px; font-size:36px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .game-input-panel .game-pin-circle { width:52px; height:52px; font-size:36px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele :is(.ind-place .ind-actions,.thousand-arrange>div) { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr)); gap:12px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele :is(.ind-place .ind-actions,.thousand-arrange>div) button { min-height:84px; min-width:0; padding:12px; font-size:32px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .ind-place button small { font-size:17px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .ind-place label { font-size:20px; gap:10px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .ind-place input[type=checkbox] { width:28px; height:28px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .poker-cards label { min-width:96px; min-height:96px; padding:12px; box-sizing:border-box; font-size:32px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .poker-cards input { width:28px; height:28px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele :is(.exp-columns button,.exp-announcement>button:not(.primary-btn)) { min-height:72px; min-width:64px; font-size:30px; }
+  html[data-kc-application="main"][data-app-width] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .table-person-inline { gap:4px; }
+  html[data-kc-application="main"][data-app-width] :is(#tab-getraenke-uebersicht,#tab-strafen-uebersicht) .table-avatar { margin-left:4px; }
 }
 @media (min-width:1000px) and (max-width:1450px) {
   html[data-kc-application="main"][data-app-width] #main-verwaltung > .kc-admin-tabs { gap:8px; }

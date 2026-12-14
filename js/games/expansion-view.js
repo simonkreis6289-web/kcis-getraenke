@@ -58,14 +58,14 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  }
  const heading=s.finished?(s.draw?'🤝 Unentschieden':s.winners.length?'🏆 '+(s.teams?s.winners.map(id=>s.teamNames[id]).join(' · '):s.winners.join(' · ')):'Spiel beendet'):g.icons[key]+' '+g.titles[key];
  const turn=s.active&&key!=='platteputzen'?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
- return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'">'+(key==='boerse'?'':'<h2>'+esc(heading)+'</h2>')+(key==='boerse'&&!dashboard?renderStockRates(s.config):'')+(key==='boerse'?'':turn)+controls+body+'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>'+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
+ return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'" data-game-id="'+esc(s.id)+'" data-game-revision="'+s.revision+'">'+(key==='boerse'?'':'<h2>'+esc(heading)+'</h2>')+(key==='boerse'&&!dashboard?renderStockRates(s.config):'')+(key==='boerse'?'':turn)+controls+body+(key==='kuhstall'?'':'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>')+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
 }
 /* Only animate new events, never repeated sync paints or first hydration. */
 const expansionPaints=new Map();
 function animateExpansionBoard(box,s,settings={}){
  if(!box||!s?.id)return;
  const key=s.gameKey,prior=expansionPaints.get(key),nodes=key==='boerse'?[]:[...box.querySelectorAll('[data-exp-row]:not([data-player-row])')],positions=Object.fromEntries(nodes.map(el=>[el.dataset.expRow,el.getBoundingClientRect?.().top||0]));
- expansionPaints.set(key,{id:s.id,revision:s.revision,history:s.history.length,positions});
+ expansionPaints.set(key,{id:s.id,revision:s.revision,history:s.history.length,positions,milkTargets:key==='kuhstall'?milkTargetSnapshot(box):null});
  if(!prior||prior.id!==s.id||s.revision<=prior.revision||s.history.length<=prior.history||window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
  const duration=(window.KCPlayerRows?.timings?.(settings)?.moveSeconds??.8)*1000;
  for(const el of nodes){const from=prior.positions[el.dataset.expRow];if(from!==undefined&&duration&&el.animate)el.animate([{transform:'translateY('+(from-positions[el.dataset.expRow])+'px)'},{transform:'translateY(0)'}],{duration,easing:'ease-in-out'});}
@@ -76,6 +76,6 @@ function animateExpansionBoard(box,s,settings={}){
   [...box.querySelectorAll('[data-exp-impact]')].find(el=>el.dataset.expImpact===last.name)?.classList.add('exp-impact');
   [...box.querySelectorAll('[data-exp-rate]')].find(el=>el.dataset.expRate.split(' ').includes(rate))?.classList.add('exp-impact');
  }
- if(window.KCAdditionalGames?.keys.includes(key))animateAdditionalGame(box,last,duration);
+ if(window.KCAdditionalGames?.keys.includes(key))animateAdditionalGame(box,last,duration,key==='kuhstall'?milkFlightOrigin(box,s,prior.milkTargets):null);
  if(key==='tresor'&&last.hit){const t=s.teams.find(t=>t.id===last.team);box.querySelector('[data-exp-digit="'+t.id+'-'+(t.progress-1)+'"]')?.classList.add(last.joker?'exp-joker':'exp-unlock');if(t.progress===t.code.length)box.querySelector('[data-exp-row="'+t.id+'"]')?.classList.add('exp-opening');}
 }

@@ -49,7 +49,8 @@ function renderAdditionalGame(s,{dashboard,busy,person,member=person,status,esc,
   const slots=Math.ceil(Math.sqrt(c.cowNumbers.length));
   const banner=shootout?'Stechen · Durchgang '+s.tie.round+' · '+s.tie.ids.map((id,i)=>esc(s.teamNames[id])+': '+(s.tie.points[i]??'–')).join(' · '):g.remaining(s)+' Milchpunkte übrig · '+s.cows.filter(cow=>!cow.numbers.length).length+' / '+s.cows.length+' Kühe gemolken';
   const fine=s.finished&&c.valuation==='unit'&&s.bookings.length?'<div class="exp-round-banner">'+esc(s.teamNames[s.teamLoserGroups[0].teamIds[0]])+' · '+g.remaining(s)+' offene Milchpunkte × '+money(c.unitCents)+' = '+money(s.bookings.reduce((n,b)=>n+b.amountCents,0))+'</div>':'';
-  return '<div class="exp-round-banner">'+banner+(s.pending?' · Euter und Zahl wählen':'')+'</div><div class="exp-cows" style="--exp-cow-cols:'+s.cows.length+';--exp-cow-rows:'+Math.ceil(c.cowNumbers.length/slots)+';--exp-cow-slots:'+slots+'">'+s.cows.map(({numbers},i)=>'<article class="exp-cow'+(!numbers.length?' is-cleared':'')+'" data-exp-cow="'+i+'"><div class="exp-cow-heading"><span aria-hidden="true">🐄</span><strong>Kuh '+(i+1)+'</strong></div><div class="exp-udder">'+(numbers.length?cowChipPositions(c.cowNumbers,numbers,i).map(p=>chip(p.n,p.i,i,p)).join(''):'<strong>✓ Gemolken</strong>')+'</div></article>').join('')+'</div><div class="exp-milk-teams">'+s.teams.slice().reverse().map(t=>'<article data-exp-milk="'+t.id+'" class="exp-milk-team'+(s.active&&turn.id===t.id?' is-current':'')+'" style="--exp-team:'+sideColor(t.id)+'"><div class="exp-milk-can" aria-hidden="true"><div style="height:'+100*s.scores[t.id]/max+'%"></div><span>🥛</span></div><div class="exp-milk-score"><strong>'+esc(t.name)+'</strong>'+status(t.id)+'<b>'+s.scores[t.id]+'</b><small>Milchpunkte · '+(shootout?'Stechen':Math.max(0,throws-t.throws)+' Würfe übrig')+'</small><div class="exp-milk-members">'+t.players.map(member).join('')+'</div></div></article>').join('')+'</div>'+fine;
+  const milkedNotice=i=>{const e=s.history.slice().reverse().find(e=>e.milkChange?.cow===i&&e.milkChange.milked),m=e?.milkChange,t=m&&s.teams.find(t=>t.id===m.team);return '<div class="exp-cow-cleared"><strong>✓ Gemolken</strong>'+(t?'<span>'+esc(t.name)+'<b>+'+m.bonus+' Punkte</b></span>':'')+'</div>';};
+  return '<div class="exp-round-banner">'+banner+(s.pending?' · Euter und Zahl wählen':'')+'</div><div class="exp-cows" style="--exp-cow-cols:'+s.cows.length+';--exp-cow-rows:'+Math.ceil(c.cowNumbers.length/slots)+';--exp-cow-slots:'+slots+'">'+s.cows.map(({numbers},i)=>'<article class="exp-cow'+(!numbers.length?' is-cleared':'')+'" data-exp-cow="'+i+'"><div class="exp-cow-heading"><span aria-hidden="true">🐄</span><strong>Kuh '+(i+1)+'</strong></div><div class="exp-udder">'+(numbers.length?cowChipPositions(c.cowNumbers,numbers,i).map(p=>chip(p.n,p.i,i,p)).join(''):milkedNotice(i))+'</div></article>').join('')+'</div><div class="exp-milk-teams">'+s.teams.slice().reverse().map(t=>'<article data-exp-milk="'+t.id+'" class="exp-milk-team'+(s.active&&turn.id===t.id?' is-current':'')+'" style="--exp-team:'+sideColor(t.id)+'"><div class="exp-milk-can" aria-hidden="true"><div style="height:'+100*s.scores[t.id]/max+'%"></div><span>🥛</span></div><div class="exp-milk-score"><strong>'+esc(t.name)+'</strong>'+status(t.id)+'<b>'+s.scores[t.id]+'</b><small>Milchpunkte · '+(shootout?'Stechen':Math.max(0,throws-t.throws)+' Würfe übrig')+'</small><div class="exp-milk-members">'+t.players.map(member).join('')+'</div></div></article>').join('')+'</div>'+fine;
  }
  const current=turn?.id||s.players[0],f=s.forecasts[current],last=s.history.at(-1),lastResult=s.rows[last?.name]?.at(-1);
  const feedback=last?.forecastResult?'<p class="exp-forecast-feedback">'+esc(last.name)+' · '+(last.forecastResult.difference===0?'✓ Genau getroffen':'Abweichung '+last.forecastResult.difference)+'</p>':'';
@@ -66,7 +67,27 @@ function renderAdditionalGame(s,{dashboard,busy,person,member=person,status,esc,
    return '<tr'+(rowMotion?.row(name)||'')+' data-exp-row="'+esc(name)+'" class="'+(s.active&&current===name?'is-current':'')+'"><th>'+person(name)+status(name)+'</th><td>'+(target??'—')+'</td><td>'+(total??'—')+'</td><td>'+(target===undefined?'—':Math.abs(target-total))+'</td><td class="exp-forecast-strikes" data-exp-impact="'+esc(name)+'">'+marks(s.scores[name])+'</td>'+(c.valuation==='unit'?'<td>'+money(s.scores[name]*c.unitCents)+'</td>':'')+'</tr>';
   }).join('')+'</tbody></table></div>';
 }
-function animateAdditionalGame(box,event,duration){
+/* Transient screen coordinates only; never part of game or synchronization state. */
+let clickedMilkTarget=null;
+if(typeof document!=='undefined')document.addEventListener('click',event=>{
+ const chip=event.target.closest?.('[data-extra-game="kuhstall"] .exp-cow button.exp-game-chip');
+ if(!chip||chip.disabled)return;
+ const game=chip.closest('.exp-board'),r=chip.getBoundingClientRect?.();if(!r?.width)return;
+ clickedMilkTarget={id:game.dataset.gameId,revision:Number(game.dataset.gameRevision),cow:Number(chip.closest('[data-exp-cow]').dataset.expCow),value:Number(chip.textContent),x:r.left+r.width/2,y:r.top+r.height/2,size:r.width,font:parseFloat(window.getComputedStyle?.(chip)?.fontSize)||r.width*.55};
+},true);
+function milkTargetSnapshot(box){
+ return [...box.querySelectorAll('[data-exp-cow] .exp-game-chip')].map(chip=>{
+  const r=chip.getBoundingClientRect?.();return {cow:Number(chip.closest('[data-exp-cow]').dataset.expCow),slot:chip.dataset.chip,value:Number(chip.textContent),x:r?r.left+r.width/2:0,y:r?r.top+r.height/2:0,size:r?.width||0,font:parseFloat(window.getComputedStyle?.(chip)?.fontSize)||(r?.width||0)*.55};
+ });
+}
+function milkFlightOrigin(box,s,previous=[]){
+ const change=s.history.at(-1)?.milkChange;if(!change)return null;
+ const click=clickedMilkTarget;
+ if(click&&click.id===s.id&&click.revision+1===s.revision&&click.cow===change.cow&&click.value===change.value){clickedMilkTarget=null;return click;}
+ const current=new Set(milkTargetSnapshot(box).map(p=>p.cow+':'+p.slot));
+ return (previous||[]).find(p=>p.cow===change.cow&&p.value===change.value&&!current.has(p.cow+':'+p.slot))||null;
+}
+function animateAdditionalGame(box,event,duration,milkOrigin){
  const pulse=(el,frames)=>{if(el?.animate&&duration>0)el.animate(frames,{duration,easing:'ease-out'});};
  if(event.plateChange){
   const {id,value,removed}=event.plateChange,disc=[...box.querySelectorAll('[data-plate]')].find(el=>el.dataset.plate===id);
@@ -80,10 +101,19 @@ function animateAdditionalGame(box,event,duration){
  if(event.milkChange){
   const {team,cow,value,milked,bonus}=event.milkChange,origin=box.querySelector('[data-exp-cow="'+cow+'"]'),can=box.querySelector('[data-exp-milk="'+team+'"] .exp-milk-can');
   if(origin&&can){
-   const badge=document.createElement('span');badge.className='exp-motion-chip';badge.textContent='+'+value+(bonus?' · +'+bonus+' Bonus':'');origin.append(badge);
-   const a=badge.getBoundingClientRect(),b=can.getBoundingClientRect();
-   const animation=badge.animate?.([{opacity:1,transform:'translate(0,0)'},{opacity:.2,transform:'translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)'}],{duration,easing:'ease-in-out'});
-   if(animation&&duration>0)animation.onfinish=()=>badge.remove();else badge.remove();
+   if(milkOrigin?.size&&duration>0){
+    const badge=document.createElement('span'),b=can.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2;
+    badge.className='exp-milk-flight';badge.textContent=value;badge.setAttribute('aria-hidden','true');
+    Object.assign(badge.style,{left:milkOrigin.x+'px',top:milkOrigin.y+'px',width:milkOrigin.size+'px',height:milkOrigin.size+'px',fontSize:milkOrigin.font+'px'});
+    (box.ownerDocument?.body||document.body).append(badge);
+    const centered='translate(-50%,-50%)',arc=Math.min(100,Math.abs(x-milkOrigin.x)*.18+35);
+    const animation=badge.animate?.([
+     {left:milkOrigin.x+'px',top:milkOrigin.y+'px',transform:centered+' scale(1)',opacity:1},
+     {left:(milkOrigin.x+(x-milkOrigin.x)*.55)+'px',top:(milkOrigin.y+(y-milkOrigin.y)*.55-arc)+'px',transform:centered+' scale(.8)',opacity:1,offset:.55},
+     {left:x+'px',top:y+'px',transform:centered+' scale(.15)',opacity:0}
+    ],{duration,easing:'cubic-bezier(.3,.1,.6,1)'});
+    if(animation){animation.onfinish=animation.oncancel=()=>badge.remove();}else badge.remove();
+   }
    if(milked)pulse(origin,[{backgroundColor:'#b9f4d0'},{backgroundColor:'#fff7ed'}]);
    pulse(can.querySelector('div'),[{transform:'scaleY(.75)'},{transform:'scaleY(1)'}]);
   }

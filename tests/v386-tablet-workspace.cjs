@@ -64,6 +64,8 @@ test('all tablet workspaces, game preparations and action bars fit at reference 
     await show('setup',key);await fit('#workspace-setup-'+key,factor+' setup '+key);
     const chips=await page.locator('#workspace-setup-'+key+' .gs-chip').evaluateAll(nodes=>nodes.map(c=>({name:parseFloat(getComputedStyle(c.querySelector('.gs-name')).fontSize),avatar:c.querySelector('.gs-avatar').getBoundingClientRect().width,buttons:[...c.querySelectorAll('button')].map(b=>b.getBoundingClientRect().height)})));
     assert(chips.length>=8&&chips.every(c=>c.name>=22&&c.avatar>=56&&c.buttons.every(h=>h>=56)),'large names, avatars and order controls: '+key);
+    const overlaps=await page.locator('#workspace-setup-'+key+' .gs-chip').evaluateAll(nodes=>nodes.filter(c=>{const a=c.querySelector('.gs-avatar').getBoundingClientRect(),n=c.querySelector('.gs-name').getBoundingClientRect();return a.width&&n.width&&(n.left<a.right+8||n.right>c.getBoundingClientRect().right-10);}).map(c=>c.textContent));
+    assert.deepEqual(overlaps,[],'avatars and complete names stay separated in every team and seat card: '+key);
    }
   }
   assert.deepEqual([...new Set(failures)],[]);
