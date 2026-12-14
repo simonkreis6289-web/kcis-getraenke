@@ -1,0 +1,30 @@
+/* Las Vegas operator view only. TV typography remains controlled by its fitter. */
+html[data-kc-application="main"] #main-spiele #tab-lasvegas [data-extra-game="lasvegas"] { font-size:22px;line-height:1.4;min-width:0;max-width:100%;box-sizing:border-box; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-table-scroll { min-width:0;max-width:100%;overflow-x:auto; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-turn { font-size:22px;line-height:1.4;padding:14px 18px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-help { font-size:18px;line-height:1.5;margin:16px 0; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .new-club-game .ind-actions button { min-height:60px;font-size:22px;padding:12px 18px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .club-game-impact { font-size:22px;line-height:1.4;padding:20px;gap:12px;margin:12px 0; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .club-game-impact > strong { font-size:24px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .club-game-impact > b { font-size:28px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .club-game-impact > small { font-size:20px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-live { gap:24px;padding:24px;margin-bottom:18px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-live :is(small,span) { font-size:20px;line-height:1.4; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-live-score strong { font-size:clamp(48px,4.2vw,72px);line-height:1.15; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-live-calculation strong { font-size:clamp(28px,2.4vw,40px);line-height:1.3;white-space:normal;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table { table-layout:auto;min-width:1040px;width:100%; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table :is(th,td) { min-width:100px;padding:16px 12px;font-size:22px;line-height:1.3; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table th:first-child { width:28%;min-width:280px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table th:nth-last-child(2) { min-width:160px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table th:last-child { min-width:80px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-team-members { gap:12px;flex-direction:column;align-items:flex-start; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table .new-game-person { font-size:24px;line-height:1.4;gap:10px;padding:4px 8px;white-space:normal; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table .new-game-person > span:last-child { white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-team-members small { font-size:18px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table :is(.kc-avatar-image,.seat-avatar) { width:44px;height:44px;flex:0 0 44px;min-width:44px;font-size:22px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table .vegas-number { font-size:28px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table .new-game-score { font-size:34px; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-table .vegas-half { font-size:22px; }
+@media(max-width:900px) {
+ html[data-kc-application="main"] #main-spiele #tab-lasvegas .vegas-live { grid-template-columns:1fr;padding:18px;gap:18px; }
+}

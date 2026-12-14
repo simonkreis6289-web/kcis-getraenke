@@ -11,6 +11,10 @@
   const score=(name,metric='score')=>' data-tv-score="'+escape(JSON.stringify([name,metric]))+'"';
   function starter(state){
     if(state.gameKey==='gluecksspirale')return state.teams?.[0]?.id||'';
+    if(state.gameKey==='lasvegas'){
+      const first=state.startPairs?.[0]?.names?.[0];
+      return (first&&state.pairs?.find(team=>team.names?.includes(first))?.id)||state.pairs?.find(team=>team.id==='pair0')?.id||'';
+    }
     const first=state.partyAlternating?state.participantTeams?.[state.teamOrder?.[0]]?.[0]:null;
     const player=first||state.startPlayer||state.starter||state.startTeams?.[0]?.names?.[0]||state.startPlayers?.[0]||state.originalPlayerOrder?.[state.startIndex||0]||state.playerOrder?.[0]||state.order?.[0]||state.players?.[state.startIndex||0];
     return typeof player==='string'?player:player?.name||'';
@@ -18,7 +22,7 @@
   function group(key,state,{motionOnly=false,simpleMotion=false,turn=state.history?.length}={}){
     const solo=key==='sichern'?state.mode!=='team':key==='platteputzen'?!state.teams:window.KCGameOverview?.category(key)==='solo';
     return (solo?' data-solo-player-rows':'')+' data-player-rows="'+escape(key)+'" data-player-game="'+escape(state.id||state.startedAt||'')+'"'+
-      ' data-player-starter="'+escape(starter(state))+'" data-player-start-label="'+(state.mode==='team'||key==='gluecksspirale'?'Startteam':'Startspieler')+'"'+
+      ' data-player-starter="'+escape(starter(state))+'" data-player-start-label="'+(state.mode==='team'||key==='gluecksspirale'||key==='lasvegas'?'Startteam':'Startspieler')+'"'+
       (Number.isInteger(turn)?' data-player-turn="'+turn+'"':'')+(motionOnly?' data-player-motion-only':'')+
       (simpleMotion?' data-player-simple-motion':'');
   }
