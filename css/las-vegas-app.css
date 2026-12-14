@@ -1,5 +1,6 @@
 /* Las Vegas operator view only. TV typography remains controlled by its fitter. */
-html[data-kc-application="main"] #main-spiele #tab-lasvegas [data-extra-game="lasvegas"] { font-size:22px;line-height:1.4; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas [data-extra-game="lasvegas"] { font-size:22px;line-height:1.4;min-width:0;max-width:100%;box-sizing:border-box; }
+html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-table-scroll { min-width:0;max-width:100%;overflow-x:auto; }
 html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-turn { font-size:22px;line-height:1.4;padding:14px 18px; }
 html[data-kc-application="main"] #main-spiele #tab-lasvegas .ind-help { font-size:18px;line-height:1.5;margin:16px 0; }
 html[data-kc-application="main"] #main-spiele #tab-lasvegas .new-club-game .ind-actions button { min-height:60px;font-size:22px;padding:12px 18px; }
