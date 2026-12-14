@@ -289,8 +289,14 @@ th.player-start-slot,td.player-start-slot{text-align:left}
 #game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table thead th:nth-last-child(2) { width:23%; }
 #game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table thead th:last-child { width:13%; }
 #game-body .classic-tv-fit-board [data-extra-game="poker"] .solo-tv-score-table td { text-align:center; }
-#game-body .classic-tv-fit-board .poker-ranking-panel { overflow:auto;padding:6px; }
-#game-body .classic-tv-fit-board .poker-ranking-list { display:flex;gap:2px; }
+#game-body .classic-tv-fit-board .poker-ranking-panel { overflow:auto;padding:6px;display:flex;flex-direction:column;min-height:0;height:100%; }
+#game-body .classic-tv-fit-board .poker-ranking-list { display:grid;grid-auto-rows:minmax(0,1fr);flex:1;min-height:0;gap:2px; }
+#game-body .classic-tv-fit-board .poker-ranking-description strong { font-size:var(--poker-ranking-font,18px); }
+#game-body .classic-tv-fit-board .poker-ranking-description small { font-size:var(--poker-ranking-detail,12px); }
+#game-body .classic-tv-fit-board .poker-ranking-panel h3 { font-size:clamp(12px,calc(var(--poker-ranking-font,18px)*1.1),22px);overflow-wrap:anywhere; }
+#game-body .classic-tv-fit-board .poker-ranking-panel>p { font-size:var(--poker-ranking-detail,12px);margin-bottom:8px; }
+#game-body .classic-tv-fit-board .poker-ranking-place { font-size:var(--poker-ranking-font,18px);line-height:1.05; }
+#game-body .classic-tv-fit-board .poker-ranking-list.is-compact .poker-ranking-description small { display:none; }
 #game-body .classic-tv-fit-board .poker-ranking-item { grid-template-columns:auto minmax(0,1fr);gap:4px;padding:3px; }
 #game-body .classic-tv-fit-board .pfaelzer-table .pfaelzer-ball {
  width:var(--pfalz-ball-size,30px);height:var(--pfalz-ball-size,30px);min-width:0;font-size:var(--classic-table-font,18px);

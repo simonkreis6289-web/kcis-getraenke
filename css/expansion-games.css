@@ -134,6 +134,21 @@
 .exp-tv .exp-cow-heading span{font-size:1.6em}
 .exp-tv .exp-cow-heading{line-height:1.1}
 
+/* Cleared cows keep the side and actual bonus visible on both screens. */
+.exp-cow-cleared{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:.45em;color:#246548;text-align:center;padding:6px;box-sizing:border-box}
+.exp-cow-cleared>strong{font-size:1.2em}.exp-cow-cleared>span{display:flex;flex-wrap:wrap;justify-content:center;gap:.4em;font-weight:700}.exp-cow-cleared b{font-size:1.15em}
+.exp-milk-score{flex:1;min-width:0}
+.exp-milk-team:first-child .exp-milk-score{text-align:right}
+.exp-milk-team:first-child .exp-milk-members{justify-content:flex-end}
+.exp-milk-team:last-child{flex-direction:row-reverse}
+.exp-milk-team:last-child .exp-milk-can{margin-left:.65em;margin-right:0}
+.exp-milk-flight{position:fixed;z-index:18000;display:grid;place-items:center;pointer-events:none;border:1px solid #b5c5ce;border-radius:50%;background:#fff;color:#18384b;box-shadow:0 3px 8px #18384b33;font:900 28px/1 'DM Sans',sans-serif;transform:translate(-50%,-50%);box-sizing:border-box}
+@media(min-width:1000px){
+ html[data-kc-application="main"] #main-spiele .exp-board:not(.exp-tv) .exp-cows{grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+ html[data-kc-application="main"] #main-spiele .exp-board:not(.exp-tv) .exp-udder{min-height:calc(120px * var(--exp-cow-rows))}
+ html[data-kc-application="main"] #main-spiele .exp-board:not(.exp-tv) .exp-udder .exp-game-chip{width:clamp(48px,calc(64% / var(--exp-cow-slots)),76px);height:auto;aspect-ratio:1;min-height:48px;max-width:none;font-size:clamp(26px,3vw,34px)}
+}
+
 .exp-board.exp-tv.exp-kuhstall .exp-turn,.exp-board.exp-tv.exp-ansagen .exp-turn{display:flex;flex-shrink:0;margin:0;padding:.16em .4em}
 .exp-plate-table th,.exp-plate-table td{padding:.32em .45em}
 .exp-plate-table th:first-child{width:26%}
