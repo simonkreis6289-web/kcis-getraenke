@@ -1,2 +1,2 @@
 /* Main-app UI release; TV and station release metadata stay unchanged. */
-window.KCRelease = Object.freeze({version: '20261214-393', updated: '14.12.2026'});
+window.KCRelease = Object.freeze({version: '20261215-396', updated: '15.12.2026'});
