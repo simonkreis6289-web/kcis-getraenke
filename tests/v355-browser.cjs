@@ -45,7 +45,7 @@ if(tally.firstElementChild.getBoundingClientRect().left<=row.getBoundingClientRe
 document.body.dataset.layoutErrors=JSON.stringify(errors);</script>`;
  const file=path.join(dir,'fixture.html');fs.writeFileSync(file,fixture);
  if(process.env.PLAYWRIGHT_MODULE){
-  const browser=await require(process.env.PLAYWRIGHT_MODULE).chromium.launch({executablePath:chromium,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--single-process','--no-zygote','--disable-gpu']});
+  const browser=await require(process.env.PLAYWRIGHT_MODULE).chromium.launch({executablePath:chromium,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
   try{const page=await browser.newPage({viewport:{width:2000,height:1200}});await page.setContent(fixture);const errors=await page.getAttribute('body','data-layout-errors');assert.deepEqual(JSON.parse(errors),[]);if(process.env.KC_LAYOUT_SCREENSHOT_DIR)for(const key of ['boerse','viergewinnt','tresor'])await page.locator('[data-sample="'+key+'-850"]').screenshot({path:path.join(process.env.KC_LAYOUT_SCREENSHOT_DIR,'v355-'+key+'.png')});}finally{await browser.close();}
  }else{
   const result=spawnSync(chromium,['--headless','--no-sandbox','--disable-gpu','--disable-dev-shm-usage','--no-first-run','--window-size=2000,1200','--user-data-dir='+path.join(dir,'profile'),'--dump-dom','file://'+file],{encoding:'utf8',timeout:60000,maxBuffer:10e6});
