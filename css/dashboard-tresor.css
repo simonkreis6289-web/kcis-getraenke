@@ -1,0 +1,54 @@
+/* Tresor presentation is exclusive to the TV board. */
+.exp-board.exp-tv.exp-tresor { padding:8px; background:#f4f7fa; }
+.exp-tv.exp-tresor .vault-tv-layout { display:grid; grid-template-rows:var(--vault-hero-height,55%) minmax(0,1fr); grid-gap:8px; height:100%; min-height:0; }
+.exp-tv.exp-tresor .vault-others { display:grid; grid-template-columns:repeat(var(--vault-cols,3),minmax(0,1fr)); grid-auto-rows:minmax(0,1fr); grid-gap:8px; min-height:0; }
+.exp-tv.exp-tresor .vault-card { border:1px solid #c8d6e0; border-left:5px solid var(--vault-team); border-radius:12px; background:#fff; box-shadow:0 2px 6px #18324b12; padding:8px; min-height:0; line-height:1.12; }
+.exp-tv.exp-tresor .vault-hero { display:grid; grid-template-columns:minmax(0,32%) minmax(0,1fr); grid-gap:18px; padding:16px; background:linear-gradient(125deg,#e6eef5,#fff 70%); border-color:#aabfce; border-left-color:var(--vault-team); box-shadow:0 3px 12px #18324b19; }
+.exp-tv.exp-tresor .vault-card-content { display:flex; flex-direction:column; justify-content:space-between; min-height:0; min-width:0; }
+.exp-tv.exp-tresor .vault-card header { flex-shrink:0; align-items:center; }
+.exp-tv.exp-tresor .vault-card header>div { min-width:0; }
+.exp-tv.exp-tresor .vault-eyebrow { display:block; font-size:.65em; color:#516b80; text-transform:uppercase; letter-spacing:.12em; margin-bottom:.12em; }
+.exp-tv.exp-tresor .vault-card h3 { font-size:1.1em; line-height:1.1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.exp-tv.exp-tresor .vault-hero .vault-card-content { font-size:var(--vault-hero-font,26px); }
+.exp-tv.exp-tresor .vault-other .vault-card-content { font-size:var(--vault-row-font,16px); height:100%; }
+.exp-tv.exp-tresor .vault-other .vault-eyebrow { display:none; }
+.exp-tv.exp-tresor .vault-card .exp-safe-members { min-height:0; flex-wrap:nowrap; grid-gap:6px; }
+.exp-tv.exp-tresor .vault-card .exp-person { background:none; box-shadow:none; border:0; min-width:0; font-size:.85em; line-height:1.2; }
+.exp-tv.exp-tresor .vault-card .exp-person strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.exp-tv.exp-tresor .vault-card .seat-avatar,.exp-tv.exp-tresor .vault-card .gs-avatar,.exp-tv.exp-tresor .vault-card .exp-avatar { width:1.65em; height:1.65em; flex:0 0 1.65em; }
+.exp-tv.exp-tresor .vault-code { grid-gap:4px; flex-shrink:0; margin:2px 0; }
+.exp-tv.exp-tresor .vault-code>div { display:flex; flex-direction:column; justify-content:center; padding:.1em 0; border-radius:6px; background:#e9eef2; color:#697c8a; border:1px solid #ced8df; }
+.exp-tv.exp-tresor .vault-code strong { font-size:var(--vault-code-font,20px); line-height:1.15; }
+.exp-tv.exp-tresor .vault-code small { font-size:.5em; line-height:1; }
+.exp-tv.exp-tresor .vault-hero .vault-code strong { font-size:var(--vault-hero-code,46px); }
+.exp-tv.exp-tresor .vault-code .is-unlocked { color:#256b4f; background:#def2e5; border-color:#97c5a7; }
+.exp-tv.exp-tresor .vault-code .is-target { color:#624318; background:#fff0c1; border-color:#e4b54e; box-shadow:inset 0 0 0 1px #e4b54e; }
+.exp-tv.exp-tresor .vault-card footer { flex-wrap:nowrap; font-size:.66em; align-items:center; min-width:0; }
+.exp-tv.exp-tresor .vault-card footer strong,.exp-tv.exp-tresor .vault-card footer>span { white-space:nowrap; }
+.exp-tv.exp-tresor .vault-card progress { display:block; height:5px; margin:4px 0 0; border:0; border-radius:4px; background:#dfe8ee; width:100%; }
+.exp-tv.exp-tresor .vault-card progress::-webkit-progress-bar { background:#dfe8ee; border-radius:4px; }
+.exp-tv.exp-tresor .vault-card progress::-webkit-progress-value { background:#54a77b; border-radius:4px; }
+.exp-tv.exp-tresor .vault-hit { font-size:.65em; line-height:1.4; color:#48677d; padding:0; }
+.exp-tv.exp-tresor .vault-card.is-open { background:#eff9f2; border-color:#7cb496; border-left-color:var(--vault-team); }
+.exp-tv.exp-tresor .vault-card .exp-winner,.exp-tv.exp-tresor .vault-card .exp-loser { font-size:.55em; white-space:nowrap; padding:.25em .4em; }
+.exp-tv.exp-tresor .vault-art { position:relative; min-height:0; min-width:0; overflow:hidden; border-radius:14px; background:linear-gradient(130deg,#d9e3eb,#829caf); padding:7px; box-shadow:inset 0 0 0 1px #6d889c,0 6px 12px #23405a25; }
+.exp-tv.exp-tresor .vault-cavity { position:absolute; top:8px; right:8px; bottom:8px; left:8px; background:#254153; border-radius:9px; overflow:hidden; box-shadow:inset 0 6px 12px #142935; }
+.exp-tv.exp-tresor .vault-gold { position:absolute; width:45%; height:14%; bottom:12%; left:25%; transform:skewX(-12deg); background:linear-gradient(#ffeb9e,#d5a548); border:2px solid #f8d876; box-shadow:12px -18px 0 #e8bc5c,-8px -36px 0 #f0cd79; }
+.exp-tv.exp-tresor .vault-steel-door { position:relative; height:100%; min-height:0; box-sizing:border-box; border:3px solid #7893a8; border-radius:10px; padding:8px; background:linear-gradient(135deg,#f3f7fa,#cad8e3 48%,#afc4d2); box-shadow:inset 0 0 0 2px #f4f8fa,2px 3px 7px #18324b40; }
+.exp-tv.exp-tresor .vault-dial { position:absolute; top:13%; left:20%; width:60%; height:57%; border:3px solid #8199aa; box-sizing:border-box; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle,#fff 35%,#dfe9ef 72%,#9fb5c4); box-shadow:0 4px 8px #18324b25,inset 0 0 0 4px #f3f7fa; }
+.exp-tv.exp-tresor .vault-dial span { font-size:var(--vault-dial-label,14px); color:#47667a; }
+.exp-tv.exp-tresor .vault-dial strong { font-size:var(--vault-dial-number,60px); line-height:1.05; color:#324e63; }
+.exp-tv.exp-tresor .vault-wheel { position:absolute; width:24%; height:16%; left:38%; bottom:8%; border:4px solid #6b879b; border-radius:50%; background:#d6e2ea; box-shadow:0 2px 3px #29435833; }
+.exp-tv.exp-tresor .vault-wheel i { position:absolute; top:45%; left:10%; width:80%; height:3px; background:#728c9f; }
+.exp-tv.exp-tresor .vault-wheel i:nth-child(2) { transform:rotate(60deg); }.exp-tv.exp-tresor .vault-wheel i:nth-child(3) { transform:rotate(-60deg); }
+.exp-tv.exp-tresor .vault-bolt { position:absolute; width:7px; height:7px; border-radius:50%; background:#8fa5b5; border:1px solid #607c90; box-shadow:inset 1px 1px 0 #eff5f8; }
+.exp-tv.exp-tresor .bolt-a { top:7px; left:7px; }.exp-tv.exp-tresor .bolt-b { top:7px; right:7px; }.exp-tv.exp-tresor .bolt-c { bottom:7px; left:7px; }.exp-tv.exp-tresor .bolt-d { bottom:7px; right:7px; }
+.exp-tv.exp-tresor .is-open .vault-steel-door { transform:perspective(700px) rotateY(-27deg) scale(.86); width:78%; }
+.exp-tv.exp-tresor .is-open .vault-dial strong { color:#24754f; }
+@media(max-width:900px) { .exp-tv.exp-tresor .vault-hero { padding:8px; grid-gap:10px; }.exp-tv.exp-tresor .vault-card { border-radius:8px; }.exp-tv.exp-tresor .vault-code { grid-gap:2px; }.exp-tv.exp-tresor .vault-other { padding:5px; } }
+@media(prefers-reduced-motion:reduce) { .exp-tv.exp-tresor * { animation:none!important; transition:none!important; } }
+
+.exp-tv.exp-tresor .vault-other progress { display:none; }
+.exp-tv.exp-tresor .vault-card footer { line-height:1.4; }
+.exp-tv.exp-tresor .vault-other .vault-code { margin:2px 0; }
+.exp-tv.exp-tresor .vault-other .vault-code>div { padding:0; }
