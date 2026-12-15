@@ -31,14 +31,14 @@
 .exp-tv.exp-tresor .vault-hit { font-size:.65em; line-height:1.4; color:#48677d; padding:0; }
 .exp-tv.exp-tresor .vault-card.is-open { background:#eff9f2; border-color:#7cb496; border-left-color:var(--vault-team); }
 .exp-tv.exp-tresor .vault-card .exp-winner,.exp-tv.exp-tresor .vault-card .exp-loser { font-size:.55em; white-space:nowrap; padding:.25em .4em; }
-.exp-tv.exp-tresor .vault-art { position:relative; min-height:0; min-width:0; overflow:hidden; border-radius:14px; background:linear-gradient(130deg,#d9e3eb,#829caf); padding:7px; box-shadow:inset 0 0 0 1px #6d889c,0 6px 12px #23405a25; }
+.exp-tv.exp-tresor .vault-art { position:relative; min-height:0; min-width:0; overflow:hidden; border-radius:14px; background:linear-gradient(130deg,#d9e3eb,#829caf); padding:5px; box-shadow:inset 0 0 0 1px #6d889c,0 6px 12px #23405a25; }
 .exp-tv.exp-tresor .vault-cavity { position:absolute; top:8px; right:8px; bottom:8px; left:8px; background:#254153; border-radius:9px; overflow:hidden; box-shadow:inset 0 6px 12px #142935; }
 .exp-tv.exp-tresor .vault-gold { position:absolute; width:45%; height:14%; bottom:12%; left:25%; transform:skewX(-12deg); background:linear-gradient(#ffeb9e,#d5a548); border:2px solid #f8d876; box-shadow:12px -18px 0 #e8bc5c,-8px -36px 0 #f0cd79; }
 .exp-tv.exp-tresor .vault-steel-door { position:relative; height:100%; min-height:0; box-sizing:border-box; border:3px solid #7893a8; border-radius:10px; padding:8px; background:linear-gradient(135deg,#f3f7fa,#cad8e3 48%,#afc4d2); box-shadow:inset 0 0 0 2px #f4f8fa,2px 3px 7px #18324b40; }
 .exp-tv.exp-tresor .vault-dial { position:absolute; top:13%; left:20%; width:60%; height:57%; border:3px solid #8199aa; box-sizing:border-box; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle,#fff 35%,#dfe9ef 72%,#9fb5c4); box-shadow:0 4px 8px #18324b25,inset 0 0 0 4px #f3f7fa; }
 .exp-tv.exp-tresor .vault-dial span { font-size:var(--vault-dial-label,14px); color:#47667a; }
 .exp-tv.exp-tresor .vault-dial strong { font-size:var(--vault-dial-number,60px); line-height:1.05; color:#324e63; }
-.exp-tv.exp-tresor .vault-wheel { position:absolute; width:24%; height:16%; left:38%; bottom:8%; border:4px solid #6b879b; border-radius:50%; background:#d6e2ea; box-shadow:0 2px 3px #29435833; }
+.exp-tv.exp-tresor .vault-wheel { overflow:hidden; position:absolute; width:24%; height:16%; left:38%; bottom:8%; border:4px solid #6b879b; border-radius:50%; background:#d6e2ea; box-shadow:0 2px 3px #29435833; }
 .exp-tv.exp-tresor .vault-wheel i { position:absolute; top:45%; left:10%; width:80%; height:3px; background:#728c9f; }
 .exp-tv.exp-tresor .vault-wheel i:nth-child(2) { transform:rotate(60deg); }.exp-tv.exp-tresor .vault-wheel i:nth-child(3) { transform:rotate(-60deg); }
 .exp-tv.exp-tresor .vault-bolt { position:absolute; width:7px; height:7px; border-radius:50%; background:#8fa5b5; border:1px solid #607c90; box-shadow:inset 1px 1px 0 #eff5f8; }
@@ -52,3 +52,30 @@
 .exp-tv.exp-tresor .vault-card footer { line-height:1.4; }
 .exp-tv.exp-tresor .vault-other .vault-code { margin:2px 0; }
 .exp-tv.exp-tresor .vault-other .vault-code>div { padding:0; }
+
+/* Larger waiting-team names and code digits use the full card width. */
+.exp-tv.exp-tresor .vault-other .exp-safe-members { flex-direction:column; align-items:stretch; grid-gap:2px; }
+.exp-tv.exp-tresor .vault-other .exp-person { flex:0 0 auto; max-width:100%; font-size:var(--vault-name-font,24px); line-height:1.2; }
+.exp-tv.exp-tresor .vault-other .exp-person .seat-avatar,.exp-tv.exp-tresor .vault-other .exp-person .gs-avatar,.exp-tv.exp-tresor .vault-other .exp-person .exp-avatar { width:1.2em; height:1.2em; flex-basis:1.2em; }
+.exp-tv.exp-tresor .vault-other .vault-code small { display:none; }
+.exp-tv.exp-tresor.vault-compact .vault-other .exp-safe-members { flex-direction:row; }
+.exp-tv.exp-tresor.vault-compact .vault-other .exp-person { flex:1; font-size:var(--vault-compact-name,10px); }
+
+/* CSS delay tracks the playback clock, including repeated sync paints. */
+.exp-tv.exp-tresor .vault-result-hit .vault-dial { background:radial-gradient(circle,#fff 20%,#c9efda 75%,#65b48a); border-color:#4d9d72; }
+.exp-tv.exp-tresor .vault-result-hit .vault-dial strong { color:#236a45; }
+.exp-tv.exp-tresor .vault-result-hit .vault-hit { color:#236a45; font-weight:800; }
+.exp-tv.exp-tresor .vault-result-miss .vault-dial { background:radial-gradient(circle,#fff 20%,#f8dddd 75%,#d49a9a); border-color:#b65c5c; }
+.exp-tv.exp-tresor .vault-result-miss .vault-dial strong,.exp-tv.exp-tresor .vault-result-miss .vault-hit { color:#a03838; }
+.exp-tv.exp-tresor .vault-result-miss .vault-hit { font-weight:800; }
+.exp-tv.exp-tresor .vault-digit-hit { animation:vault-digit-unlock var(--vault-effect-duration) ease-out var(--vault-effect-delay) both; }
+.exp-tv.exp-tresor .vault-result-miss .vault-code .vault-digit-miss { background:#f9dddd; border-color:#cb8585; box-shadow:inset 0 0 0 1px #cb8585; animation:vault-denied var(--vault-effect-duration) ease-out var(--vault-effect-delay) both; }
+.exp-tv.exp-tresor .vault-result-hit .vault-wheel { animation:vault-wheel-turn var(--vault-effect-duration) ease-in-out var(--vault-effect-delay) both; }
+.exp-tv.exp-tresor .vault-result-hit:not(.is-open) .vault-steel-door { animation:vault-latch-open var(--vault-effect-duration) ease-in-out var(--vault-effect-delay) both; }
+.exp-tv.exp-tresor .vault-result-hit.is-open .vault-steel-door { animation:vault-door-open var(--vault-effect-duration) ease-in-out var(--vault-effect-delay) both; }
+.exp-tv.exp-tresor .vault-result-miss .vault-steel-door { animation:vault-denied var(--vault-effect-duration) ease-out var(--vault-effect-delay) both; }
+@keyframes vault-digit-unlock { 0% { transform:rotateY(-80deg); background:#fff1b7; } 45% { transform:rotateY(0); background:#8bdfa7; } 100% { transform:rotateY(0); background:#def2e5; } }
+@keyframes vault-wheel-turn { from { transform:rotate(0); } to { transform:rotate(120deg); } }
+@keyframes vault-latch-open { 0% { transform:perspective(700px) rotateY(0); } 55% { transform:perspective(700px) rotateY(-9deg) scale(.96); } 100% { transform:perspective(700px) rotateY(0); } }
+@keyframes vault-door-open { 0% { transform:perspective(700px) rotateY(0) scale(1); width:100%; } 100% { transform:perspective(700px) rotateY(-27deg) scale(.86); width:78%; } }
+@keyframes vault-denied { 0%,35%,100% { transform:translateX(0); } 7%,21% { transform:translateX(-5px); } 14%,28% { transform:translateX(5px); } }
