@@ -22,6 +22,21 @@ function renderStockRates(config){
   return '<div data-exp-rate="'+group.join(' ')+'" class="'+(value<0?'exp-loss':value>0?'exp-gain':'exp-neutral')+'"><span>'+label+'</span><strong>'+(value<0?'−':value>0?'+':'±')+fmt(value)+' %</strong></div>';
  }).join('')+'</div>';
 }
+/* Dashboard presentation only. Team order and code state are never modified. */
+function renderTresorDashboard(s,{esc,member,status,current,playerColor}){
+ const running=s.active?s.teams[s.index]:null,last=s.history.filter(e=>e.action==='throw').at(-1);
+ const ranked=s.teams.slice().sort((a,b)=>(a.place||999)-(b.place||999)||b.progress-a.progress||s.teams.indexOf(a)-s.teams.indexOf(b));
+ const lead=running||ranked[0],others=(running?s.teams:ranked).filter(t=>t.id!==lead.id);
+ const color=t=>{const value=playerColor?.(t.players[0])||window.KCPlayerColors?.defaultColor(t.players[0]);return /^#[0-9a-f]{6}$/i.test(value||'')?value:'#527a9a';};
+ const card=(t,hero)=>{
+  const done=t.progress>=t.code.length,next=done?'✓':t.code[t.progress],hit=last;
+  const result=hit?.team===t.id&&hit.hit?(hit.joker?'✨ Joker · Zahl geöffnet':'✓ Treffer · Zahl geöffnet'):done?'Tresor geöffnet':hero&&s.active?'Nächste Zahl knacken':'Wartet auf den nächsten Wurf';
+  const code='<div class="exp-code vault-code" style="--exp-digits:'+t.code.length+'" aria-label="Tresorcode">'+t.code.map((n,i)=>'<div data-exp-digit="'+esc(t.id)+'-'+i+'" class="'+(i<t.progress?'is-unlocked':i===t.progress?'is-target':'')+'" aria-label="Zahl '+(i+1)+': '+n+(i<t.progress?', geöffnet':i===t.progress?', als Nächstes':', gesperrt')+'"><small aria-hidden="true">'+(i<t.progress?'✓':i===t.progress?'◆':'·')+'</small><strong>'+n+'</strong></div>').join('')+'</div>';
+  const graphic=hero?'<div class="vault-art" aria-hidden="true"><div class="vault-cavity"><div class="vault-gold"></div></div><div class="exp-safe-door vault-steel-door"><i class="vault-bolt bolt-a"></i><i class="vault-bolt bolt-b"></i><i class="vault-bolt bolt-c"></i><i class="vault-bolt bolt-d"></i><div class="vault-dial"><span>'+(done?'Geöffnet':'Nächste Zahl')+'</span><strong>'+next+'</strong></div><div class="vault-wheel"><i></i><i></i><i></i></div></div></div>':'';
+  return '<article data-exp-row="'+esc(t.id)+'" class="exp-safe vault-card '+(hero?'vault-hero':'vault-other')+(running?.id===t.id?' is-current':'')+(done?' is-open':'')+'" style="--vault-team:'+color(t)+'"'+(running?.id===t.id?' aria-current="true"':'')+'>'+graphic+'<div class="vault-card-content"><header><div><small class="vault-eyebrow">'+(hero?(s.finished?'Ergebnis':s.paused?'Spiel pausiert':'Am Wurf'):'Tresor '+(s.teams.indexOf(t)+1))+'</small><h3>'+esc(t.name)+(t.players.length===1?' · Einzelteam':'')+'</h3></div>'+status(t.id)+'</header><div class="exp-safe-members">'+t.players.map(member).join('')+'</div>'+code+'<footer><strong>'+t.progress+' / '+t.code.length+' <span>Zahlen geöffnet</span></strong><span>'+t.throws+' '+(t.throws===1?'Wurf':'Würfe')+(t.place?' · Platz '+t.place:'')+'</span></footer><progress max="'+t.code.length+'" value="'+t.progress+'" aria-label="Codefortschritt '+esc(t.name)+'"></progress>'+(hero?'<div class="exp-safe-hit vault-hit">'+result+'</div>':'')+'</div></article>';
+ };
+ return '<div class="vault-tv-layout">'+card(lead,true)+'<div class="vault-others" aria-label="Weitere Teams">'+others.map(t=>card(t,false)).join('')+'</div></div>';
+}
 /* Gemeinsame helle Spieltafeln für Tablet und TV. Keine Buchungslogik. */
 function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor,playerColor}={}){
  if(!s?.id)return '';
@@ -38,6 +53,8 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  let body='';
  if(additional){
   body=renderAdditionalGame(s,{dashboard,busy,person,member,status,esc,sideColor});
+ }else if(key==='tresor'&&dashboard){
+  body=renderTresorDashboard(s,{esc,member,status,current,playerColor});
  }else if(key==='boerse'){
   body=renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor});
  }else if(key==='viergewinnt'){
@@ -56,6 +73,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
    return '<article data-exp-row="'+t.id+'" class="exp-safe'+(s.active&&team.id===t.id?' is-current':'')+(done?' is-open':'')+'"><header><h3>'+esc(t.name)+(t.players.length===1?' · Einzelteam':'')+'</h3>'+status(t.id)+'</header><div class="exp-safe-members">'+t.players.map(member).join('')+'</div><div class="exp-safe-door"><span class="exp-safe-handle">'+(done?'🔓':'🔒')+'</span><div class="exp-code'+(s.config.digits>6?' exp-code-many':'')+'" style="--exp-digits:'+s.config.digits+'">'+t.code.map((n,i)=>'<div data-exp-digit="'+t.id+'-'+i+'" class="'+(i<t.progress?'is-unlocked':i===t.progress?'is-target':'')+'"><small>'+(i<t.progress?'🔓':i===t.progress?'🎯':'🔒')+'</small><strong>'+n+'</strong></div>').join('')+'</div></div><footer><strong>'+t.progress+' / '+t.code.length+'</strong><span>'+t.throws+' Würfe</span><span class="exp-safe-hit">'+(hit?(last.joker?'✨ Joker':'✓ Treffer'):done?'Geöffnet':t.place?'Platz '+t.place:'')+'</span></footer><progress max="'+t.code.length+'" value="'+t.progress+'" aria-label="Codefortschritt"></progress></article>';
   }).join('')+'</div>';
  }
+ if(key==='tresor'&&dashboard)return '<section class="ind-board extra-board exp-board exp-tresor exp-tv" data-extra-game="tresor" data-game-id="'+esc(s.id)+'" data-game-revision="'+s.revision+'">'+body+'</section>';
  const heading=s.finished?(s.draw?'🤝 Unentschieden':s.winners.length?'🏆 '+(s.teams?s.winners.map(id=>s.teamNames[id]).join(' · '):s.winners.join(' · ')):'Spiel beendet'):g.icons[key]+' '+g.titles[key];
  const turn=s.active&&key!=='platteputzen'?'<div class="extra-turn exp-turn is-current">'+person(current)+(team?'<span>'+esc(team.name)+'</span>':'')+(key==='boerse'?'<span>Einsatz '+(s.stake===null?'noch wählen':num(s.stake))+'</span>':'')+'</div>':'';
  return '<section class="ind-board extra-board exp-board exp-'+key+(dashboard?' exp-tv':'')+'" data-extra-game="'+key+'" data-game-id="'+esc(s.id)+'" data-game-revision="'+s.revision+'">'+(key==='boerse'?'':'<h2>'+esc(heading)+'</h2>')+(key==='boerse'&&!dashboard?renderStockRates(s.config):'')+(key==='boerse'?'':turn)+controls+body+(key==='kuhstall'?'':'<p class="ind-help exp-rules-summary">'+esc(g.summary(key,s.config))+'</p>')+(s.finished?'<p class="extra-result">'+(s.draw?'Keine Verliererbuchung.':s.config.valuation==='drinks'?'Getränkestrafe: Verliererteam unter „Teamspiel verloren“ auswählen.':'Abschluss nach gewählter Verliererwertung gespeichert.')+'</p>':'')+'</section>';
