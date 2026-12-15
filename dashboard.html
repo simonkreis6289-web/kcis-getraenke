@@ -325,6 +325,9 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
+const tresorPlayback=window.KCTresorPlayback?.create();
+document.addEventListener('visibilitychange',()=>paintGame());
+
 const DASH_VERSION=window.KCRelease?"V"+window.KCRelease.version.split("-").pop():"";
 const DASH_RELEASE=window.KCRelease?.updated||"";
 const versionEl=document.getElementById("version");
@@ -1381,8 +1384,6 @@ function markDashboardPlayers(body,key,playerColor){
   column.style.setProperty('--dashboard-player-color',playerColor(column.dataset.abschreibungColumn));
  }
 }
-const tresorPlayback=window.KCTresorPlayback?.create();
-document.addEventListener('visibilitychange',()=>paintGame());
 function paintGame(){
  window.KCPlayerNames?.configure(state?.persons||[]);
  const selection=state?.dashboardGameOverview;
