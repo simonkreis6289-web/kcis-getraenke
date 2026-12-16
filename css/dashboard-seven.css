@@ -46,6 +46,8 @@
 #game-body .seven-tv-table .solo-player-avatar,#game-body .seven-tv-table .solo-player-avatar .seat-avatar { width:var(--seven-avatar); height:var(--seven-avatar); min-width:0; min-height:0; flex-basis:var(--seven-avatar); }
 #game-body .seven-tv-table .ind-table tbody tr:nth-child(even):not(.ind-current) :is(td,th) { background:#eef3f6; }
 @media(max-height:760px) {
+ #game-body .seven-tv-table .ind-table { border-spacing:0 1px; }
+ #game-body .seven-tv-table .ind-table th,#game-body .seven-tv-table .ind-table td { padding-top:0; padding-bottom:0; }
  .seven-live-card { gap:7px; padding:10px 8px; }
  .seven-live-emblem { width:64px; height:64px; font-size:48px; }
  .seven-live-throw { padding:6px 2px; }
