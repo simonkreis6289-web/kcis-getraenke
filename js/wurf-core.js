@@ -146,7 +146,7 @@
   }else if(payload.kind==='kranz'){
    if(turn.rack&&turn.rack.length!==9||turn.maxPins<9)throw Error('Kranz ist nur in die Vollen möglich.');
    if(turn.rule?.mode==='choose')KCKranzPolicy.resolve(turn.rule,payload.kranzValue,undefined,turn.key);
-  }else if(!['gosse','miss','9er','vorbei'].includes(payload.kind)||payload.kind==='9er'&&(!turn.team||turn.key==='tor')||payload.kind==='vorbei'&&!['hektik','duell'].includes(turn.key))throw Error('Ungültige Wurfart.');
+  }else if(!['gosse','miss','9er','vorbei'].includes(payload.kind)||payload.kind==='9er'&&(!turn.team||turn.key==='tor')||payload.kind==='vorbei'&&!['hektik','duell','sechstage'].includes(turn.key))throw Error('Ungültige Wurfart.');
   return turn;
  }
  function stationView(root){

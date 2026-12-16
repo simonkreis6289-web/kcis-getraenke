@@ -57,3 +57,52 @@ test('Next triggers an immediate row flight from the shared renderer before any 
  assert.equal(parent.querySelector('[aria-current="true"]').dataset.playerRow,'B');
  assert.equal(s.previous,null);assert.equal(s.history.length,1);
 });
+
+test('TV fence uses the available space and keeps names and scores readable',{
+ skip:!process.env.CHROMIUM_PATH&&'Working Chromium required'
+},async()=>{
+ const browser=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const page=await browser.newPage();
+  const html=read('dashboard.html');
+  await page.setContent(html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,''));
+  for(const [,file] of html.matchAll(/<link rel="stylesheet" href="(css\/[^"?]+)/g))await page.addStyleTag({content:read(file)});
+  for(const file of ['player-colors','game-player-rows','game-headings','kranz-policy','games/extra-core','games/extra-view'])
+   await page.addScriptTag({content:read('js/'+file+'.js')});
+  const fitStart=html.indexOf('function fitTvBoard(){');
+  await page.addScriptTag({content:'let fitInProgress=false;\n'+html.slice(fitStart,html.indexOf("if(typeof ResizeObserver!=='undefined'){",fitStart))});
+  for(const [width,height,players,slats] of [[1920,1080,8,35],[1280,720,8,31],[900,540,16,35]]){
+   await page.setViewportSize({width,height});
+   const view=await page.evaluate(({players,slats})=>{
+    const people=['Marcel','Marco','Daniel','David','Simon','Alexander','Marius','Julian','Christian','Sebastian','Andreas','Christopher','Jessica','Johannes','Benjamin','Katharina']
+     .slice(0,players).map(name=>({name,present:true}));
+    const config={...KCExtraGames.defaults('lattenzaun'),slats};
+    const ctx={people,catalog:[],now:'2026-12-16T19:00:00Z',eveningStartedAt:'today'};
+    const command=(state,action,fields,id)=>KCExtraGames.command(state,{
+     gameKey:'lattenzaun',gameId:'indgame_fence',action,opId:'ind_fence_'+id,expectedRevision:state.revision,...fields
+    },ctx).state;
+    let state=command(KCExtraGames.empty('lattenzaun'),'start',{players:people.map(p=>p.name),config},1);
+    state=command(state,'throw',{pins:7,kind:'pins'},2);
+    state=command(state,'throw',{pins:6,kind:'pins'},3);
+    const area=document.querySelector('#game-body');
+    area.innerHTML='<div class="tv-board">'+renderExtraGameBoard(state,{dashboard:true})+'</div>';
+    KCGameHeadings.clean(area,'lattenzaun');
+    KCPlayerRows.styleSoloRows(area,people);
+    fitTvBoard();
+    const board=area.querySelector('.tv-board'),rows=[...board.querySelector('.extra-fences').children];
+    const rect=node=>node.getBoundingClientRect();
+    const fence=rows[0].querySelector('.extra-fence');
+    return {
+     count:rows.length,slats:fence.querySelectorAll('i').length,filled:board.querySelectorAll('i.filled').length,
+     width:fence.offsetWidth/board.clientWidth,gap:rect(board).bottom-rect(rows.at(-1)).bottom,
+     clipped:rows.some(row=>[row.querySelector('.extra-fence-name strong'),row.lastElementChild].some(el=>el.scrollWidth>el.clientWidth+1)),
+     current:board.querySelector('[aria-current=true] strong').textContent,last:board.querySelector('.extra-fence-last b').textContent
+    };
+   },{players,slats});
+   assert.equal(view.count,players);assert.equal(view.slats,slats);assert.equal(view.filled,1);
+   assert(view.width>.4&&view.gap>=0&&view.gap<30,JSON.stringify(view));
+   assert.equal(view.clipped,false);
+   assert.equal(view.current,'Daniel');assert.equal(view.last,'6 Holz');
+  }
+ }finally{await browser.close();}
+});

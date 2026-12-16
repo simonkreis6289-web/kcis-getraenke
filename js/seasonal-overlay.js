@@ -48,7 +48,7 @@
   let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null,headerObserver=null,headerGlyphs=[];
   let manual=null,active=[],emitters=new Map(),particles=[],decorations=[],drawnAt=0,measureAt=0,scheduleAt=Infinity,audio=null,audioUntil=0,oscillators=new Set(),stopped=false,dirty=true;
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const clock=()=>surface==='tv'&&!preview?(window.KCSharedClock?.timerNow?.()??Date.now()):Date.now();
+  const clock=()=>!preview?(window.KCSharedClock?.now?.()??Date.now()):Date.now();
   function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
   function stopFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
   function removeCanvas(){stopFrame();observer?.disconnect();observer=null;headerObserver?.disconnect();headerObserver=null;canvas?.remove();canvas=null;ctx=null;rects=null;}
@@ -105,14 +105,14 @@
    const now=clock();
    let change=manual?.until>now?manual.until:Infinity;
    if(manual?.until<=now)manual=null;
-   const tvTest=surface==='tv'?settings.entries.reduce((latest,item)=>item.tvPreviewUntil>now&&(!latest||item.tvPreviewUntil>latest.tvPreviewUntil)?item:latest,null):null;
+   const tvTest=surface==='tv'?[...settings.entries,settings.tvPreview].reduce((latest,item)=>item?.tvPreviewUntil>now&&(!latest||item.tvPreviewUntil>latest.tvPreviewUntil)?item:latest,null):null;
    if(tvTest)change=Math.min(change,tvTest.tvPreviewUntil);
    active=[];
    for(const item of settings.entries){
     const device=item[surface];
     if(!item.enabled||!device.enabled||!settings[surface][item.kind])continue;
     const time=M.status(item,now,calendar);change=Math.min(change,time.change);
-    if(time.active&&item!==tvTest)active.push({item,device});
+    if(time.active&&item.id!==tvTest?.id)active.push({item,device});
    }
    if(tvTest)active.push({
     item:{...tvTest,id:tvTest.id+'-tv-test'},
@@ -127,7 +127,7 @@
    scheduleAt=change;
    if(Number.isFinite(change))timer=setTimeout(refresh,Math.min(43200000,Math.max(15,change-now+10)));
   }
-  function put(item,device,area,now,type=null,parent=null,procession=null){
+  function put(item,device,area,now,type=null,parent=null,procession=null,ageRatio=0){
    if(particles.length>=limits[surface]||particles.filter(p=>p.item.id===item.id).length>=device.limit)return;
    const choices=themes[item.theme].filter(kind=>kind!=='snow'||item.theme==='winter'||device.extra);
    type=type||choices[Math.floor(Math.random()*choices.length)];
@@ -135,12 +135,24 @@
    const x=procession?.x??Math.random(),y=Math.random(),palette=Math.floor(Math.random()*30);
    const move=motion?.matches===true;
    const lifespan=move?Math.min(4000,seconds*1000):type==='rocket'?Math.min(4800,seconds*650):type==='egg'?2400:seconds*(.65+x*.55)*1000;
-   particles.push({item,device,area,type,x,y,palette,started:now+(procession?.delay||0),lifespan,
+   particles.push({item,device,area,type,x,y,palette,started:now+(procession?.delay||0)-ageRatio*lifespan,lifespan,
     direction:device.direction==='both'?(x>.5?1:-1):device.direction==='left'?-1:1,eggAt:now,anchor:parent});
   }
   function emit(now){
    for(const {item,device} of active){
-    if(item.kind==='decoration'||now<(emitters.get(item.id)||0))continue;
+    if(item.kind==='decoration')continue;
+    if(device.continuous){
+     const existing=particles.filter(part=>part.item.id===item.id).length;
+     const count=Math.min(device.count,device.limit);
+     if(existing>=count)continue;
+     const rotation=Math.floor(Math.random()*device.areas.length);
+     for(let i=existing;i<count&&particles.length<limits[surface];i++){
+      const ageRatio=existing===0?(.5+i)/(count+1):0;
+      put(item,device,device.areas[(i+rotation)%device.areas.length],now,'snow',null,null,ageRatio);
+     }
+     continue;
+    }
+    if(now<(emitters.get(item.id)||0))continue;
     const delay=device.random?device.minInterval+Math.random()*(device.maxInterval-device.minInterval):device.interval;
     emitters.set(item.id,now+delay*1000);
     const rotation=Math.floor(Math.random()*device.areas.length);
@@ -203,26 +215,30 @@
       for(let i=0;i<n;i++){
        const t=(i+.5)/n;
        ctx.save();ctx.translate(box.x+box.w*t,box.y+5+size*.7*t*(1-t));ctx.scale(size/45,size/45);
-       A.ornament(ctx,item.theme,i,device.twinkle&&!motion?.matches?(.5+.5*Math.sin(now/530*device.speed/100+i)):1,crest);ctx.restore();
+       A.ornament(ctx,item.theme,i,device.twinkle&&!motion?.matches?(.5+.5*Math.sin(now/530*device.speed/100+i)):1,crest,surface==='tv');ctx.restore();
       }
       ctx.restore();
      }
     }
    }
-   emit(now);
    particles=particles.filter(part=>now-part.started<part.lifespan);
+   emit(now);
    for(const part of particles.slice()){
     const box=rects[part.area]?.[0];if(!box)continue;
     const age=now-part.started;if(age<0)continue;
     const p=Math.min(1,age/part.lifespan);
     const {type,device,palette,direction}=part;
-    const relative=motion?.matches?(type==='rocket'?.75:.5):p;
+    let relative=p;
+    if(motion?.matches){
+     relative=type==='rocket'?.75:.5;
+     if(type==='snow'&&device.continuous)relative=.1+part.y*.8;
+    }
     const [x,y]=point(part,box,relative),scale=device.size/100*({snow:.10+part.x*.24,egg:.41,confetti:.28,leaf:.34,streamer:.55,sleigh:1.55,rocket:.9}[type]||.87);
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     if(floorKinds.includes(type)||type==='sleigh')ctx.scale(direction,1);
     if(['leaf','confetti','snow'].includes(type))ctx.rotate(relative*tau+part.x*4);
     ctx.globalAlpha=device.opacity/100*Math.min(1,(1-p)/.12)*(.45+.55*device.intensity/100);
-    A.particle(ctx,type,relative,motion?.matches?0:age/125,palette,crest,device.extra);ctx.restore();
+    A.particle(ctx,type,relative,motion?.matches?0:age/125,palette,crest,device.extra,surface==='tv');ctx.restore();
     if(type==='rabbit'&&device.extra&&!motion?.matches&&age>900&&now-part.eggAt>1700&&x>box.x&&x<box.x+box.w){
      part.eggAt=now;put(part.item,device,part.area,now,'egg',[x-direction*20,y+26]);
     }
@@ -246,6 +262,10 @@
      changed.add(item.id);changed.add(item.id+'-tv-test');
     }
     particles=particles.filter(part=>!changed.has(part.item.id));for(const id of changed)emitters.delete(id);
+   }
+   if(JSON.stringify(settings.tvPreview)!==JSON.stringify(next.tvPreview)){
+    const id=settings.tvPreview?.id+'-tv-test';
+    emitters.delete(id);particles=particles.filter(part=>part.item.id!==id);
    }
    signature=nextStamp;settings=next;calendar=Array.isArray(events)?events:[];refresh();
   }

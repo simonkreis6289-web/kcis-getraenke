@@ -17,6 +17,10 @@
   if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<'1900-01-01'||value>'2199-12-31')return '';
   const time=Date.parse(value+'T00:00:00Z');return Number.isFinite(time)&&iso(time)===value?value:'';
  };
+ const monthDay=value=>{
+  const date=parse(value)||parse('2000-'+value);
+  return date?date.slice(5):'';
+ };
  const addDays=(date,count)=>iso(Date.parse(date+'T00:00:00Z')+day*count);
  const timeValue=value=>typeof value==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?value:'20:00';
  function berlin(epoch){
@@ -41,10 +45,11 @@
   const n=h+l-7*m+114;return iso(Date.UTC(year,Math.floor(n/31)-1,n%31+1));
  }
  function schedule(value={}){
+  const date=value.repeat==='yearly'?monthDay:parse;
   return {
    mode:Object.prototype.hasOwnProperty.call(modes,value.mode)?value.mode:'always',
    repeat:Object.prototype.hasOwnProperty.call(repetitions,value.repeat)?value.repeat:'once',
-   start:parse(value.start),end:parse(value.end),time:timeValue(value.time),
+   start:date(value.start),end:date(value.end),time:timeValue(value.time),
    minutes:integer(value.minutes,1,1440,60),daysBefore:integer(value.daysBefore,1,60,14),
    easterOffset:integer(value.easterOffset,-60,60,0),easterDays:integer(value.easterDays,1,60,3)
   };
@@ -53,10 +58,11 @@
   const decoration=entry.kind==='decoration';
   const fallback=decoration?['panels']:['easter','marksmen'].includes(entry.theme)?['top','bottom']:['screen'];
   const position=Array.isArray(value.areas)?Array.from(new Set(value.areas.filter(area=>Object.prototype.hasOwnProperty.call(areas,area)&&(decoration||!['panels','ticker'].includes(area))))):[];
+  const continuous=!decoration&&entry.theme==='winter'&&value.continuous===true;
   const interval=integer(value.interval,1,900,20),minInterval=integer(value.minInterval,1,900,10);
   return {enabled:value.enabled===true,areas:position.length?position:fallback,
    count:integer(value.count,1,32,entry.theme==='winter'?16:3),limit:integer(value.limit,1,48,entry.theme==='winter'?36:8),
-   interval,random:value.random===true,minInterval,maxInterval:integer(value.maxInterval,minInterval,900,30),
+   interval,continuous,random:!continuous&&value.random===true,minInterval,maxInterval:integer(value.maxInterval,minInterval,900,30),
    size:integer(value.size,25,200,100),speed:integer(value.speed,25,250,100),opacity:integer(value.opacity,5,100,75),
    duration:integer(value.duration,2,90,12),direction:['left','right','both'].includes(value.direction)?value.direction:'both',
    intensity:integer(value.intensity,1,100,60),sound:value.sound===true,twinkle:value.twinkle===true,
@@ -77,7 +83,8 @@
    const normalized=entry(item||{},index);
    if(!known.has(normalized.id)){known.add(normalized.id);entries.push(normalized);}
   }
-  return {entries,app:{animation:value?.app?.animation===true,decoration:value?.app?.decoration===true},
+  const tvPreview=value?.tvPreview?entry(value.tvPreview):null;
+  return {entries,tvPreview,app:{animation:value?.app?.animation===true,decoration:value?.app?.decoration===true},
    tv:{animation:value?.tv?.animation===true,decoration:value?.tv?.decoration===true}};
  }
  function windows(rule,year,events){
@@ -86,7 +93,7 @@
   const years=rule.repeat==='once'?[null]:[year-1,year,year+1,year+2,year+3,year+4,year+5,year+6,year+7,year+8];
   if(!rule.start&&rule.repeat!=='easter')return [];
   return years.flatMap(y=>{
-   const start=y===null?rule.start:rule.repeat==='easter'?addDays(easter(y),rule.easterOffset):parse(y+rule.start.slice(4));
+   const start=y===null?rule.start:rule.repeat==='easter'?addDays(easter(y),rule.easterOffset):parse(y+'-'+rule.start);
    if(!start)return [];
    if(rule.mode==='instant'){const begin=at(start,rule.time);return [[begin,begin+rule.minutes*60000]];}
    if(rule.mode==='evening'){
@@ -98,7 +105,7 @@
    if(rule.mode==='range'){
     if(rule.repeat==='easter')end=addDays(start,rule.easterDays-1);
     else if(y===null)end=rule.end;
-    else if(rule.end)end=parse((y+(Number(rule.end.slice(0,4))-Number(rule.start.slice(0,4))))+rule.end.slice(4));
+    else if(rule.end)end=parse((y+(rule.end<rule.start?1:0))+'-'+rule.end);
    }
    return end&&end>=start?[[at(start),at(addDays(end,1))]]:[];
   });
@@ -116,8 +123,12 @@
   for(const item of value.entries){
    for(const rule of item.schedules){
     if(['always','manual'].includes(rule.mode)||rule.repeat==='easter')continue;
-    if(!parse(rule.start))return title(item)+' · Bitte ein Datum wählen.';
-    if(rule.mode==='range'&&(!parse(rule.end)||rule.end<rule.start))return title(item)+' · Das Enddatum muss am oder nach dem Startdatum liegen.';
+    const yearly=rule.repeat==='yearly',date=yearly?monthDay:parse;
+    if(!date(rule.start))return title(item)+' · Bitte '+(rule.mode==='range'?'den Beginn':'ein Datum')+' wählen.';
+    if(rule.mode==='range'){
+     if(!date(rule.end))return title(item)+' · Bitte das Ende wählen.';
+     if(!yearly&&rule.end<rule.start)return title(item)+' · Das Enddatum muss am oder nach dem Startdatum liegen.';
+    }
    }
    for(const surface of keys)if(item[surface].enabled&&!item[surface].areas.length)return title(item)+' · Bitte einen Anzeigebereich wählen.';
   }

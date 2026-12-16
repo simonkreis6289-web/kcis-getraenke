@@ -17,7 +17,8 @@ function buildGameThrowKeypad(buttons,zeroAction=null,{showUnavailable=true}={})
   const pin=button.dataset.pin!==undefined?Number(button.dataset.pin):Number(match?.[1]);
   button.type='button';
   button.classList.add('gi-throw');
-  if(/gosse|^g$/.test(lower))kinds.set('gosse',button);
+  if(button.dataset.throwKind==='vorbei')extras.append(button);
+  else if(/gosse|^g$/.test(lower))kinds.set('gosse',button);
   else if(/kranz/.test(lower))kinds.set('kranz',button);
   else if(/vorbei|fehlwurf|durchgeworfen/.test(lower))miss=button;
   else if(Number.isInteger(pin)&&pin>=0&&pin<=9)digits.set(pin,button);
