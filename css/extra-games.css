@@ -27,12 +27,49 @@
 .extra-fence-count b{font-size:25px;line-height:1.1;white-space:nowrap}
 .extra-fence-count small{font-size:12px;line-height:1.2}
 .extra-fence-price{display:flex;justify-content:flex-end;align-items:center;padding-right:12px;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:#243d61;white-space:nowrap}
-#game-body .extra-fence-row{height:70px}
-#game-body .extra-fence-name>strong{font-size:22px}
-#game-body .extra-fence-last small{font-size:12px}
-#game-body .extra-fence-last b{font-size:38px}
-#game-body .extra-fence-count b{font-size:28px}
-#game-body .extra-fence-price{font-size:30px}
+#game-body [data-extra-game="lattenzaun"] {
+ display:flex; flex-direction:column; height:100%; min-height:0;
+}
+#game-body .extra-fence-heading {
+ flex:none; align-items:center; gap:8px; margin:0 0 7px;
+}
+#game-body .extra-fence-next { font-size:clamp(13px,1.05vw,19px); }
+#game-body .extra-fence-last {
+ flex-direction:row; flex-wrap:wrap; gap:4px 10px; min-width:0; max-width:65%; padding:5px 10px;
+}
+#game-body .extra-fence-last small { font-size:clamp(11px,.8vw,15px); }
+#game-body .extra-fence-last b { font-size:clamp(16px,1.25vw,25px); }
+#game-body .extra-fences {
+ flex:1; min-height:0; grid-auto-rows:minmax(0,1fr); overflow:visible; gap:4px;
+ --fence-columns:minmax(0,24%) minmax(0,1fr) 4.2em 5.3em;
+}
+#game-body .extra-fence-row {
+ min-width:0; min-height:0; height:auto; border-left-width:5px; grid-column-gap:8px; column-gap:clamp(4px,.65vw,12px); font-size:var(--fence-tv-text,16px);
+}
+#game-body .extra-fence-row.extra-fence-next-thrower {
+ border-width:1px 1px 1px 5px; box-shadow:none;
+}
+#game-body .extra-fences .extra-fence-name.solo-player-label { border-left:0!important; font-size:inherit; }
+#game-body .extra-fences .extra-fence-name .solo-player-avatar { width:1.55em; height:1.55em; }
+#game-body .extra-fence-name>strong { font-size:inherit; }
+#game-body .extra-fence-next-thrower .extra-fence-name::after { display:none; }
+#game-body .extra-fence {
+ display:flex; align-self:stretch;
+ height:auto; max-width:none; margin:clamp(3px,.5vh,7px) 0;
+}
+#game-body .extra-fence-group { display:flex; flex:var(--fence-group-size,5) 1 0; }
+#game-body .extra-fence-group + .extra-fence-group { margin-left:4px; margin-left:clamp(3px,.36vw,7px); }
+#game-body .extra-fence i { flex:1; }
+#game-body .extra-fence i + i { margin-left:2px; }
+#game-body .extra-fence-count b,#game-body .extra-fence-price { font-size:1.1em; }
+#game-body .extra-fence-count small { font-size:.62em; }
+#game-body .extra-fences-compact .extra-fence-count small { display:none; }
+#game-body .extra-fences-compact .extra-fence { margin:2px 0; }
+#game-body .extra-fence-price { padding-right:.42em; }
+#game-body [data-extra-game="lattenzaun"] .ind-help,
+#game-body [data-extra-game="lattenzaun"] .extra-result {
+ flex:none; margin:4px 0 0; font-size:clamp(10px,.8vw,15px);
+}
 
 #game-body [data-extra-game="ballermann"] .extra-clock{padding:16px 22px}#game-body [data-extra-game="ballermann"] [data-extra-time]{font-size:clamp(100px,9vw,145px);line-height:1}#game-body [data-extra-game="ballermann"] .extra-team-card>strong{font-size:clamp(88px,7vw,125px);line-height:1.1}#game-body [data-extra-game="ballermann"] .extra-team-card>small{font-size:26px}#game-body [data-extra-game="ballermann"] .extra-team-card{padding:16px}
 #game-body .tor-tv-team>strong{font-size:clamp(100px,9vw,150px);line-height:1.05}#game-body .tor-tv-team{min-height:180px}#game-body .tor-tv-team>span{font-size:28px}

@@ -3,21 +3,26 @@
  const M=window.KCSeasonalSchedule;
  const deviceNames={app:'Haupt-App',tv:'TV-Dashboard'};
  let preview=null,expanded=new Set(),lastScope='',statusTimer=null;
+ const detailsState=new Map(),surfaceByItem=new Map();
  const id=()=>'season-'+(window.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2));
  function create(tag,text,cls){
   const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;
  }
  const devicesEnabled=item=>M.keys.some(surface=>item[surface].enabled);
- function render(host,seasonal,{save,busy=false,events=[],scope=''}){
-  if(scope!==lastScope){expanded=new Set();lastScope=scope;}
+ function render(host,seasonal,{save,testOnTV,busy=false,events=[],scope=''}){
+  if(scope!==lastScope){expanded.clear();detailsState.clear();surfaceByItem.clear();lastScope=scope;}
   preview?.dispose();preview=null;
   if(statusTimer!==null){clearTimeout(statusTimer);statusTimer=null;}
+  const editor=create('div','','seasonal-settings');host.append(editor);
   const controls=create('div','','seasonal-device-switches'),list=create('div','','seasonal-entry-list');
   const overview=create('div','','seasonal-active-summary');
   overview.setAttribute('role','status');
-  host.append(controls,overview,list);
+  editor.append(controls,overview,list);
   let addTheme='winter',addKind='animation';
-  const detailsState=new Map(),surfaceByItem=new Map();
+  const months=Array.from({length:12},(_,i)=>[
+   String(i+1).padStart(2,'0'),new Intl.DateTimeFormat('de-DE',{month:'long',timeZone:'UTC'}).format(Date.UTC(2000,i,1))
+  ]);
+  const now=()=>window.KCSharedClock?.now?.()??Date.now();
   function button(text,action){
    const b=create('button',text,'secondary-btn');b.type='button';b.disabled=busy;b.onclick=action;return b;
   }
@@ -40,8 +45,47 @@
   }
   function select(parent,label,options,value,change){
    const el=create('select');el.disabled=busy;
-   for(const [key,text] of Object.entries(options)){const option=create('option',text);option.value=key;el.append(option);}
+   for(const [key,text] of (Array.isArray(options)?options:Object.entries(options))){const option=create('option',text);option.value=key;el.append(option);}
+   if(Object.hasOwn(options,''))el.prepend(el.querySelector('option[value=""]'));
    el.value=value;el.onchange=()=>change(el.value);return field(parent,label,el);
+  }
+  function recurringDate(parent,label,rule,key){
+   const parts=create('div','','seasonal-date-parts');parent.append(parts);
+   const name=create('span',label,'seasonal-date-title');
+   parts.append(name);parts.setAttribute('role','group');parts.setAttribute('aria-label',label);
+   let [month='',day='']=rule[key].split('-');
+   const options=()=>[['','Tag'],...Array.from({length:month?new Date(Date.UTC(2000,Number(month),0)).getUTCDate():31},(_,i)=>[
+    String(i+1).padStart(2,'0'),String(i+1)
+   ])];
+   const storeDate=()=>{rule[key]=month&&day?month+'-'+day:'';refreshStatus();};
+   const dayField=select(parts,'Tag',options(),day,value=>{day=value;storeDate();});
+   select(parts,'Monat',[['','Monat'],...months],month,value=>{
+    month=value;
+    const validDays=options();
+    if(!validDays.some(([key])=>key===day))day='';
+    for(const option of Array.from(dayField.options).slice(1))option.remove();
+    for(const [key,text] of validDays){
+     if(!key)continue;
+     const option=create('option',text);option.value=key;dayField.append(option);
+    }
+    dayField.value=day;storeDate();
+   });
+  }
+  function changeRepeat(rule,repeat){
+   if(rule.repeat===repeat)return;
+   if(rule.repeat==='yearly'){
+    let year=Number(M.berlin(now()).slice(0,4));
+    const crossesYear=Boolean(rule.start&&rule.end&&rule.end<rule.start);
+    if(rule.start==='02-29'||rule.end==='02-29'){
+     const leapYearOffset=rule.end==='02-29'&&crossesYear?1:0;
+     while(new Date(Date.UTC(year+leapYearOffset,1,29)).getUTCMonth()!==1)year++;
+    }
+    const endYear=year+Number(crossesYear);
+    rule.start=rule.start?year+'-'+rule.start:'';
+    rule.end=rule.end?endYear+'-'+rule.end:'';
+   }
+   rule.repeat=repeat;
+   Object.assign(rule,M.schedule(rule));
   }
   function group(parent,label){
    const box=create('fieldset','','seasonal-fields');box.append(create('legend',label));parent.append(box);return box;
@@ -83,7 +127,11 @@
     row.append(summary);list.append(row);
     const form=create('div','','seasonal-editor');row.append(form);
     const fields=create('div','','seasonal-fields');form.append(fields);
-    select(fields,'Motiv',item.kind==='decoration'?M.decorations:M.effects,item.theme,value=>{item.theme=value;draw();});
+    select(fields,'Motiv',item.kind==='decoration'?M.decorations:M.effects,item.theme,value=>{
+     item.theme=value;
+     for(const surface of M.keys)item[surface]=M.device(item[surface],item);
+     draw();
+    });
     const targets=group(fields,'Aktivierung');
     check(targets,'Eintrag aktiv',item.enabled,value=>{item.enabled=value;refreshStatus();});
     for(const surface of M.keys){
@@ -94,16 +142,23 @@
     const schedules=()=>{
      scheduleList.replaceChildren();
      for(const [index,rule] of item.schedules.entries()){
-      const box=group(scheduleList,'Zeitsteuerung '+(index+1));
-      select(box,'Aktivierung',M.modes,rule.mode,value=>{rule.mode=value;schedules();refreshStatus();});
+      const card=group(scheduleList,'Zeitregel '+(index+1));card.classList.add('seasonal-rule');
+      const box=create('div','','seasonal-fields');card.append(box);
+      select(box,'Zeitmodus',M.modes,rule.mode,value=>{rule.mode=value;schedules();refreshStatus();});
       if(!['always','manual'].includes(rule.mode)){
-       select(box,'Wiederholung',M.repetitions,rule.repeat,value=>{rule.repeat=value;schedules();refreshStatus();});
+       select(box,'Wiederholung',M.repetitions,rule.repeat,value=>{changeRepeat(rule,value);schedules();refreshStatus();});
        if(rule.repeat==='easter'){
         input(box,'Tage relativ zu Ostersonntag','number',rule.easterOffset,value=>{rule.easterOffset=value;refreshStatus();},-60,60);
         if(rule.mode==='range')input(box,'Zeitraum in Tagen','number',rule.easterDays,value=>{rule.easterDays=value;refreshStatus();},1,60);
        }else{
-        input(box,rule.mode==='range'?'Startdatum':rule.mode==='evening'?'Datum des Ereignisses':'Datum','date',rule.start,value=>{rule.start=value;refreshStatus();});
-        if(rule.mode==='range')input(box,'Enddatum einschließlich','date',rule.end,value=>{rule.end=value;refreshStatus();});
+        const startLabel=rule.mode==='range'?'Beginn':rule.mode==='evening'?'Datum des Ereignisses':'Datum';
+        if(rule.repeat==='yearly'){
+         recurringDate(box,startLabel,rule,'start');
+         if(rule.mode==='range')recurringDate(box,'Ende (einschließlich)',rule,'end');
+        }else{
+         input(box,startLabel,'date',rule.start,value=>{rule.start=value;refreshStatus();});
+         if(rule.mode==='range')input(box,'Ende (einschließlich)','date',rule.end,value=>{rule.end=value;refreshStatus();});
+        }
        }
        if(rule.mode==='instant'){
         input(box,'Uhrzeit in Berlin','time',rule.time,value=>{rule.time=value;refreshStatus();});
@@ -111,14 +166,17 @@
        }
        if(rule.mode==='evening')input(box,'Ersatzzeitraum vor dem Ereignis (Tage)','number',rule.daysBefore,value=>{rule.daysBefore=value;refreshStatus();},1,60);
       }
-      box.append(button('Zeitraum entfernen',()=>{item.schedules.splice(index,1);schedules();refreshStatus();}));
+      card.append(button('Zeitregel entfernen',()=>{item.schedules.splice(index,1);schedules();refreshStatus();}));
      }
-     const addSchedule=button('Zeitraum hinzufügen',()=>{item.schedules.push(M.schedule({mode:'range'}));schedules();});
+     const addSchedule=button('Zeitregel hinzufügen',()=>{item.schedules.push(M.schedule({mode:'range'}));schedules();refreshStatus();});
      addSchedule.disabled=busy||item.schedules.length>=12;scheduleList.append(addSchedule);
     };
     schedules();
+    const scheduleMessage=create('div','','seasonal-schedule-message');
+    scheduleMessage.setAttribute('role','status');timing.append(scheduleMessage);
     const display=section(form,item.kind==='animation'?'Darstellung und Ton':'Darstellung',item.id+'-display');
-    const profiles=create('div','','seasonal-profiles');display.append(profiles);
+    const profileControls=create('div','','seasonal-actions seasonal-profile-controls');
+    const profiles=create('div','','seasonal-profiles');display.append(profileControls,profiles);
     let shownSurface=surfaceByItem.get(item.id)||M.keys.find(surface=>item[surface].enabled)||'app';
     const panels=new Map();
     const actions=create('div','','seasonal-actions');form.append(actions);
@@ -133,32 +191,51 @@
      previewBox.scrollIntoView({block:'nearest'});
     };
     const previewButton=button('Vorschau '+deviceNames[shownSurface],showPreview);
-    select(actions,'Gerät für Vorschau und Darstellung',deviceNames,shownSurface,value=>{
+    select(profileControls,'Gerät für Vorschau und Darstellung',deviceNames,shownSurface,value=>{
      shownSurface=value;surfaceByItem.set(item.id,value);
      previewButton.textContent='Vorschau '+deviceNames[value];
      for(const [surface,panel] of panels)panel.hidden=surface!==value;
      if(!previewBox.hidden){preview?.dispose();preview=null;previewBox.hidden=true;}
     });
-    actions.append(previewButton,button('Am TV testen',()=>{
-     item.tvPreviewUntil=Date.now()+60000;save();
-    }));
-    if(item.tvPreviewUntil>Date.now())actions.append(button('TV-Test beenden',()=>{item.tvPreviewUntil=0;save();}));
+    profileControls.append(previewButton);
+    if(testOnTV){
+     actions.append(button('Am TV testen',()=>testOnTV({...item,tvPreviewUntil:now()+60000})));
+     if(seasonal.tvPreview?.id===item.id&&seasonal.tvPreview.tvPreviewUntil>now())
+      actions.append(button('TV-Test beenden',()=>testOnTV(null)));
+    }
     for(const surface of M.keys){
      const device=item[surface],box=group(profiles,deviceNames[surface]);
      panels.set(surface,box);box.hidden=surface!==shownSurface;
      const numbers=item.kind==='animation'?
-      [['count','Objekte pro Durchlauf',1,32],['limit','Gleichzeitig sichtbare Objekte',1,48],['size','Größe (%)',25,200],['speed','Geschwindigkeit (%)',25,250],
+      [['limit','Gleichzeitig sichtbare Objekte',1,48],['size','Größe (%)',25,200],['speed','Geschwindigkeit (%)',25,250],
        ['opacity','Deckkraft (%)',5,100],['intensity','Intensität (%)',1,100],['duration','Dauer pro Objekt (s)',2,90]]:
       [['size','Größe (%)',25,200],['opacity','Deckkraft (%)',5,100],['intensity','Dichte (%)',1,100],['speed','Geschwindigkeit der Lichter (%)',25,250]];
+     const snowfall=item.kind==='animation'&&item.theme==='winter';
+     const count=item.kind==='animation'?input(box,'Objekte pro Durchlauf','number',device.count,value=>device.count=value,1,32):null;
      for(const [key,title,min,max] of numbers)input(box,title,'number',device[key],value=>device[key]=value,min,max);
      if(item.kind==='animation'){
       const fixed=input(box,'Festes Intervall (s)','number',device.interval,value=>device.interval=value,1,900);
       const min=input(box,'Minimales Intervall (s)','number',device.minInterval,value=>{device.minInterval=value;max.min=value;if(device.maxInterval<value){device.maxInterval=value;max.value=value;}},1,900);
       const max=input(box,'Maximales Intervall (s)','number',device.maxInterval,value=>device.maxInterval=value,device.minInterval,900);
-      const intervalVisibility=()=>{fixed.parentElement.hidden=device.random;min.parentElement.hidden=max.parentElement.hidden=!device.random;};
-      check(box,'Zufälliges Intervall',device.random,value=>{device.random=value;intervalVisibility();});intervalVisibility();
       select(box,'Laufrichtung',{both:'Wechselnd',left:'Nach links',right:'Nach rechts'},device.direction,value=>device.direction=value);
-      check(box,'Ton bei Durchlauf',device.sound,value=>device.sound=value);
+      const sound=check(box,'Ton bei Durchlauf',device.sound,value=>device.sound=value);
+      const intervalVisibility=()=>{
+       fixed.parentElement.hidden=device.random||device.continuous;
+       min.parentElement.hidden=max.parentElement.hidden=!device.random||device.continuous;
+       sound.parentElement.hidden=device.continuous;
+      };
+      if(snowfall){
+       const countLabel=count.parentElement.firstElementChild;
+       const modeLabels={fixed:'Festes Intervall',random:'Zufälliges Intervall',continuous:'Kontinuierlich'};
+       const describeMode=()=>{countLabel.textContent=device.continuous?'Flocken im Dauerbetrieb':'Objekte pro Durchlauf';intervalVisibility();};
+       select(box,'Wiedergabe',modeLabels,device.continuous?'continuous':device.random?'random':'fixed',value=>{
+        device.continuous=value==='continuous';device.random=value==='random';describeMode();
+       });
+       describeMode();
+      }else{
+       check(box,'Zufälliges Intervall',device.random,value=>{device.random=value;intervalVisibility();});
+       intervalVisibility();
+      }
       const extra={christmas:'Zusätzlich Schneefall',easter:'Ostereier fallen lassen',marksmen:'Schützenfestzug mit Fahnen'}[item.theme];
       if(extra)check(box,extra,device.extra,value=>device.extra=value);
      }else check(box,'Lichter sanft animieren',device.twinkle,value=>device.twinkle=value);
@@ -173,9 +250,9 @@
     actions.append(button('Jetzt starten',()=>{
      const enabled=M.keys.some(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
      if(!enabled||!item.enabled){status.textContent='Aktiviere den Eintrag und den passenden Geräteschalter.';return;}
-     item.runUntil=Date.now()+60000;window.KCSeasonalOverlay.unlock(item.app.sound);save();
+     item.runUntil=now()+60000;window.KCSeasonalOverlay.unlock(item.app.sound);save();
     }));
-    if(item.runUntil>Date.now())actions.append(button('Manuellen Start beenden',()=>{item.runUntil=0;save();}));
+    if(item.runUntil>now())actions.append(button('Manuellen Start beenden',()=>{item.runUntil=0;save();}));
     const manage=section(form,'Eintrag verwalten',item.id+'-manage');
     const management=create('div','','seasonal-actions');manage.append(management);
     input(management,'Name (optional)','text',item.title,value=>{item.title=value;refreshStatus();});
@@ -192,20 +269,25 @@
   function refreshStatus(){
    if(statusTimer!==null)clearTimeout(statusTimer);
    statusTimer=null;if(!host.isConnected)return;
-   const now=Date.now(),running=[];
+   const time=now(),running=[];
    let change=Infinity;
    for(const item of seasonal.entries){
-    const state=M.status(item,now,events),row=Array.from(list.querySelectorAll('[data-seasonal-entry]')).find(el=>el.dataset.seasonalEntry===item.id);
+    const state=M.status(item,time,events),row=Array.from(list.querySelectorAll('[data-seasonal-entry]')).find(el=>el.dataset.seasonalEntry===item.id);
     const targets=M.keys.filter(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
     const enabled=item.enabled&&targets.length>0;
     if(enabled&&state.active)running.push(M.title(item)+' ('+targets.map(surface=>deviceNames[surface]).join(' und ')+')');
-    const testing=item.tvPreviewUntil>now;
+    const previewUntil=Math.max(item.tvPreviewUntil,seasonal.tvPreview?.id===item.id?seasonal.tvPreview.tvPreviewUntil:0);
+    const testing=previewUntil>time;
     const text=testing?'TV-Test läuft':!item.enabled?'Ausgeschaltet':!devicesEnabled(item)?'Kein Zielgerät':!enabled?'Geräteschalter aus':state.active?'Aktiv':'Wartet auf Termin';
-    if(testing)change=Math.min(change,item.tvPreviewUntil);
+    if(testing)change=Math.min(change,previewUntil);
     if(row){
+     const issue=M.error({entries:[item]});
+     const message=row.querySelector('.seasonal-schedule-message');
+     message.textContent=issue?issue.slice(M.title(item).length+3):'';
+     message.hidden=!issue;
      row.querySelector('summary').firstChild.textContent=M.title(item);
      const devices=M.keys.filter(surface=>item[surface].enabled).map(surface=>surface==='tv'?'TV':'App');
-     row.querySelector('.seasonal-entry-status').textContent=[text,devices.join(' + '),state.next?'ab '+M.label(state.next[0]):''].filter(Boolean).join(' · ');
+     row.querySelector('.seasonal-entry-status').textContent=[text,devices.join(' + '),!state.active&&state.next?'ab '+M.label(state.next[0]):''].filter(Boolean).join(' · ');
      const rules=item.schedules;
      row.querySelector('.seasonal-section > summary').textContent='Zeitplanung · '+(rules.length===1?M.modes[rules[0].mode]:rules.length?rules.length+' Regeln':'Ohne Zeitregeln');
     }
@@ -214,7 +296,7 @@
    const display=running.length?'Aktiv laut Einstellungen · '+running.join(', '):'';
    overview.hidden=!display;
    if(overview.textContent!==display)overview.textContent=display;
-   if(Number.isFinite(change))statusTimer=setTimeout(refreshStatus,Math.min(60000,Math.max(20,change-now+10)));
+   if(Number.isFinite(change))statusTimer=setTimeout(refreshStatus,Math.min(60000,Math.max(20,change-time+10)));
   }
   for(const surface of M.keys){
    const box=group(controls,deviceNames[surface]);

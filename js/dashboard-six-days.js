@@ -3,22 +3,30 @@
  const pointsPerLap=48,lapAngle=Math.PI*2;
  let track=null;
  const teamPoints=(state,id)=>Number(state.scores?.[id])||0;
+ const completedLaps=points=>Math.floor(points/pointsPerLap);
  const order=state=>state.teams.slice().sort((a,b)=>teamPoints(state,b.id)-teamPoints(state,a.id));
  const teamColor=(team,state,resolve)=>resolve?.(team.players[0])||SIX_COLORS[state.teams.indexOf(team)%SIX_COLORS.length];
  function markup(state){
   const ranked=order(state),current=state.active&&!state.readyToFinish?KCSixDays.team(state):null;
   const winners=ranked.filter(team=>state.winners?.includes(team.id));
-  const status=state.finished?'Sieg · '+winners.map(team=>team.name).join(' / '):state.readyToFinish?'Zieleinlauf · alle sechs Tage gespielt':'Tag '+(state.roundIndex+1)+' / 6 · ×'+(state.roundIndex+1);
-  const last=state.history?.at(-1),lastLabel=last?.kind==='pins'?last.pins+' Holz':{gosse:'Gosse',miss:'Vorbei',kranz:'Kranz'}[last?.kind];
-  return '<section class="six-velodrome"><header class="six-race-top"><strong>'+sixEscape(status)+'</strong><span>'+
-   (current?sixEscape(current.name+' · '+KCSixDays.thrower(state)+' am Wurf'):'')+
-   (last?'<small>Letzter Wurf · '+sixEscape(last.name+' · '+lastLabel)+'</small>':'')+
-   '</span></header><figure class="six-track-picture" aria-label="Radrennbahn · eine Runde je '+pointsPerLap+' Punkte"></figure>'+
+  const day=state.roundIndex+1;
+  const status=state.finished?'Sieg · '+winners.map(team=>team.name).join(' / '):'Zieleinlauf · alle sechs Tage gespielt';
+  const dayCard=state.finished||state.readyToFinish?'<strong>'+sixEscape(status)+'</strong>':
+   '<strong>Tag <span>'+day+' / 6</span></strong><small>Multiplikator ×'+day+'</small>';
+  const last=state.history?.at(-1);
+  return '<section class="six-velodrome"><header class="six-race-top"><div class="six-race-day">'+dayCard+'</div>'+
+   (last?'<div class="six-race-last"><small>Letzter Wurf</small><span>'+sixEscape(last.name+' · '+sixThrowLabel(last))+'</span></div>':'')+
+   (current?'<div class="six-race-turn" style="--six-color:'+teamColor(current,state)+'"><small>Am Wurf</small><strong data-dashboard-player="'+
+    sixEscape(KCSixDays.thrower(state))+'">'+sixEscape(KCSixDays.thrower(state))+'</strong><span>'+sixEscape(current.name)+'</span></div>':'')+
+   '</header><figure class="six-track-picture" aria-label="Radrennbahn · eine Runde je '+pointsPerLap+' Punkte"></figure>'+
    '<ol class="six-race-ranking" style="--six-cols:'+Math.min(4,Math.max(2,Math.ceil(ranked.length/2)))+'">'+ranked.map(team=>{
     const points=teamPoints(state,team.id),rank=ranked.findIndex(other=>teamPoints(state,other.id)===points)+1;
+    const laps=completedLaps(points);
     return '<li style="--six-color:'+teamColor(team,state)+'"'+(team.id===current?.id?' aria-current="true"':'')+
-     (state.winners?.includes(team.id)?' class="six-winner"':'')+'><div><strong>'+rank+'. '+sixEscape(team.name)+'</strong><b>'+points+' P.</b></div><p title="'+sixEscape(team.players.join(' · '))+'">'+
-     team.players.map(name=>'<span data-dashboard-player="'+sixEscape(name)+'">'+sixEscape(name)+'</span>').join(' · ')+'</p></li>';
+     (state.winners?.includes(team.id)?' class="six-winner"':'')+'><div class="six-team-score"><span class="six-team-rank">'+rank+'.</span><strong>'+
+     sixEscape(team.name)+'</strong><b>'+points+' P.</b></div><div class="six-team-details"><p title="'+sixEscape(team.players.join(' · '))+'">'+
+     team.players.map(name=>'<span data-dashboard-player="'+sixEscape(name)+'">'+sixEscape(name)+'</span>').join(' · ')+'</p><span>'+
+     laps+(laps===1?' Runde':' Runden')+'</span></div>';
    }).join('')+'</ol></section>';
  }
  function line(ctx,points,color,width){
@@ -46,6 +54,36 @@
   line(ctx,[[4,-27],[8,-20],[14,-22]],'#f1b58b',3);
   ellipse(ctx,8,-33,6,6,'#f1b58b');ellipse(ctx,7,-36,7,4,color);
   ctx.restore();
+ }
+ function riderLabels(ctx,riders,state,scale,width,height,resolve){
+  const occupied=[];
+  const font=Math.max(11,Math.floor(13*scale)),badgeHeight=font+8;
+  ctx.font='bold '+font+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(const {team,index,x,y} of riders){
+   const points=teamPoints(state,team.id);
+   const label='T'+(index+1)+' · '+completedLaps(points)+' Rd. · '+points+' P.';
+   const badgeWidth=ctx.measureText(label).width+14;
+   const clampX=left=>Math.max(2,Math.min(width-badgeWidth-2,left));
+   const clampY=top=>Math.max(2,Math.min(height-badgeHeight-2,top));
+   const preferred=clampX(x-badgeWidth/2),top=clampY(y-54*scale-badgeHeight);
+   let badge=null;
+   for(const dy of [0,1,-1,2,-2,3]){
+    for(const dx of [0,-1,1,-2,2]){
+     const left=clampX(preferred+dx*(badgeWidth+5)),upper=clampY(top+dy*(badgeHeight+5));
+     if(occupied.some(b=>left<b.right+4&&left+badgeWidth>b.left-4&&upper<b.bottom+4&&upper+badgeHeight>b.top-4))continue;
+     badge={left,top:upper,right:left+badgeWidth,bottom:upper+badgeHeight};
+     break;
+    }
+    if(badge)break;
+   }
+   if(!badge)continue;
+   occupied.push(badge);
+   const center=badge.left+badgeWidth/2;
+   line(ctx,[[x,y-33*scale],[center,badge.bottom]],'#b1d1d6',1);
+   ctx.fillStyle='#192e40';ctx.fillRect(badge.left,badge.top,badgeWidth,badgeHeight);
+   ctx.fillStyle=teamColor(team,state,resolve);ctx.fillRect(badge.left,badge.top,4,badgeHeight);
+   ctx.fillStyle='#fff';ctx.fillText(label,center+2,badge.top+badgeHeight/2);
+  }
  }
  function makeTrack(){
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
@@ -90,17 +128,11 @@
     return {team,index,angle,moving:blend<1&&from!==to,x:cx+rx*lane*Math.cos(angle),y:cy+ry*lane*Math.sin(angle)};
    }).sort((a,b)=>a.y-b.y);
    const scale=Math.max(.5,Math.min(1.75,width/560,height/175,5/state.teams.length+.3));
-   for(const {team,index,angle,moving,x,y} of riders){
-    const shift=(index%3-1)*scale*23;
-    const labelX=x+shift,labelY=y-31*scale;
-
-    const active=team.id===current,color=teamColor(team,state,resolve);
-    rider(ctx,x,y,-angle-Math.PI/2,scale,color,moving?now*.035:positions[team.id],active);
-    ctx.font='bold '+Math.floor(13*scale)+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    line(ctx,[[x,y-9*scale],[labelX,labelY]],'#b1d1d6',1);
-    ellipse(ctx,labelX,labelY,9*scale,9*scale,active?'#ffcd61':'#20374a');
-    ctx.fillStyle=active?'#192324':'white';ctx.fillText(String(index+1),labelX,labelY);
+   for(const {team,angle,moving,x,y} of riders){
+    const color=teamColor(team,state,resolve);
+    rider(ctx,x,y,-angle-Math.PI/2,scale,color,moving?now*.035:positions[team.id],team.id===current);
    }
+   riderLabels(ctx,riders,state,scale,width,height,resolve);
    if(state.finished){
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.min(42,width/14,height/5)+'px sans-serif';ctx.fillStyle='#ffe199';
     ctx.fillText('ZIEL',cx,cy);
@@ -138,8 +170,11 @@
   if(!track)track=makeTrack();
   for(const row of body.querySelectorAll('.six-race-ranking li')){
    const name=row.querySelector('[data-dashboard-player]')?.dataset.dashboardPlayer;
-   if(name)row.style.setProperty('--six-color',color(name));
+   const resolved=name&&color?.(name);
+   if(resolved)row.style.setProperty('--six-color',resolved);
   }
+  const turn=body.querySelector('.six-race-turn');
+  if(turn)turn.style.setProperty('--six-color',teamColor(KCSixDays.team(state),state,color));
   track?.update(picture,state,scope,color);
  }
  window.KCSixDaysTV=Object.freeze({markup,update});

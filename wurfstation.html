@@ -30,7 +30,7 @@
   <section id="wurf-board" class="station-card" aria-label="Wurfeingabe" hidden></section>
  </main>
  <script src="js/dashboard-event-toasts.js?v=20261209-v370"></script>
- <script src="js/game-throw-keypad.js?v=20261209-v370"></script>
+ <script src="js/game-throw-keypad.js?v=20261216-v400"></script>
  <script src="js/kranz-policy.js?v=20261209-v370"></script>
  <script src="js/game-overview.js?v=20261209-v370"></script>
  <script src="js/shared-sync-core.js?v=20261209-v370"></script>
@@ -40,14 +40,14 @@
  <script src="js/games/club-games-view.js?v=20261209-v370"></script>
  <script src="js/games/club-games-core.js?v=20261209-v370"></script>
  <script src="js/games/extra-core.js?v=20261209-v370"></script>
- <script src="js/games/sechstage-core.js?v=20261209-v370"></script>
+ <script src="js/games/sechstage-core.js?v=20261216-v400"></script>
  <script src="js/games/table-games-core.js?v=20261209-v370"></script>
  <script src="js/dashboard-link.js?v=20261209-v370"></script>
  <script src="js/wurf-link.js?v=20261209-v370"></script>
- <script src="js/wurf-core.js?v=20261209-v370"></script>
+ <script src="js/wurf-core.js?v=20261216-v400"></script>
  <script type="module">
   import './js/firebase.js?v=20261209-v370';
-  import {startWurfStation} from './js/wurf-station.js?v=20261209-v370';
+  import {startWurfStation} from './js/wurf-station.js?v=20261216-v400';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   startWurfStation().catch(error=>{
    document.getElementById('wurf-status').textContent=error.message||'Die Wurfstation konnte nicht geladen werden.';

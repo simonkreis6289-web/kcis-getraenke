@@ -197,6 +197,11 @@ export async function startWurfStation(){
   const miss=button(turn.key==='tor'?'Vorbeigeworfen':'Durchgeworfen',()=>choose('miss'));
   if(turn.key==='tor')miss.dataset.missLabel='Vorbeigeworfen';
   keys.push(miss);
+  if(turn.key==='sechstage'){
+   const vorbei=button('Vorbeigeworfen',()=>choose('vorbei'));
+   vorbei.dataset.throwKind='vorbei';
+   keys.push(vorbei);
+  }
   keys.push(button(turn.key==='haustief'?'Gosse (9 im Spiel)':'Gosse',()=>choose('gosse')));
   if((!turn.rack||turn.rack.length===9)&&!(turn.maxPins<9)){
    keys.push(button(turn.rule?KCKranzPolicy.label(turn.rule):'Kranz',()=>choose('kranz')));

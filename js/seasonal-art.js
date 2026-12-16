@@ -14,12 +14,17 @@
  function star(c,x,y,r,color){
   shape(c,Array.from({length:10},(_,i)=>[x+Math.sin(i*Math.PI/5)*r*(i%2?.42:1),y-Math.cos(i*Math.PI/5)*r*(i%2?.42:1)]),color);
  }
- function snow(c){
+ function snow(c,contrast=false){
+  c.beginPath();
   for(let i=0;i<6;i++){
-   c.save();c.rotate(i*tau/6);shape(c,[[0,0],[0,-39]],null,white,3);
-   for(const v of [-22,-30])shape(c,[[-8,v-7],[0,v],[8,v-7]],null,'#d7f0ff',3);
+   c.save();c.rotate(i*tau/6);
+   c.moveTo(0,0);c.lineTo(0,-39);
+   for(const tip of [-22,-30]){c.moveTo(-8,tip-7);c.lineTo(0,tip);c.lineTo(8,tip-7);}
    c.restore();
   }
+  c.lineJoin='round';c.lineCap='round';
+  if(contrast){c.lineWidth=11;c.strokeStyle='#213951';c.stroke();}
+  c.lineWidth=contrast?4.5:3;c.strokeStyle='#f3faff';c.stroke();
  }
  function egg(c,color,x=0,y=0){
   oval(c,x,y,14,19,color);shape(c,[[x-12,y],[x-6,y-4],[x,y+1],[x+6,y-4],[x+12,y]],null,white,2);
@@ -109,10 +114,10 @@
   }
   shield(c);
  }
- function particle(c,item,progress,phase,palette,crestUrl,extra){
+ function particle(c,item,progress,phase,palette,crestUrl,extra,contrast=false){
   const a=colors[palette%colors.length],b=['#ffdfb6','#f6e2d5','#d6c6bd'][palette%3];
   switch(item){
-  case 'snow':snow(c);break;
+  case 'snow':snow(c,contrast);break;
   case 'rabbit':rabbit(c,phase,b);break;
   case 'egg':egg(c,a);break;
   case 'walker':walker(c,phase,false,extra);break;
@@ -156,13 +161,13 @@
  function pennant(c,color){
   shape(c,[[-12,-5],[12,-5],[0,22]],color,'#ffffffaa',1);
  }
- function ornament(c,theme,index,glow,crestUrl){
+ function ornament(c,theme,index,glow,crestUrl,contrast=false){
   const color=colors[index%colors.length];
   if(theme==='christmas'||theme==='anniversary'){
    for(let i=-2;i<=2;i++){shape(c,[[0,3],[i*10-6,-12],[i*10+12,-6],[9,7]],i%2?green:'#30795a');}
    if(theme==='anniversary'&&index%7===0){c.scale(.7,.7);crest(c,crestUrl);}
    else{oval(c,index%2?8:-6,8,4,5,index%2?gold:'#cc484d');if(glow>0)oval(c,0,-2,4+glow*4,4+glow*3,'#fff0ac88');}
-  }else if(theme==='winter'){c.scale(.48,.48);snow(c);}
+  }else if(theme==='winter'){c.scale(.48,.48);snow(c,contrast);}
   else if(theme==='newyear')star(c,0,3,index%2?16:10,index%2?'#eed082':'#e6eaf2');
   else if(theme==='easter'){
    for(let i=-1;i<=1;i++)shape(c,[[i*7,16],[i*7-4,2],[i*7+2,12]],green);

@@ -1,6 +1,6 @@
 /* Dashboard-Einstellungen werden beim Club gespeichert und direkt zum TV übertragen. */
 (() => {
- const M=window.KCDashboardLayout;let draft=null,stamp='',busy=false;
+ const M=window.KCDashboardLayout;let draft=null,stamp='',busy=false,previewClub=null;
  const host=()=>document.getElementById('dashboard-layout-settings');
  const slotNames={'left-top':'Links oben','left-bottom':'Links unten','right-top':'Rechts oben','right-bottom':'Rechts unten'};
  function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
@@ -279,7 +279,7 @@
   }
   if(window.KCSeasonalSettings&&draft.seasonal){
    box=section('seasonal','Saisonale Effekte');
-   window.KCSeasonalSettings.render(box,draft.seasonal,{save:store,busy,events:typeof clubTermine==='undefined'?[]:clubTermine,scope:typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB});
+   window.KCSeasonalSettings.render(box,draft.seasonal,{save:store,testOnTV,busy,events:typeof clubTermine==='undefined'?[]:clubTermine,scope:typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB});
   }
   box=section('connection','Verbindung');
   const diagnostics=element('dl',undefined,'dashboard-connection-diagnostics');
@@ -294,13 +294,43 @@
   box.append(diagnostics,test,measurement);
   select(selected);
   window.KCTabletSync?.status();
-  const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');frame.append(actions,status);
+  const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');status.tabIndex=-1;frame.append(actions,status);
  }
- function render(){const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify([value,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);if(next===stamp&&draft)return;stamp=next;draft=M.resolve(value).settings;draw();}
+ function render(){if(previewClub!==null&&previewClub===ACTIVE_CLUB)return;const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify([value,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);if(next===stamp&&draft)return;stamp=next;draft=M.resolve(value).settings;draw();}
+ function feedback(message){
+  const status=document.getElementById('dashboard-layout-status');
+  if(status){status.textContent=message;status.focus();}
+ }
+ async function testOnTV(item){
+  if(busy||!ACTIVE_CLUB)return;
+  if(!navigator.onLine){feedback('Für den TV-Test bitte verbinden.');return;}
+  const club=ACTIVE_CLUB,before=dashboardSettings,edited=draft;
+  const settings=M.resolve(before).settings;
+  settings.seasonal.tvPreview=item?window.KCSeasonalSchedule.entry({
+   id:item.id,kind:item.kind,theme:item.theme,tv:item.tv,schedules:[],tvPreviewUntil:item.tvPreviewUntil
+  }):null;
+  dashboardSettings=settings;busy=true;previewClub=club;draw();
+  let message;
+  try{
+   persistState();
+   if(!(await saveToFirestore(false)))throw Error('TV-Test konnte nicht übertragen werden.');
+   edited.seasonal.tvPreview=settings.seasonal.tvPreview;
+   message=item?'TV-Test ausgelöst · 60 Sekunden.':'TV-Test beendet.';
+  }catch(error){
+   if(ACTIVE_CLUB===club)dashboardSettings=window.KCSharedSync?.server?.dashboardSettings??before;
+   message=error.message;
+  }finally{
+   previewClub=null;busy=false;
+   if(ACTIVE_CLUB===club){
+    stamp=String(club)+'|'+JSON.stringify([dashboardSettings,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);
+    draft=edited;draw();feedback(message);
+   }else{stamp='';render();}
+  }
+ }
  async function store(){
   if(busy||!ACTIVE_CLUB)return false;if(!navigator.onLine){document.getElementById('dashboard-layout-status').textContent='Zum Übertragen der Einstellungen bitte verbinden.';return false;}
   const error=window.KCSeasonalSchedule&&draft.seasonal?window.KCSeasonalSchedule.error(draft.seasonal):'';
-  if(error){document.getElementById('dashboard-layout-status').textContent=error;return false;}
+  if(error){feedback(error);return false;}
   const before=dashboardSettings,club=ACTIVE_CLUB;dashboardSettings=M.resolve(draft).settings;busy=true;draw();
   try{persistState();if(!(await saveToFirestore(false)))throw Error('Einstellungen konnten nicht bestätigt werden.');if(ACTIVE_CLUB===club){window.KCSeasonalOverlay?.feed('app',dashboardSettings?.seasonal,typeof clubTermine==='undefined'?[]:clubTermine,club);stamp='';render();document.getElementById('dashboard-layout-status').textContent='Gespeichert · wird auf dem Dashboard übernommen.';}return true;}
   catch(error){if(ACTIVE_CLUB===club){dashboardSettings=window.KCSharedSync?.server?.dashboardSettings??before;document.getElementById('dashboard-layout-status').textContent=error.message;}return false;}

@@ -22,7 +22,7 @@
     if(index<0||turn.used[index]>=quota(current))throw new Error('Jeder Partner hat genau zwei Würfe pro Tag; ein Einzelteam hat vier');
     let pins=entry.pins;
     if(entry.kind==='kranz'){if(turn.standing!==9)throw new Error('Kranz ist nur ins volle Bild möglich');pins=state.kranzRule&&window.KCKranzPolicy?KCKranzPolicy.resolve(state.kranzRule,entry.kranzValue):(state.kranzValue??8);}
-    else if(entry.kind==='gosse'||entry.kind==='miss')pins=0;
+    else if(['gosse','miss','vorbei'].includes(entry.kind))pins=0;
     else if(entry.kind!=='pins'||!Number.isInteger(pins)||pins<1||pins>turn.standing)throw new Error('Bitte nur die tatsächlich gefallenen, noch stehenden Kegel eingeben');
     turn.wood+=pins;turn.used[index]++;turn.standing=entry.kind==='kranz'&&state.kranzReset?9:turn.standing-pins;
     const recorded={...entry,pins,day:state.roundIndex+1,teamId:current.id};state.history.push(recorded);
@@ -129,6 +129,11 @@
   window.KCSixDays=Object.freeze({empty,team,thrower,scores,command,effects,quota,loserGroups});
 })();
 
+function sixThrowLabel(shot){
+  if(shot.kind==='pins')return shot.pins+' Holz';
+  if(shot.kind==='kranz')return 'Kranz · '+shot.pins+' Holz';
+  return {gosse:'Gosse',miss:'Durchgeworfen',vorbei:'Vorbeigeworfen'}[shot.kind]||'';
+}
 function sixEscape(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const SIX_COLORS=['#1976b8','#cc3b3b','#25834c','#9058bd','#a66b10','#168b93','#c04380','#526675'];
 function renderSixDaysBoard(state,{dashboard=false}={}){
@@ -141,6 +146,6 @@ function renderSixDaysBoard(state,{dashboard=false}={}){
   const headline=s.finished?'🏆 '+winners.map(t=>t.name+' ('+t.players.join(' / ')+')').join(' · '):s.readyToFinish?'🏁 Sechs Tage gespielt – Rennen abschließen':'Tag '+(s.roundIndex+1)+' von 6 · Multiplikator ×'+(s.roundIndex+1);
   const tracks=sorted.map(t=>{const index=teams.findIndex(team=>team.id===t.id),points=Number(values[t.id])||0,rank=sorted.findIndex(other=>(values[other.id]||0)===points)+1,loserRank=(s.teamLoserGroups||[]).findIndex(g=>g.teamIds.includes(t.id));return '<div class="six-track '+(s.active&&!s.readyToFinish&&current?.id===t.id?'six-current':'')+'" style="--six-color:'+SIX_COLORS[index%SIX_COLORS.length]+'"><div class="six-track-label"><strong>'+rank+'. '+sixEscape(t.name)+'</strong><b><strong class="six-points"'+(globalThis.window?.KCPlayerRows?.score?.(t.id)||'')+'>'+points+'</strong> <small>Punkte</small></b></div><small>'+t.players.map(name=>dashboard?'<span data-dashboard-player="'+sixEscape(name)+'">'+sixEscape(name)+'</span>':sixEscape(name)).join(' · ')+(t.players.length===1?' · Einzelteam':'')+'</small>'+(loserRank>=0&&loserRank<3?'<span class="six-loser-label">'+(loserRank+1)+'. Verlierer +1</span>':'')+'</div>';}).join('');
   const table=teams.map(t=>'<tr><th scope="row">'+sixEscape(t.name)+'</th>'+Array.from({length:6},(_,index)=>{const round=s.rounds[index];let value='—';if(round?.complete)value=round.points[t.id]+'<small>'+round.wood[t.id]+' Holz'+(round.bonusWinners.includes(t.id)?' +2 Bonus':'')+' ×'+(index+1)+'</small>';else if(round&&round.wood[t.id]!=null)value=(round.wood[t.id]*(index+1))+'<small>vorläufig</small>';else if(index===s.roundIndex&&s.active&&!s.readyToFinish&&current?.id===t.id)value=(s.turn.wood*(index+1))+'<small>offen</small>';return '<td>'+value+'</td>';}).join('')+'<td><strong>'+(values[t.id]||0)+'</strong></td></tr>').join('');
-  const last=s.history?.at(-1),lastLabel=last?(last.kind==='pins'?last.pins+' Holz':{gosse:'Gosse',miss:'Vorbei',kranz:'Kranz · '+last.pins+' Holz'}[last.kind]):'';
+  const last=s.history?.at(-1),lastLabel=last?sixThrowLabel(last):'';
   return '<div class="six-race-board">'+(last?'<div class="six-last-throw">Letzter Wurf · <strong>'+sixEscape(last.name)+' · '+sixEscape(lastLabel)+'</strong></div>':'')+'<div class="six-race-headline">'+sixEscape(headline)+'</div>'+(s.active&&!s.readyToFinish?'<div class="six-turnline">🎳 '+sixEscape(current?.name)+' · <strong>'+sixEscape(player)+'</strong> am Wurf<small>'+(s.turn.used[0]+s.turn.used[1])+' von 4 Würfen · '+s.turn.standing+' Kegel stehen</small></div>':'')+'<div class="six-tracks">'+tracks+'</div><p class="six-chart-note">'+(s.bonus?'Tagessiegerbonus eingeschaltet.':'Ohne Tagessiegerbonus.')+'</p><div class="six-score-scroller"><table class="six-score-table"><thead><tr><th>Team</th>'+Array.from({length:6},(_,i)=>'<th>Tag '+(i+1)+'<small>×'+(i+1)+'</small></th>').join('')+'<th>Gesamt</th></tr></thead><tbody>'+table+'</tbody></table></div></div>';
 }
