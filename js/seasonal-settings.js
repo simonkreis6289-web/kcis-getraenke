@@ -7,15 +7,17 @@
  function create(tag,text,cls){
   const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;
  }
+ const devicesEnabled=item=>M.keys.some(surface=>item[surface].enabled);
  function render(host,seasonal,{save,busy=false,events=[],scope=''}){
   if(scope!==lastScope){expanded=new Set();lastScope=scope;}
   preview?.dispose();preview=null;
   if(statusTimer!==null){clearTimeout(statusTimer);statusTimer=null;}
-  const heading=create('h3','Saisonale Animationen und Dekorationen');
-  const controls=create('div','','seasonal-fields'),list=create('div','','seasonal-entry-list');
+  const controls=create('div','','seasonal-device-switches'),list=create('div','','seasonal-entry-list');
   const overview=create('div','','seasonal-active-summary');
   overview.setAttribute('role','status');
-  host.append(heading,controls,overview,list);
+  host.append(controls,overview,list);
+  let addTheme='winter',addKind='animation';
+  const detailsState=new Map(),surfaceByItem=new Map();
   function button(text,action){
    const b=create('button',text,'secondary-btn');b.type='button';b.disabled=busy;b.onclick=action;return b;
   }
@@ -44,29 +46,51 @@
   function group(parent,label){
    const box=create('fieldset','','seasonal-fields');box.append(create('legend',label));parent.append(box);return box;
   }
+  function section(parent,label,key){
+   const details=create('details','','seasonal-section');
+   const summary=create('summary',label);
+   details.append(summary);parent.append(details);
+   details.open=detailsState.get(key)===true;
+   details.ontoggle=()=>{if(details.isConnected)detailsState.set(key,details.open);};
+   return details;
+  }
   function draw(){
    preview?.dispose();preview=null;list.replaceChildren();
-   const add=create('div','','seasonal-actions'),pick=select(add,'Anlass',M.labels,'winter',()=>{});
-   for(const [kind,label] of [['animation','Animation hinzufügen'],['decoration','Dekoration hinzufügen']]){
-    const addButton=button(label,()=>{
-     const item=M.entry({id:id(),kind,theme:pick.value,app:{enabled:true},tv:{enabled:true}});
-     seasonal.entries.push(item);expanded.add(item.id);draw();
-    });
-    addButton.disabled=busy||seasonal.entries.length>=32;add.append(addButton);
-   }
+   const add=create('div','','seasonal-add');
+   select(add,'Anlass',M.labels,addTheme,value=>addTheme=value);
+   select(add,'Typ',{animation:'Animation',decoration:'Dekoration'},addKind,value=>addKind=value);
+   const addButton=button('Hinzufügen',()=>{
+    const item=M.entry({id:id(),kind:addKind,theme:addTheme,app:{enabled:true},tv:{enabled:true}});
+    seasonal.entries.push(item);
+    expanded.clear();expanded.add(item.id);draw();
+    list.querySelector('[data-seasonal-entry="'+item.id+'"] > summary')?.focus();
+   });
+   addButton.disabled=busy||seasonal.entries.length>=32;add.append(addButton);
    list.append(add);
    for(const item of seasonal.entries){
     const row=create('details','','seasonal-entry');
     const summary=create('summary',M.title(item));
     const status=create('span','','seasonal-entry-status');summary.append(status);
-    row.open=expanded.has(item.id);row.ontoggle=()=>{if(row.open)expanded.add(item.id);else expanded.delete(item.id);};
+    row.open=expanded.has(item.id);
+    row.ontoggle=()=>{
+     if(!row.isConnected)return;
+     if(row.open)expanded.add(item.id);
+     else{
+      expanded.delete(item.id);
+      if(!previewBox.hidden){preview?.dispose();preview=null;previewBox.hidden=true;}
+     }
+    };
     row.append(summary);list.append(row);
     const form=create('div','','seasonal-editor');row.append(form);
     const fields=create('div','','seasonal-fields');form.append(fields);
-    input(fields,'Name (optional)','text',item.title,value=>{item.title=value;refreshStatus();});
     select(fields,'Motiv',item.kind==='decoration'?M.decorations:M.effects,item.theme,value=>{item.theme=value;draw();});
-    check(fields,'Eintrag aktiv',item.enabled,value=>{item.enabled=value;refreshStatus();});
-    const scheduleList=create('div','','seasonal-schedules');form.append(scheduleList);
+    const targets=group(fields,'Aktivierung');
+    check(targets,'Eintrag aktiv',item.enabled,value=>{item.enabled=value;refreshStatus();});
+    for(const surface of M.keys){
+     check(targets,deviceNames[surface],item[surface].enabled,value=>{item[surface].enabled=value;refreshStatus();});
+    }
+    const timing=section(form,'Zeitplanung',item.id+'-timing');
+    const scheduleList=create('div','','seasonal-schedules');timing.append(scheduleList);
     const schedules=()=>{
      scheduleList.replaceChildren();
      for(const [index,rule] of item.schedules.entries()){
@@ -93,12 +117,35 @@
      addSchedule.disabled=busy||item.schedules.length>=12;scheduleList.append(addSchedule);
     };
     schedules();
-    const profiles=create('div','','seasonal-profiles');form.append(profiles);
+    const display=section(form,item.kind==='animation'?'Darstellung und Ton':'Darstellung',item.id+'-display');
+    const profiles=create('div','','seasonal-profiles');display.append(profiles);
+    let shownSurface=surfaceByItem.get(item.id)||M.keys.find(surface=>item[surface].enabled)||'app';
+    const panels=new Map();
+    const actions=create('div','','seasonal-actions');form.append(actions);
     const previewBox=create('div','','seasonal-preview');
     previewBox.hidden=true;previewBox.setAttribute('aria-label','Lokale Vorschau');form.append(previewBox);
+    const showPreview=()=>{
+     preview?.dispose();
+     for(const other of host.querySelectorAll('.seasonal-preview'))other.hidden=true;
+     previewBox.hidden=false;
+     preview=window.KCSeasonalOverlay.mount(shownSurface,previewBox,true);
+     preview.show(item,M.device(item[shownSurface],item));
+     previewBox.scrollIntoView({block:'nearest'});
+    };
+    const previewButton=button('Vorschau '+deviceNames[shownSurface],showPreview);
+    select(actions,'Gerät für Vorschau und Darstellung',deviceNames,shownSurface,value=>{
+     shownSurface=value;surfaceByItem.set(item.id,value);
+     previewButton.textContent='Vorschau '+deviceNames[value];
+     for(const [surface,panel] of panels)panel.hidden=surface!==value;
+     if(!previewBox.hidden){preview?.dispose();preview=null;previewBox.hidden=true;}
+    });
+    actions.append(previewButton,button('Am TV testen',()=>{
+     item.tvPreviewUntil=Date.now()+60000;save();
+    }));
+    if(item.tvPreviewUntil>Date.now())actions.append(button('TV-Test beenden',()=>{item.tvPreviewUntil=0;save();}));
     for(const surface of M.keys){
      const device=item[surface],box=group(profiles,deviceNames[surface]);
-     check(box,'Auf diesem Gerät aktiv',device.enabled,value=>{device.enabled=value;refreshStatus();});
+     panels.set(surface,box);box.hidden=surface!==shownSurface;
      const numbers=item.kind==='animation'?
       [['count','Objekte pro Durchlauf',1,32],['limit','Gleichzeitig sichtbare Objekte',1,48],['size','Größe (%)',25,200],['speed','Geschwindigkeit (%)',25,250],
        ['opacity','Deckkraft (%)',5,100],['intensity','Intensität (%)',1,100],['duration','Dauer pro Objekt (s)',2,90]]:
@@ -122,27 +169,22 @@
        device.areas=value?[...device.areas,area]:device.areas.filter(current=>current!==area);
       });
      }
-     box.append(button('Vorschau '+deviceNames[surface],()=>{
-      preview?.dispose();
-      for(const other of host.querySelectorAll('.seasonal-preview'))other.hidden=true;
-      previewBox.hidden=false;
-      preview=window.KCSeasonalOverlay.mount(surface,previewBox,true);
-      preview.show(item,M.device(device,item));
-      previewBox.scrollIntoView({block:'nearest'});
-     }));
     }
-    const actions=create('div','','seasonal-actions');form.append(actions);
     actions.append(button('Jetzt starten',()=>{
      const enabled=M.keys.some(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
      if(!enabled||!item.enabled){status.textContent='Aktiviere den Eintrag und den passenden Geräteschalter.';return;}
      item.runUntil=Date.now()+60000;window.KCSeasonalOverlay.unlock(item.app.sound);save();
-    }),button('Manuellen Start beenden',()=>{item.runUntil=0;save();}));
+    }));
+    if(item.runUntil>Date.now())actions.append(button('Manuellen Start beenden',()=>{item.runUntil=0;save();}));
+    const manage=section(form,'Eintrag verwalten',item.id+'-manage');
+    const management=create('div','','seasonal-actions');manage.append(management);
+    input(management,'Name (optional)','text',item.title,value=>{item.title=value;refreshStatus();});
     const duplicate=button('Duplizieren',()=>{
-     const copy=M.entry({...item,id:id(),title:M.title(item)+' (Kopie)',runUntil:0});
+     const copy=M.entry({...item,id:id(),title:M.title(item)+' (Kopie)',runUntil:0,tvPreviewUntil:0});
      seasonal.entries.splice(seasonal.entries.indexOf(item)+1,0,copy);expanded.add(copy.id);draw();
     });
     duplicate.disabled=busy||seasonal.entries.length>=32;
-    actions.append(duplicate,button('Löschen',()=>{seasonal.entries.splice(seasonal.entries.indexOf(item),1);expanded.delete(item.id);draw();}));
+    management.append(duplicate,button('Löschen',()=>{seasonal.entries.splice(seasonal.entries.indexOf(item),1);expanded.delete(item.id);draw();}));
     row.dataset.seasonalEntry=item.id;
    }
    refreshStatus();
@@ -157,21 +199,27 @@
     const targets=M.keys.filter(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
     const enabled=item.enabled&&targets.length>0;
     if(enabled&&state.active)running.push(M.title(item)+' ('+targets.map(surface=>deviceNames[surface]).join(' und ')+')');
-    const text=enabled?(state.active?'Aktiv':'Inaktiv · wartet'):'Ausgeschaltet';
+    const testing=item.tvPreviewUntil>now;
+    const text=testing?'TV-Test läuft':!item.enabled?'Ausgeschaltet':!devicesEnabled(item)?'Kein Zielgerät':!enabled?'Geräteschalter aus':state.active?'Aktiv':'Wartet auf Termin';
+    if(testing)change=Math.min(change,item.tvPreviewUntil);
     if(row){
      row.querySelector('summary').firstChild.textContent=M.title(item);
-     row.querySelector('.seasonal-entry-status').textContent=text+(state.next?' · '+M.label(state.next[0])+(Number.isFinite(state.next[1])?' bis '+M.label(state.next[1]):''):'');
+     const devices=M.keys.filter(surface=>item[surface].enabled).map(surface=>surface==='tv'?'TV':'App');
+     row.querySelector('.seasonal-entry-status').textContent=[text,devices.join(' + '),state.next?'ab '+M.label(state.next[0]):''].filter(Boolean).join(' · ');
+     const rules=item.schedules;
+     row.querySelector('.seasonal-section > summary').textContent='Zeitplanung · '+(rules.length===1?M.modes[rules[0].mode]:rules.length?rules.length+' Regeln':'Ohne Zeitregeln');
     }
     change=Math.min(change,state.change);
    }
-   const display=running.length?'Aktuell aktiv laut Vorschau der Einstellungen · '+running.join(', '):'Aktuell ist kein saisonaler Eintrag aktiv.';
+   const display=running.length?'Aktiv laut Einstellungen · '+running.join(', '):'';
+   overview.hidden=!display;
    if(overview.textContent!==display)overview.textContent=display;
    if(Number.isFinite(change))statusTimer=setTimeout(refreshStatus,Math.min(60000,Math.max(20,change-now+10)));
   }
   for(const surface of M.keys){
    const box=group(controls,deviceNames[surface]);
-   check(box,'Saisonale Animationen',seasonal[surface].animation,value=>{seasonal[surface].animation=value;refreshStatus();});
-   check(box,'Saisonale Dekorationen',seasonal[surface].decoration,value=>{seasonal[surface].decoration=value;refreshStatus();});
+   check(box,'Animationen',seasonal[surface].animation,value=>{seasonal[surface].animation=value;refreshStatus();});
+   check(box,'Dekorationen',seasonal[surface].decoration,value=>{seasonal[surface].decoration=value;refreshStatus();});
   }
   draw();
  }

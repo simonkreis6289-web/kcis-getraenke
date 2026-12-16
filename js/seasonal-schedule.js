@@ -69,7 +69,7 @@
    kind,theme,title:String(value.title||'').trim().slice(0,70),enabled:value.enabled!==false,
    schedules:(Array.isArray(value.schedules)?value.schedules:[{}]).slice(0,12).map(item=>schedule(item||{})),
    app:device(value.app||{},{theme,kind}),tv:device(value.tv||{},{theme,kind}),
-   runUntil:integer(value.runUntil,0,9e12,0)};
+   runUntil:integer(value.runUntil,0,9e12,0),tvPreviewUntil:integer(value.tvPreviewUntil,0,9e12,0)};
  }
  function normalize(value={}){
   const entries=[],known=new Set();
