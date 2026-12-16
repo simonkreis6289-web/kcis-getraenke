@@ -58,7 +58,26 @@
   const decoration=entry.kind==='decoration';
   const fallback=decoration?['panels']:['easter','marksmen'].includes(entry.theme)?['top','bottom']:['screen'];
   const position=Array.isArray(value.areas)?Array.from(new Set(value.areas.filter(area=>Object.prototype.hasOwnProperty.call(areas,area)&&(decoration||!['panels','ticker'].includes(area))))):[];
-  const continuous=!decoration&&entry.theme==='winter'&&value.continuous===true;
+  const weather=!decoration&&['winter','autumn'].includes(entry.theme);
+  const winter=entry.theme==='winter';
+  if(weather){
+   // Migrate old burst/continuous profiles once. The new count is always simultaneous.
+   const count=integer(value.particleCount??(value.continuous?value.count:value.limit??value.count),1,200,winter?75:40);
+   return {enabled:value.enabled===true,areas:position.length?position:fallback,particleCount:count,
+    count,limit:count,continuous:true,random:false,
+    size:integer(value.size,25,200,100),sizeVariation:integer(value.sizeVariation,0,100,50),
+    speed:integer(value.speed,25,250,100),speedVariation:integer(value.speedVariation,0,100,40),
+    opacity:integer(value.opacity,5,100,winter?80:90),wind:integer(value.wind,0,100,winter?25:30),
+    ...(winter?{snowCover:value.snowCover!==false,snowHeight:integer(value.snowHeight,5,100,30),
+     snowBuild:integer(value.snowBuild,10,500,100),snowHold:integer(value.snowHold,0,300,15),
+     snowMelt:integer(value.snowMelt,1,120,10),snowPause:integer(value.snowPause,0,300,5)}:
+     {leafPile:value.leafPile!==false,leafMax:integer(value.leafMax,1,200,100),gusts:value.gusts!==false,
+      gustInterval:integer(value.gustInterval,5,600,60),gustDuration:integer(value.gustDuration,2,30,5),
+      gustStrength:integer(value.gustStrength,25,250,100),
+      gustDirection:['left','right','both'].includes(value.gustDirection)?value.gustDirection:'both'})
+   };
+  }
+  const continuous=false;
   const interval=integer(value.interval,1,900,20),minInterval=integer(value.minInterval,1,900,10);
   return {enabled:value.enabled===true,areas:position.length?position:fallback,
    count:integer(value.count,1,32,entry.theme==='winter'?16:3),limit:integer(value.limit,1,48,entry.theme==='winter'?36:8),

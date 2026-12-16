@@ -40,7 +40,15 @@
    const el=create('input');el.type=type;el.value=value;el.disabled=busy;
    if(min!==undefined){el.min=min;el.max=max;el.step='1';}
    if(type==='text')el.maxLength=70;
-   el.oninput=()=>{if(type!=='number'||el.value!==''&&el.validity.valid)change(type==='number'?el.valueAsNumber:el.value);};
+   // Preserve all typed digits; clamp only on commit (blur/change or explicit save).
+   if(type==='number'){
+    el.inputMode=min<0?'text':'numeric';
+    let committed=value;
+    const commit=()=>{const n=el.valueAsNumber;if(!Number.isFinite(n)){el.value=String(committed);return;}
+     committed=Math.max(Number(el.min),Math.min(Number(el.max),Math.round(n)));el.value=String(committed);change(committed);};
+    el.onchange=commit;el.onblur=commit;
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();el.blur();}});
+   }else el.oninput=()=>change(el.value);
    return field(parent,label,el);
   }
   function select(parent,label,options,value,change){
@@ -174,7 +182,8 @@
     schedules();
     const scheduleMessage=create('div','','seasonal-schedule-message');
     scheduleMessage.setAttribute('role','status');timing.append(scheduleMessage);
-    const display=section(form,item.kind==='animation'?'Darstellung und Ton':'Darstellung',item.id+'-display');
+    const weather=item.kind==='animation'&&['winter','autumn'].includes(item.theme);
+    const display=section(form,weather?'Darstellung':item.kind==='animation'?'Darstellung und Ton':'Darstellung',item.id+'-display');
     const profileControls=create('div','','seasonal-actions seasonal-profile-controls');
     const profiles=create('div','','seasonal-profiles');display.append(profileControls,profiles);
     let shownSurface=surfaceByItem.get(item.id)||M.keys.find(surface=>item[surface].enabled)||'app';
@@ -198,7 +207,12 @@
      if(!previewBox.hidden){preview?.dispose();preview=null;previewBox.hidden=true;}
     });
     profileControls.append(previewButton);
-    if(testOnTV){
+    if(weather){
+     actions.append(button('In Haupt-App testen',()=>window.KCSeasonalOverlay.testApp(item,item.app)));
+     if(testOnTV)actions.append(button('Auf TV-Dashboard testen',()=>testOnTV({...item,tvPreviewUntil:now()+60000})),
+      button('Auf beiden Geräten testen',()=>{window.KCSeasonalOverlay.testApp(item,item.app);testOnTV({...item,tvPreviewUntil:now()+60000});}));
+     actions.append(button('Test beenden',()=>{window.KCSeasonalOverlay.testApp(null);if(testOnTV&&seasonal.tvPreview)testOnTV(null);}));
+    }else if(testOnTV){
      actions.append(button('Am TV testen',()=>testOnTV({...item,tvPreviewUntil:now()+60000})));
      if(seasonal.tvPreview?.id===item.id&&seasonal.tvPreview.tvPreviewUntil>now())
       actions.append(button('TV-Test beenden',()=>testOnTV(null)));
@@ -206,6 +220,32 @@
     for(const surface of M.keys){
      const device=item[surface],box=group(profiles,deviceNames[surface]);
      panels.set(surface,box);box.hidden=surface!==shownSurface;
+     if(weather){
+      box.classList.add('seasonal-weather-profile');
+      const winter=item.theme==='winter';
+      const numbers=(parent,defs)=>{for(const [key,title,min,max] of defs)input(parent,title,'number',device[key],value=>device[key]=value,min,max);};
+      const visual=group(box,'Darstellung');
+      numbers(visual,[['particleCount',winter?'Gleichzeitig sichtbare Schneeflocken':'Gleichzeitig sichtbare Blätter',1,200],['size','Größe (%)',25,200],['sizeVariation','Größenvariation (%)',0,100],['opacity','Deckkraft (%)',5,100]]);
+      const movement=group(box,'Bewegung und Wind');
+      numbers(movement,[['speed','Geschwindigkeit (%)',25,250],['speedVariation','Geschwindigkeitsvariation (%)',0,100],['wind','Windstärke (%)',0,100]]);
+      const accumulation=group(box,winter?'Schneedecke':'Laubansammlung');
+      const flag=winter?'snowCover':'leafPile';
+      const fields=group(box,winter?'Automatischer Winterzyklus':'Automatische Windstöße');
+      const setVisibility=()=>{for(const el of accumulation.children)if(el.tagName==='LABEL'&&el!==toggle.parentElement)el.hidden=!device[flag];fields.hidden=!device[flag];};
+      const toggle=check(accumulation,winter?'Schneedecke aktivieren':'Laubansammlung aktivieren',device[flag],value=>{device[flag]=value;setVisibility();});
+      if(winter){
+       numbers(accumulation,[['snowHeight','Maximale Schneehöhe (px)',5,100],['snowBuild','Aufbaugeschwindigkeit (%)',10,500]]);
+       numbers(fields,[['snowHold','Liegezeit (s)',0,300],['snowMelt','Dauer des Abschmelzens (s)',1,120],['snowPause','Pause bis Neustart (s)',0,300]]);
+      }else{
+       numbers(accumulation,[['leafMax','Maximale Laubmenge',1,200]]);
+       const gustFields=group(fields,'Windstoß');
+       check(fields,'Automatische Windstöße',device.gusts,value=>{device.gusts=value;gustFields.hidden=!value;});
+       numbers(gustFields,[['gustInterval','Intervall (s)',5,600],['gustDuration','Dauer (s)',2,30],['gustStrength','Stärke (%)',25,250]]);
+       select(gustFields,'Windrichtung',{both:'Zufällig wechselnd',left:'Nach links',right:'Nach rechts'},device.gustDirection,value=>device.gustDirection=value);
+       gustFields.hidden=!device.gusts;
+      }
+      setVisibility();
+     }else{
      const numbers=item.kind==='animation'?
       [['limit','Gleichzeitig sichtbare Objekte',1,48],['size','Größe (%)',25,200],['speed','Geschwindigkeit (%)',25,250],
        ['opacity','Deckkraft (%)',5,100],['intensity','Intensität (%)',1,100],['duration','Dauer pro Objekt (s)',2,90]]:
@@ -239,6 +279,7 @@
       const extra={christmas:'Zusätzlich Schneefall',easter:'Ostereier fallen lassen',marksmen:'Schützenfestzug mit Fahnen'}[item.theme];
       if(extra)check(box,extra,device.extra,value=>device.extra=value);
      }else check(box,'Lichter sanft animieren',device.twinkle,value=>device.twinkle=value);
+     }
      const positions=group(box,'Anzeigebereiche');
      for(const [area,title] of Object.entries(M.areas)){
       if(item.kind==='animation'&&['panels','ticker'].includes(area))continue;
@@ -247,7 +288,7 @@
       });
      }
     }
-    actions.append(button('Jetzt starten',()=>{
+    if(!weather)actions.append(button('Jetzt starten',()=>{
      const enabled=M.keys.some(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
      if(!enabled||!item.enabled){status.textContent='Aktiviere den Eintrag und den passenden Geräteschalter.';return;}
      item.runUntil=now()+60000;window.KCSeasonalOverlay.unlock(item.app.sound);save();

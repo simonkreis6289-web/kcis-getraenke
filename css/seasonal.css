@@ -1,4 +1,4 @@
-.kc-seasonal-layer { position:fixed; top:0; left:0; width:100%; height:100%; z-index:65; pointer-events:none; }
+.kc-seasonal-layer { position:fixed; top:0; left:0; width:100%; height:100%; z-index:2147483647; pointer-events:none; }
 .kc-seasonal-preview-layer { position:absolute; z-index:1; }
 .seasonal-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:10px; align-items:start; }
 .seasonal-fields>fieldset,.seasonal-profiles>fieldset { min-width:0; margin:0; padding:10px; border:1px solid var(--border,#bec9d5); border-radius:8px; }
@@ -80,3 +80,10 @@
 .seasonal-schedule-message { padding:7px 0; color:var(--text,#203655); font-size:16px; }
 .seasonal-active-summary { margin:0; min-height:0; }
 #dashboard-layout-settings #dashboard-layout-status:not(:empty) { font-size:16px; }
+
+/* Motif-specific device profile: use the full panel, not nested narrow columns. */
+.seasonal-settings .seasonal-weather-profile {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:12px}
+.seasonal-settings .seasonal-weather-profile>fieldset {grid-column:1/-1;padding:12px;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.seasonal-weather-profile legend {font-size:18px;font-weight:700}
+.seasonal-settings .seasonal-weather-profile input:not([type=checkbox]),.seasonal-settings .seasonal-weather-profile select {min-height:48px}
+.seasonal-weather-profile [hidden] {display:none!important}
