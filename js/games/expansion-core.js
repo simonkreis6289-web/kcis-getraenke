@@ -5,7 +5,7 @@
  const isSide=key=>['viergewinnt','kuhstall'].includes(key);
  const int=(n,a,b)=>Number.isSafeInteger(n)&&n>=a&&n<=b,number=(n,a,b)=>Number.isFinite(n)&&n>=a&&n<=b&&Math.abs(n*100-Math.round(n*100))<.00001;
  const round=n=>Math.round((n+Number.EPSILON)*100)/100;
- function defaults(key){if(additions?.keys.includes(key))return additions.defaults(key);return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:2,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,loserRanks:[1]}:{valuation:'rank',penaltyCents:100,digits:4,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
+ function defaults(key){if(additions?.keys.includes(key))return additions.defaults(key);return {kranzMode:'fixed',kranzValue:8,loserRanks:[1,2,3],... (key==='boerse'?{startCapital:100,rounds:5,minStake:2,maxStake:0,rates:{miss:-100,gosse:-100,1:-50,2:-50,3:-50,4:0,5:0,6:25,7:50,8:100,9:200,kranz:300}}:key==='viergewinnt'?{valuation:'rank',penaltyCents:100,fullColumn:'skip',eight:'free',nine:'free',extraNine:true,wreathStones:2,loserRanks:[1]}:{valuation:'rank',penaltyCents:100,digits:4,unknownDigits:[],showWrongGuesses:false,commonCode:true,nineJoker:true,wreathJoker:true,end:'losers'})};}
  function validSettings(key,c){
   if(!c||!keys.includes(key)||!Array.isArray(c.loserRanks)||c.loserRanks.some(n=>!int(n,1,3))||new Set(c.loserRanks).size!==c.loserRanks.length)return false;
   if(additions?.keys.includes(key))return additions.validSettings(key,c);
@@ -13,7 +13,10 @@
   if(key==='boerse')return number(c.startCapital,.01,1000000)&&int(c.rounds,1,50)&&number(c.minStake,.01,1000000)&&number(c.maxStake,0,1000000)&&(c.maxStake===0||c.maxStake>=c.minStake)&&Object.keys(defaults(key).rates).every(k=>number(c.rates?.[k],-100,1000));
   if(!['rank','amount','drinks'].includes(c.valuation)||!int(c.penaltyCents,0,100000))return false;
   if(key==='viergewinnt')return ['skip','free'].includes(c.fullColumn)&&['free','none'].includes(c.eight)&&['free','none'].includes(c.nine)&&typeof c.extraNine==='boolean'&&int(c.wreathStones,0,2);
-  return int(c.digits,1,9)&&['commonCode','nineJoker','wreathJoker'].every(k=>typeof c[k]==='boolean')&&['winner','losers'].includes(c.end);
+  const unknown=c.unknownDigits??[];
+  return Array.isArray(unknown)&&unknown.length<=c.digits&&new Set(unknown.map(slot=>slot?.position)).size===unknown.length&&
+   unknown.every(slot=>slot&&int(slot.position,1,c.digits)&&int(slot.min,1,9)&&int(slot.max,slot.min,9))&&
+   (c.showWrongGuesses===undefined||typeof c.showWrongGuesses==='boolean')&&int(c.digits,1,9)&&['commonCode','nineJoker','wreathJoker'].every(k=>typeof c[k]==='boolean')&&['winner','losers'].includes(c.end);
  }
  // The existing group IDs are T1 on the right and T2 on the left.
  function seatSides(seats,players){
@@ -32,8 +35,10 @@
  function generatedCodes(s){
   // UUID is generated once by the start request. Replays produce the same code.
   let seed=2166136261;for(const c of s.id)seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
-  const digit=()=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return 1+(seed>>>0)%9;};
-  const common=Array.from({length:s.config.digits},digit);return s.teams.map(()=>s.config.commonCode?common.slice():Array.from({length:s.config.digits},digit));
+  const digit=(min=1,max=9)=>{seed^=seed<<13;seed^=seed>>>17;seed^=seed<<5;return min+(seed>>>0)%(max-min+1);};
+  const common=Array.from({length:s.config.digits},()=>digit()),unknown=s.config.unknownDigits||[];
+  for(const slot of unknown)common[slot.position-1]=digit(slot.min,slot.max);
+  return s.teams.map(()=>s.config.commonCode?common.slice():Array.from({length:s.config.digits},(_,i)=>unknown.some(slot=>slot.position===i+1)?common[i]:digit()));
  }
  function setup(s,req,ctx){
   s.phase='play';s.startPlayers=s.players.slice();
@@ -48,6 +53,7 @@
   else{
    const codes=req.codes?.map(c=>c.digits)||generatedCodes(s);
    if(!Array.isArray(codes)||codes.length!==s.teams.length||codes.some(code=>!Array.isArray(code)||code.length!==s.config.digits||code.some(n=>!int(n,1,9)))||s.config.commonCode&&codes.some(code=>code.join('')!==codes[0].join('')))throw Error('Ungültiger Tresorcode.');
+   if((s.config.unknownDigits||[]).some(({position,min,max})=>!int(codes[0][position-1],min,max)||codes.some(code=>code[position-1]!==codes[0][position-1])))throw Error('Ungültige unbekannte Codeziffer.');
    s.startCodes=codes.map(digits=>({digits:digits.slice()}));s.teams.forEach((t,i)=>t.code=codes[i].slice());s.finishOrder=[];
   }
  }
@@ -141,8 +147,8 @@
  }
  function nextSafe(s){for(let i=1;i<=s.teams.length;i++){const j=(s.index+i)%s.teams.length;if(!s.teams[j].place){s.index=j;return;}}}
  function safe(s,e){
-  const t=s.teams[s.index],target=t.code[t.progress],joker=e.kind==='kranz'&&s.config.wreathJoker||e.kind==='pins'&&e.pins===9&&s.config.nineJoker;
-  e.team=t.id;e.target=target;e.joker=!!joker;e.hit=!!joker||e.kind==='pins'&&e.pins===target;t.throws++;t.turn++;if(e.hit)t.progress++;
+  const t=s.teams[s.index],target=t.code[t.progress],hidden=(s.config.unknownDigits||[]).some(slot=>slot.position===t.progress+1),joker=!hidden&&(e.kind==='kranz'&&s.config.wreathJoker||e.kind==='pins'&&e.pins===9&&s.config.nineJoker);
+  e.team=t.id;e.position=t.progress;e.target=target;e.joker=!!joker;e.hit=!!joker||e.kind==='pins'&&e.pins===target;t.throws++;t.turn++;if(e.hit)t.progress++;
   s.scores[t.id]=t.progress;s.rows[e.name].push({pins:e.pins,kind:e.kind,hit:e.hit,joker:e.joker});s.history.push(e);
   if(t.progress===t.code.length){t.place=s.finishOrder.length+1;s.finishOrder.push(t.id);}
   const remaining=s.teams.filter(x=>!x.place);
@@ -156,6 +162,6 @@
   s.round=1+Math.floor(s.history.length/s.teams.length);
  }
  function play(s,e){if(additions?.keys.includes(s.gameKey))return additions.play(s,e,ranked);if(s.gameKey==='boerse')stock(s,e);else if(s.gameKey==='viergewinnt')connect(s,e);else safe(s,e);}
- function summary(key,c){if(additions?.keys.includes(key))return additions.summary(key,c);return key==='boerse'?c.rounds+' Runden · '+c.startCapital+' virtuelle Startpunkte · Verluste und Gewinne auf den Einsatz · Gleichstand teilt den Rang':key==='viergewinnt'?'7 × 6 · 1–7 feste Spalte · 8/9 freie Wahl nach Einstellung · Kranz bis zu zwei Steine · vier in einer Reihe gewinnen':c.digits+' Codeziffern (1–9) · '+(c.commonCode?'gleicher Code':'eigene Codes')+' · '+(c.end==='winner'?'Ende beim ersten Sieger, Rest nach Fortschritt':'Weiterspielen bis die Verlierer eindeutig sind');}
+ function summary(key,c){if(additions?.keys.includes(key))return additions.summary(key,c);return key==='boerse'?c.rounds+' Runden · '+c.startCapital+' virtuelle Startpunkte · Verluste und Gewinne auf den Einsatz · Gleichstand teilt den Rang':key==='viergewinnt'?'7 × 6 · 1–7 feste Spalte · 8/9 freie Wahl nach Einstellung · Kranz bis zu zwei Steine · vier in einer Reihe gewinnen':c.digits+' Codeziffern (1–9) · '+(c.commonCode?'gleicher Code':'eigene Codes')+((c.unknownDigits||[]).length?' · '+c.unknownDigits.length+' unbekannt':'')+' · '+(c.end==='winner'?'Ende beim ersten Sieger, Rest nach Fortschritt':'Weiterspielen bis die Verlierer eindeutig sind');}
  window.KCExpansionGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,current,fields,play,summary,range,stakeValid,quickStake,parseStake,seatSides,isSide,win});
 })();

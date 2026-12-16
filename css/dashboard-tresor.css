@@ -97,3 +97,8 @@
 .exp-tv.exp-tresor .vault-result-hit.is-open .vault-rays { animation:vault-gold-rays var(--vault-effect-duration) ease-out var(--vault-effect-delay) both; }
 @keyframes vault-gold-reveal { 0%,55% { opacity:0; transform:scale(.85); } 100% { opacity:1; transform:scale(1); } }
 @keyframes vault-gold-rays { 0%,55% { opacity:0; transform:rotate(-8deg) scale(.8); } 100% { opacity:.65; transform:rotate(8deg) scale(1.05); } }
+
+.exp-tv.exp-tresor .vault-code>div { min-width:0; }
+.exp-tv.exp-tresor .vault-code strong { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.exp-tv.exp-tresor .vault-hero .exp-person { font-size:1em; }
+.exp-tv.exp-tresor .vault-guess-list { color:#a03838; display:flex; flex-wrap:wrap; justify-content:center; gap:0 3px; font-size:.62em; font-weight:700; line-height:1.15; }
