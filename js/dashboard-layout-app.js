@@ -22,6 +22,7 @@
   tabs.setAttribute('aria-label','Dashboard-Einstellungen');
   frame.replaceChildren(tabs);
   function select(key){
+   if(key!=='seasonal')window.KCSeasonalSettings?.stopPreview();
    for(const tab of tabs.children){
     const active=tab.dataset.dashboardTab===key;
     tab.classList.toggle('active',active);
@@ -276,6 +277,10 @@
   for(const [key,label,available] of [['goal','⚽ Tor',true],['kickoff','▶ Geplante Anstoßzeit erreicht',true],['halftime','⏸ Halbzeitstand eingetragen',true],['fulltime','■ Spielende bestätigt',true]]){
    const line=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.checked=!!draft.football.events[key];check.disabled=busy||!available;check.setAttribute('aria-label',label);check.onchange=()=>draft.football.events[key]=check.checked;line.append(check,document.createTextNode(label));box.append(line);
   }
+  if(window.KCSeasonalSettings&&draft.seasonal){
+   box=section('seasonal','Saisonale Effekte');
+   window.KCSeasonalSettings.render(box,draft.seasonal,{save:store,busy,events:typeof clubTermine==='undefined'?[]:clubTermine,scope:typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB});
+  }
   box=section('connection','Verbindung');
   const diagnostics=element('dl',undefined,'dashboard-connection-diagnostics');
   for(const [field,label] of [['transport','Übertragungsweg'],['tablet','WebRTC am Tablet'],['tv','WebRTC am TV'],
@@ -291,11 +296,13 @@
   window.KCTabletSync?.status();
   const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');frame.append(actions,status);
  }
- function render(){const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify(value);if(next===stamp&&draft)return;stamp=next;draft=M.resolve(value).settings;draw();}
+ function render(){const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify([value,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);if(next===stamp&&draft)return;stamp=next;draft=M.resolve(value).settings;draw();}
  async function store(){
   if(busy||!ACTIVE_CLUB)return false;if(!navigator.onLine){document.getElementById('dashboard-layout-status').textContent='Zum Übertragen der Einstellungen bitte verbinden.';return false;}
+  const error=window.KCSeasonalSchedule&&draft.seasonal?window.KCSeasonalSchedule.error(draft.seasonal):'';
+  if(error){document.getElementById('dashboard-layout-status').textContent=error;return false;}
   const before=dashboardSettings,club=ACTIVE_CLUB;dashboardSettings=M.resolve(draft).settings;busy=true;draw();
-  try{persistState();if(!(await saveToFirestore(false)))throw Error('Einstellungen konnten nicht bestätigt werden.');if(ACTIVE_CLUB===club){stamp='';render();document.getElementById('dashboard-layout-status').textContent='Gespeichert · wird auf dem Dashboard übernommen.';}return true;}
+  try{persistState();if(!(await saveToFirestore(false)))throw Error('Einstellungen konnten nicht bestätigt werden.');if(ACTIVE_CLUB===club){window.KCSeasonalOverlay?.feed('app',dashboardSettings?.seasonal,typeof clubTermine==='undefined'?[]:clubTermine,club);stamp='';render();document.getElementById('dashboard-layout-status').textContent='Gespeichert · wird auf dem Dashboard übernommen.';}return true;}
   catch(error){if(ACTIVE_CLUB===club){dashboardSettings=window.KCSharedSync?.server?.dashboardSettings??before;document.getElementById('dashboard-layout-status').textContent=error.message;}return false;}
   finally{busy=false;stamp='';const message=document.getElementById('dashboard-layout-status')?.textContent;render();if(ACTIVE_CLUB===club)document.getElementById('dashboard-layout-status').textContent=message||'';}
  }

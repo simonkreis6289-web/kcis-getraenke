@@ -179,3 +179,7 @@
 .exp-boerse.exp-tv .exp-stock-table table {height:100%}
 
 .exp-plate-choice{display:flex;flex-wrap:wrap;gap:4px;padding-block:6px}
+
+.exp-setting-fields .vault-settings-digits { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; }
+.vault-settings-digits fieldset { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.vault-settings-digits input { width:100%; }

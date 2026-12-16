@@ -85,16 +85,44 @@ function installExpansionSettings(){
   }else{
    fields+=select('valuation','Spielstrafe',[['rank','Klassische Verliererwertung'],['amount','Fester Betrag je Verlierer'],['drinks','Getränkestrafe über Teamspiel verloren']])+field('penaltyCents','Fester Betrag je Verlierer (€)',0,1000,.01);
    if(key==='viergewinnt')fields+=select('fullColumn','Feste Spalte voll',[['skip','Platzierung verfällt'],['free','Freie Spaltenwahl']])+select('eight','Aktion bei 8',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+select('nine','Aktion bei 9',[['free','Ein Stein, freie Spalte'],['none','Kein Stein']])+check('extraNine','Zusatzwurf bei geworfener 9')+field('wreathStones','Freie Spielsteine beim Kranz',0,2)+'<p>Eine 9 behält den aktuellen Werfer für den Zusatzwurf. Bei Kranz wird nach jedem einzelnen Stein auf Sieg geprüft.</p>';
-   else fields+=field('digits','Codestellen',1,9)+check('commonCode','Alle Teams erhalten denselben Code')+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker')+select('end','Spielende',[['losers','Weiterspielen bis die Verlierer feststehen'],['winner','Erster Sieger; übrige Teams nach Fortschritt']])+'<p>Zweierteams frei zusammenstellen; bei ungerader Anzahl spielt ein Einzelteam. Codeziffern bleiben sichtbar. Ein Joker öffnet genau eine Stelle.</p>';
+   else fields+=field('digits','Codestellen',1,9)+'<label>Anzahl unbekannter Zahlen<input type="number" min="0" max="9" value="0" data-vault-count></label><div class="vault-settings-digits" data-vault-slots></div>'+check('showWrongGuesses','Falsch geworfene Zahlen auf dem Dashboard anzeigen')+check('commonCode','Alle Teams erhalten denselben Code')+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker')+select('end','Spielende',[['losers','Weiterspielen bis die Verlierer feststehen'],['winner','Erster Sieger; übrige Teams nach Fortschritt']])+'<p>Zweierteams frei zusammenstellen; bei ungerader Anzahl spielt ein Einzelteam. Bei unbekannten Stellen haben alle Teams denselben Bereich und dieselbe Zielzahl. Diese Zahl muss jedes Team selbst werfen. Joker gelten für bekannte Stellen.</p>';
   }
   panel.innerHTML='<header><h3>'+KCExpansionGames.icons[key]+' '+KCExpansionGames.titles[key]+'</h3></header><div class="exp-setting-fields">'+fields+'<button type="button" class="primary-btn" onclick="saveExpansionSettings(\''+key+'\')">Einstellungen speichern</button><p data-exp-settings-status role="status"></p></div>';grid.append(panel);
+  if(key==='tresor'){
+   const count=panel.querySelector('[data-vault-count]'),digits=panel.querySelector('[data-exp-setting="digits"]');
+   const refresh=()=>renderVaultSlots(panel,readVaultSlots(panel));
+   digits.onchange=refresh;count.onchange=refresh;
+  }
   const button=document.createElement('button');button.type='button';button.dataset.gamePropertyTab=key;button.id='game-property-tab-'+key;button.textContent=KCExpansionGames.icons[key]+' '+KCExpansionGames.titles[key];button.onclick=()=>showGameProperty(key);tabs.append(button);
  }
+}
+function readVaultSlots(panel){
+ return Array.from(panel.querySelectorAll('[data-vault-position]'),el=>({
+  position:el.querySelector('[name="position"]').valueAsNumber,
+  min:el.querySelector('[name="min"]').valueAsNumber,
+  max:el.querySelector('[name="max"]').valueAsNumber
+ }));
+}
+function renderVaultSlots(panel,slots,count=panel.querySelector('[data-vault-count]').valueAsNumber){
+ const digits=panel.querySelector('[data-exp-setting="digits"]').valueAsNumber;
+ const input=panel.querySelector('[data-vault-count]'),limit=Math.max(1,Math.min(9,digits||1));
+ const length=Math.max(0,Math.min(limit,Math.trunc(count)||0));
+ input.max=limit;input.value=length;
+ const positions=Array.from({length:limit},(_,i)=>i+1);
+ const used=new Set(slots.slice(0,length).map(slot=>slot.position).filter(position=>positions.includes(position)));
+ const field=(name,label,min,max,value)=>'<label>'+label+'<input name="'+name+'" type="number" min="'+min+'" max="'+max+'" value="'+value+'"></label>';
+ panel.querySelector('[data-vault-slots]').innerHTML=Array.from({length},(_,i)=>{
+  const prior=slots[i],position=positions.includes(prior?.position)?prior.position:positions.find(value=>!used.has(value));
+  used.add(position);
+  return '<fieldset data-vault-position><legend>Unbekannte Zahl '+(i+1)+'</legend>'+
+   field('position','Position',1,limit,position)+field('min','Von',1,9,prior?.min>=1&&prior.min<=9?prior.min:1)+field('max','Bis',1,9,prior?.max>=1&&prior.max<=9?prior.max:9)+'</fieldset>';
+ }).join('');
 }
 function renderExpansionSettings(){
  installExpansionSettings();
  for(const key of KCExpansionGames.keys){const panel=document.getElementById('game-property-'+key);if(!panel||panel.contains(document.activeElement))continue;const c=extraConfig(key);
   for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=k.startsWith('rate-')?c.rates[k.slice(5)]:['penaltyCents','unitCents'].includes(k)?c[k]/100:c[k];if(el.type==='checkbox')el.checked=value===true;else el.value=value;}
+  if(key==='tresor')renderVaultSlots(panel,c.unknownDigits||[],c.unknownDigits?.length||0);
   for(const el of panel.querySelectorAll('[data-exp-loser]'))el.checked=c.loserRanks.includes(Number(el.dataset.expLoser));
  }
 }
@@ -102,6 +130,7 @@ async function saveExpansionSettings(key){
  if(extraSettingsBusy||!ACTIVE_CLUB)return false;
  const panel=document.getElementById('game-property-'+key),config=extraConfig(key);
  for(const el of panel.querySelectorAll('[data-exp-setting]')){const k=el.dataset.expSetting,value=el.type==='checkbox'?el.checked:el.type==='number'?(el.value===''?NaN:Number(el.value)):el.value;if(k.startsWith('rate-'))config.rates[k.slice(5)]=value;else config[k]=['penaltyCents','unitCents'].includes(k)?Math.round(value*100):['startNumbers','cowNumbers'].includes(k)?value.trim().split(/[ ,]+/).map(Number):value;}
+ if(key==='tresor')config.unknownDigits=readVaultSlots(panel);
  if(KCExpansionGames.isSide(key)){config.loserRanks=[1];delete config.colors;delete config.tiebreak;}
  else config.loserRanks=[...panel.querySelectorAll('[data-exp-loser]')].filter(el=>el.checked).map(el=>Number(el.dataset.expLoser));
  if(['platteputzen','ansagen'].includes(key))config.tiebreak=false;

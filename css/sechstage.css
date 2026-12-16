@@ -52,3 +52,29 @@
 .six-tv-board .six-track-label{align-items:center}.six-tv-board .six-track-label>b{font-size:38px;line-height:1.1}.six-tv-board .six-track-label>strong{font-size:20px}.six-tv-board .six-track{padding:8px 10px}.six-tv-board .six-score-table{font-size:13px}.six-tv-board .six-score-table th,.six-tv-board .six-score-table td{padding:4px 6px;min-width:0}.six-tv-board .six-score-table small{font-size:10px;margin-top:2px}
 
 .six-track-label>b{display:flex;align-items:baseline;gap:5px;white-space:nowrap}.six-track-label>b small{display:inline;font-size:12px;margin:0}
+
+#sechs-board .six-race-board { padding:clamp(10px,1.3vw,20px); gap:clamp(8px,1vw,16px); }
+#sechs-board .six-race-headline,#sechs-board .six-turnline { font-size:clamp(20px,2.4vw,31px); padding:7px; }
+#sechs-board .six-tracks { grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:8px; }
+#sechs-board .six-track-label>strong,#sechs-board .six-track>small { font-size:clamp(16px,1.95vw,23px); }
+#sechs-board .six-track-label .six-points { font-size:clamp(24px,3vw,34px); }
+#sechs-board .six-score-scroller { max-height:none; }
+#sechs-board .six-score-table { font-size:clamp(14px,1.75vw,21px); }
+#sechs-board .six-score-table th,#sechs-board .six-score-table td { min-width:0; padding:7px 4px; white-space:normal; }
+#sechs-board .six-chart-note,#sechs-board .six-turnline small,#sechs-board .six-score-table small { font-size:clamp(12px,1.4vw,17px); }
+#sechs-board .six-last-throw { font-size:clamp(16px,2vw,24px); }
+#tab-sechstage .six-pinpad button,#tab-sechstage .six-player-turn button { min-height:52px; font-size:clamp(17px,2vw,26px); }
+#tab-sechstage .six-pinpad .pinpad-btn { min-width:53px; }
+.six-tv-board .six-velodrome { display:grid; grid-template-rows:auto minmax(0,1fr) auto; grid-gap:8px; height:100%; min-height:0; }
+.six-tv-board .six-race-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; padding:5px 10px; font-size:23px; font-size:clamp(18px,2.2vw,36px); }
+.six-tv-board .six-race-top strong { color:#b26906; }
+.six-tv-board .six-track-picture { position:relative; margin:0; min-height:140px; border-radius:14px; overflow:hidden; background:#142935; }
+.six-tv-board .six-track-picture canvas { position:absolute; width:100%; height:100%; }
+.six-tv-board .six-race-ranking { display:grid; grid-template-columns:repeat(var(--six-cols,2),minmax(0,1fr)); grid-gap:6px; padding:0; margin:0; list-style:none; }
+.six-tv-board .six-race-ranking li { border-left:7px solid var(--six-color); border-radius:9px; color:#142935; background:#f2f6fa; padding:6px 9px; min-width:0; font-size:20px; font-size:clamp(16px,1.7vw,32px); }
+.six-tv-board .six-race-ranking li[aria-current="true"] { background:#fff0c1; box-shadow:inset 0 0 0 2px #dfa93b; }
+.six-tv-board .six-race-ranking li.six-winner { background:#d8f6df; }
+.six-tv-board .six-race-ranking li div { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.six-tv-board .six-race-ranking li p { margin:2px 0 0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.six-tv-board .six-race-ranking li b { font-size:1.28em; white-space:nowrap; }
+.six-tv-board .six-race-top small { display:block; font-size:.67em; }

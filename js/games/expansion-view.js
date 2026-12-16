@@ -22,23 +22,44 @@ function renderStockRates(config){
   return '<div data-exp-rate="'+group.join(' ')+'" class="'+(value<0?'exp-loss':value>0?'exp-gain':'exp-neutral')+'"><span>'+label+'</span><strong>'+(value<0?'−':value>0?'+':'±')+fmt(value)+' %</strong></div>';
  }).join('')+'</div>';
 }
+function vaultDigit(state,team,index){
+ const slot=(state.config.unknownDigits||[]).find(item=>item.position===index+1);
+ return slot&&index>=team.progress?slot.min+' – '+slot.max:String(team.code[index]);
+}
 /* Dashboard presentation only. Team order and code state are never modified. */
-function renderTresorDashboard(s,{esc,member,status,current,playerColor,tresorFrame}){
+function renderTresorDashboard(s,{esc,member,status,playerColor,tresorFrame,showWrongGuesses}){
  const effect=tresorFrame?.shot,running=effect?s.teams.find(t=>t.id===effect.team):s.active?s.teams[s.index]:null,last=s.history.filter(e=>e.action==='throw').at(-1);
  const ranked=s.teams.slice().sort((a,b)=>(a.place||999)-(b.place||999)||b.progress-a.progress||s.teams.indexOf(a)-s.teams.indexOf(b));
  const lead=running||ranked[0],others=(running?s.teams:ranked).filter(t=>t.id!==lead.id);
  const color=t=>{const value=playerColor?.(t.players[0])||window.KCPlayerColors?.defaultColor(t.players[0]);return /^#[0-9a-f]{6}$/i.test(value||'')?value:'#527a9a';};
  const card=(t,hero)=>{
-  const done=t.progress>=t.code.length,next=done?'✓':hero&&effect?effect.target:t.code[t.progress],hit=last;
-  const result=hero&&effect?(effect.hit?(effect.joker?'✨ Joker · Zahl entriegelt':'✓ Treffer · Zahl entriegelt'):'✕ Kein Treffer · Gesucht: '+effect.target):hit?.team===t.id&&hit.hit?(hit.joker?'✨ Joker · Zahl geöffnet':'✓ Treffer · Zahl geöffnet'):done?'Tresor geöffnet':hero&&s.active?'Nächste Zahl knacken':'Wartet auf den nächsten Wurf';
-  const code='<div class="exp-code vault-code" style="--exp-digits:'+t.code.length+'" aria-label="Tresorcode">'+t.code.map((n,i)=>'<div data-exp-digit="'+esc(t.id)+'-'+i+'" class="'+(i<t.progress?'is-unlocked':i===t.progress?'is-target':'')+(hero&&effect&&i===t.progress-(effect.hit?1:0)?(effect.hit?' vault-digit-hit':' vault-digit-miss'):'')+'" aria-label="Zahl '+(i+1)+': '+n+(i<t.progress?', geöffnet':i===t.progress?', als Nächstes':', gesperrt')+'"><small aria-hidden="true">'+(i<t.progress?'✓':i===t.progress?'◆':'·')+'</small><strong>'+n+'</strong></div>').join('')+'</div>';
+  const done=t.progress>=t.code.length,position=hero&&effect?t.progress-(effect.hit?1:0):t.progress;
+  const next=done?'✓':vaultDigit(s,t,position),hit=last;
+  const wrong=new Map();
+  if(showWrongGuesses??s.config.showWrongGuesses){
+   let progress=0;
+   for(const event of s.history){
+    if(event.team!==t.id)continue;
+    if(event.hit){progress++;continue;}
+    if(!['pins','miss','gosse'].includes(event.kind))continue;
+    const slot=event.position??progress;
+    if(!wrong.has(slot))wrong.set(slot,new Set());
+    wrong.get(slot).add(event.pins);
+   }
+  }
+  const result=hero&&effect?(effect.hit?(effect.joker?'✨ Joker · Zahl entriegelt':'✓ Treffer · Zahl entriegelt'):'✕ Kein Treffer · Gesucht: '+next):hit?.team===t.id&&hit.hit?(hit.joker?'✨ Joker · Zahl geöffnet':'✓ Treffer · Zahl geöffnet'):done?'Tresor geöffnet':hero&&s.active?'Nächste Zahl knacken':'Wartet auf den nächsten Wurf';
+  const code='<div class="exp-code vault-code" style="--exp-digits:'+t.code.length+'" aria-label="Tresorcode">'+t.code.map((_,i)=>{
+   const label=vaultDigit(s,t,i),open=i<t.progress,failed=wrong.get(i);
+   const attempts=failed?.size?'<div class="vault-guess-list" aria-label="Fehlversuche">'+Array.from(failed).sort((a,b)=>a-b).map(n=>'<s>'+n+'</s>').join('')+'</div>':'';
+   return '<div data-exp-digit="'+esc(t.id)+'-'+i+'" class="'+(open?'is-unlocked':i===t.progress?'is-target':'')+(hero&&effect&&i===position?(effect.hit?' vault-digit-hit':' vault-digit-miss'):'')+'" aria-label="Zahl '+(i+1)+': '+label+(open?', geöffnet':i===t.progress?', als Nächstes':', gesperrt')+'"><small aria-hidden="true">'+(open?'✓':i===t.progress?'◆':'·')+'</small><strong>'+label+'</strong>'+attempts+'</div>';
+  }).join('')+'</div>';
   const graphic=hero?'<div class="vault-art" aria-hidden="true"><div class="vault-cavity"><div class="vault-rays">'+Array.from({length:12},(_,i)=>'<i style="transform:rotate('+(i*30)+'deg)"></i>').join('')+'</div><div class="vault-gold"></div></div><div class="exp-safe-door vault-steel-door"><i class="vault-bolt bolt-a"></i><i class="vault-bolt bolt-b"></i><i class="vault-bolt bolt-c"></i><i class="vault-bolt bolt-d"></i><div class="vault-dial"><span>'+(done?'Geöffnet':effect?(effect.hit?'Entriegelt':'Gesucht'):'Nächste Zahl')+'</span><strong>'+next+'</strong></div><div class="vault-wheel"><div class="vault-wheel-rotor"><span class="vault-wheel-rim"></span>'+Array.from({length:6},(_,i)=>'<i class="vault-wheel-spoke" style="transform:rotate('+(i*60)+'deg)"></i>').join('')+'<b class="vault-wheel-hub"></b></div></div></div></div>':'';
   return '<article data-exp-row="'+esc(t.id)+'" class="exp-safe vault-card '+(hero?'vault-hero':'vault-other')+(running?.id===t.id?' is-current':'')+(done?' is-open':'')+(hero&&effect?(effect.hit?' vault-result-hit':' vault-result-miss'):'')+'" style="--vault-team:'+color(t)+(hero&&effect?';--vault-effect-duration:'+tresorFrame.animationMs+'ms;--vault-effect-delay:-'+Math.max(0,Date.now()-tresorFrame.startedAt)+'ms':'')+'"'+(running?.id===t.id?' aria-current="true"':'')+'>'+graphic+'<div class="vault-card-content"><header><div><small class="vault-eyebrow">'+(hero?(effect?(effect.hit?'Treffer':'Kein Treffer'):s.finished?'Ergebnis':s.paused?'Spiel pausiert':'Am Wurf'):'Tresor '+(s.teams.indexOf(t)+1))+'</small><h3>'+esc(t.name)+(t.players.length===1?' · Einzelteam':'')+'</h3></div>'+status(t.id)+'</header><div class="exp-safe-members">'+t.players.map(member).join('')+'</div>'+code+'<footer><strong>'+t.progress+' / '+t.code.length+' <span>Zahlen geöffnet</span></strong><span>'+t.throws+' '+(t.throws===1?'Wurf':'Würfe')+(t.place?' · Platz '+t.place:'')+'</span></footer><progress max="'+t.code.length+'" value="'+t.progress+'" aria-label="Codefortschritt '+esc(t.name)+'"></progress>'+(hero?'<div class="exp-safe-hit vault-hit">'+result+'</div>':'')+'</div></article>';
  };
  return '<div class="vault-tv-layout">'+card(lead,true)+'<div class="vault-others" aria-label="Weitere Teams">'+others.map(t=>card(t,false)).join('')+'</div></div>';
 }
 /* Gemeinsame helle Spieltafeln für Tablet und TV. Keine Buchungslogik. */
-function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor,playerColor,tresorFrame=null}={}){
+function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avatar,teamColor,playerColor,tresorFrame=null,showWrongGuesses}={}){
  if(!s?.id)return '';
  if(dashboard&&s.gameKey==='tresor'&&tresorFrame)s=tresorFrame.state;
  const g=window.KCExpansionGames,key=s.gameKey,esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),num=x=>Number(x).toLocaleString('de-DE',{maximumFractionDigits:2});
@@ -55,7 +76,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
  if(additional){
   body=renderAdditionalGame(s,{dashboard,busy,person,member,status,esc,sideColor});
  }else if(key==='tresor'&&dashboard){
-  body=renderTresorDashboard(s,{esc,member,status,current,playerColor,tresorFrame});
+  body=renderTresorDashboard(s,{esc,member,status,playerColor,tresorFrame,showWrongGuesses});
  }else if(key==='boerse'){
   body=renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor});
  }else if(key==='viergewinnt'){
@@ -71,7 +92,7 @@ function renderExpansionGameBoard(s,{controls='',dashboard=false,busy=false,avat
   const cols=teams.length<=2?teams.length:teams.length<=4?2:teams.length<=6?3:4;
   body='<div class="exp-safe-grid" style="--exp-safe-cols:'+cols+'">'+teams.map(t=>{
    const hit=last?.team===t.id&&last.hit,done=t.progress===t.code.length;
-   return '<article data-exp-row="'+t.id+'" class="exp-safe'+(s.active&&team.id===t.id?' is-current':'')+(done?' is-open':'')+'"><header><h3>'+esc(t.name)+(t.players.length===1?' · Einzelteam':'')+'</h3>'+status(t.id)+'</header><div class="exp-safe-members">'+t.players.map(member).join('')+'</div><div class="exp-safe-door"><span class="exp-safe-handle">'+(done?'🔓':'🔒')+'</span><div class="exp-code'+(s.config.digits>6?' exp-code-many':'')+'" style="--exp-digits:'+s.config.digits+'">'+t.code.map((n,i)=>'<div data-exp-digit="'+t.id+'-'+i+'" class="'+(i<t.progress?'is-unlocked':i===t.progress?'is-target':'')+'"><small>'+(i<t.progress?'🔓':i===t.progress?'🎯':'🔒')+'</small><strong>'+n+'</strong></div>').join('')+'</div></div><footer><strong>'+t.progress+' / '+t.code.length+'</strong><span>'+t.throws+' Würfe</span><span class="exp-safe-hit">'+(hit?(last.joker?'✨ Joker':'✓ Treffer'):done?'Geöffnet':t.place?'Platz '+t.place:'')+'</span></footer><progress max="'+t.code.length+'" value="'+t.progress+'" aria-label="Codefortschritt"></progress></article>';
+   return '<article data-exp-row="'+t.id+'" class="exp-safe'+(s.active&&team.id===t.id?' is-current':'')+(done?' is-open':'')+'"><header><h3>'+esc(t.name)+(t.players.length===1?' · Einzelteam':'')+'</h3>'+status(t.id)+'</header><div class="exp-safe-members">'+t.players.map(member).join('')+'</div><div class="exp-safe-door"><span class="exp-safe-handle">'+(done?'🔓':'🔒')+'</span><div class="exp-code'+(s.config.digits>6?' exp-code-many':'')+'" style="--exp-digits:'+s.config.digits+'">'+t.code.map((n,i)=>'<div data-exp-digit="'+t.id+'-'+i+'" class="'+(i<t.progress?'is-unlocked':i===t.progress?'is-target':'')+'"><small>'+(i<t.progress?'🔓':i===t.progress?'🎯':'🔒')+'</small><strong>'+vaultDigit(s,t,i)+'</strong></div>').join('')+'</div></div><footer><strong>'+t.progress+' / '+t.code.length+'</strong><span>'+t.throws+' Würfe</span><span class="exp-safe-hit">'+(hit?(last.joker?'✨ Joker':'✓ Treffer'):done?'Geöffnet':t.place?'Platz '+t.place:'')+'</span></footer><progress max="'+t.code.length+'" value="'+t.progress+'" aria-label="Codefortschritt"></progress></article>';
   }).join('')+'</div>';
  }
  if(key==='tresor'&&dashboard)return '<section class="ind-board extra-board exp-board exp-tresor exp-tv" data-extra-game="tresor" data-game-id="'+esc(s.id)+'" data-game-revision="'+s.revision+'">'+body+'</section>';

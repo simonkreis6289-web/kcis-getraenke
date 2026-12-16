@@ -3688,6 +3688,7 @@ function updateStrafenLimitInput() {
                                     
 // ── RENDER ──
 function renderAll() {
+  window.KCSeasonalOverlay?.feed('app',dashboardSettings?.seasonal,clubTermine,ACTIVE_CLUB);
   window.KCLogbookApp?.refresh();
   window.KCDashboardSettingsApp?.render();
   window.KCGameOverview?.renderHub();
