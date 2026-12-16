@@ -8,14 +8,40 @@
   anniversary:['mug','crest','confetti']
  };
  const floorKinds=['rabbit','santa','walker'];
+ function drawHeaderMotif(ctx,theme,opacity){
+  const labels=document.querySelectorAll('.dashboard-header #dashboard-club-title,.dashboard-header #clock,.dashboard-header #tv-countdown-time,.dashboard-header #dashboard-lane');
+  for(const label of labels){
+   const bounds=label.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
+   const style=getComputedStyle(label),size=parseFloat(style.fontSize);if(!size)continue;
+   ctx.save();ctx.globalAlpha=Math.max(.65,opacity/100);
+   ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+   const range=document.createRange();
+   let index=0;
+   for(const node of label.childNodes){
+    if(node.nodeType!==3)continue;
+    const value=node.textContent;
+    for(let i=0;i<value.length;i++){
+     if(!/[\dA-Za-zÄÖÜäöüß]/.test(value[i]))continue;
+     range.setStart(node,i);range.setEnd(node,i+1);
+     const box=range.getBoundingClientRect();if(!box.width||!box.height)continue;
+     const metrics=ctx.measureText(value[i]),baseline=box.top+(metrics.fontBoundingBoxAscent||box.height*.79);
+     const top=baseline-(metrics.actualBoundingBoxAscent||size*.66);
+     ctx.save();ctx.translate(box.left+box.width*.5,top);
+     A.headerGlyph(ctx,theme,box.width,size,index++);
+     ctx.restore();
+    }
+   }
+   ctx.restore();
+  }
+ }
  function mount(surface,host=document.body,preview=false){
   if(typeof host?.addEventListener!=='function'||typeof window.addEventListener!=='function')return {update(){},show(){},dispose(){},unlock(){}};
-  let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null;
+  let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null,headerObserver=null;
   let manual=null,active=[],emitters=new Map(),particles=[],decorations=[],drawnAt=0,measureAt=0,scheduleAt=Infinity,audio=null,audioUntil=0,oscillators=new Set(),stopped=false,dirty=true;
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
   function stopFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
-  function removeCanvas(){stopFrame();observer?.disconnect();observer=null;canvas?.remove();canvas=null;ctx=null;rects=null;}
+  function removeCanvas(){stopFrame();observer?.disconnect();observer=null;headerObserver?.disconnect();headerObserver=null;canvas?.remove();canvas=null;ctx=null;rects=null;}
   function makeCanvas(){
    if(canvas)return true;
    canvas=document.createElement('canvas');canvas.className='kc-seasonal-layer'+(preview?' kc-seasonal-preview-layer':'');
@@ -23,6 +49,11 @@
    if(!ctx){canvas=null;return false;}
    host.appendChild(canvas);
    if(window.ResizeObserver){observer=new ResizeObserver(invalidate);observer.observe(host);}
+   const header=surface==='tv'&&!preview?document.querySelector('.dashboard-header'):null;
+   if(header&&window.MutationObserver){
+    headerObserver=new MutationObserver(invalidate);
+    headerObserver.observe(header,{subtree:true,characterData:true,childList:true,attributes:true,attributeFilter:['hidden','style']});
+   }
    return true;
   }
   function invalidate(){measureAt=0;dirty=true;if(canvas&&frame===null&&!document.hidden)frame=requestAnimationFrame(draw);}
@@ -64,13 +95,19 @@
    const now=Date.now();
    let change=manual?.until>now?manual.until:Infinity;
    if(manual?.until<=now)manual=null;
+   const tvTest=surface==='tv'?settings.entries.reduce((latest,item)=>item.tvPreviewUntil>now&&(!latest||item.tvPreviewUntil>latest.tvPreviewUntil)?item:latest,null):null;
+   if(tvTest)change=Math.min(change,tvTest.tvPreviewUntil);
    active=[];
    for(const item of settings.entries){
     const device=item[surface];
     if(!item.enabled||!device.enabled||!settings[surface][item.kind])continue;
     const time=M.status(item,now,calendar);change=Math.min(change,time.change);
-    if(time.active)active.push({item,device});
+    if(time.active&&item!==tvTest)active.push({item,device});
    }
+   if(tvTest)active.push({
+    item:{...tvTest,id:tvTest.id+'-tv-test'},
+    device:{...tvTest.tv,interval:Math.min(5,tvTest.tv.interval),random:false,sound:false}
+   });
    if(manual)active.push(manual);
    const ids=new Set(active.map(({item})=>item.id));
    for(const id of emitters.keys())if(!ids.has(id))emitters.delete(id);
@@ -134,6 +171,10 @@
    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;measureAt=0;}
    if(!rects||now>=measureAt){rects=layout(w,h);measureAt=now+650;}
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
+   if(surface==='tv'&&!preview){
+    const motif=active.find(({item})=>item.id.endsWith('-tv-test'))||decorations[0]||active[0];
+    if(motif)drawHeaderMotif(ctx,motif.item.theme,motif.device.opacity);
+   }
    const crest=document.querySelector('#app-club-crest img')?.getAttribute('src')||'clubbilder/invaliden-schwadron.jpg';
    let budget=180;
    for(const {item,device} of decorations){
@@ -185,8 +226,14 @@
    const next=M.normalize(value),nextStamp=JSON.stringify([next,events,nextScope]);
    if(nextStamp===signature)return;
    if(scope!==nextScope){manual=null;particles=[];emitters.clear();scope=nextScope;silence();}
-   else {const changed=new Set(next.entries.filter(item=>JSON.stringify(item)!==JSON.stringify(settings.entries.find(old=>old.id===item.id))).map(item=>item.id));
-    particles=particles.filter(part=>!changed.has(part.item.id));for(const id of changed)emitters.delete(id);}
+   else {
+    const changed=new Set();
+    for(const item of next.entries){
+     if(JSON.stringify(item)===JSON.stringify(settings.entries.find(old=>old.id===item.id)))continue;
+     changed.add(item.id);changed.add(item.id+'-tv-test');
+    }
+    particles=particles.filter(part=>!changed.has(part.item.id));for(const id of changed)emitters.delete(id);
+   }
    signature=nextStamp;settings=next;calendar=Array.isArray(events)?events:[];refresh();
   }
   function show(item,device){

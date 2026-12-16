@@ -174,3 +174,58 @@ test('the taller dashboard header fits with the countdown and keeps the footer o
   }
  }finally{await b.close();}
 });
+
+test('the TV test bypasses disabled effects temporarily and decorates the live clock glyphs',{
+ skip:!process.env.CHROMIUM_PATH&&'Working Chromium required'
+},async()=>{
+ const b=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const p=await b.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  await p.setContent('<style>'+read('css/seasonal.css')+'</style>'+
+   '<header class="dashboard-header" style="height:80px;background:#203347;color:white;font:700 36px sans-serif">'+
+   '<strong id="dashboard-club-title">KC Invaliden Schwadron</strong><span id="clock">20:30:45</span></header><main id="settings"></main>');
+  for(const name of ['seasonal-schedule','seasonal-art','seasonal-overlay','seasonal-settings','dashboard-link'])
+   await p.addScriptTag({content:read('js/'+name+'.js')});
+  await p.evaluate(()=>{
+   const S=window.KCSeasonalSchedule;
+   const snow=S.entry({id:'snow',theme:'winter',enabled:false,app:{enabled:false},tv:{enabled:false}});
+   const settings=S.normalize({entries:[snow]});
+   window.KCSeasonalOverlay.feed('tv',settings,[],'test');
+   window.KCSeasonalSettings.render(document.querySelector('#settings'),settings,{scope:'test',save:()=>{
+    const root={syncProtocol:1,dashboardSettings:{seasonal:settings}};
+    const state=window.KCDashboardLink.project(root);
+    window.testSettings=state.dashboardSettings.seasonal;
+    const frame={sequence:1,state,baseEvening:''};
+    window.KCSeasonalOverlay.feed('tv',window.KCDashboardLink.reconcile(root,frame).dashboardSettings.seasonal,[],'test');
+   }});
+  });
+  const canvas=p.locator('body > .kc-seasonal-layer');
+  assert.equal(await canvas.count(),0);
+  await p.locator('[data-seasonal-entry="snow"] > summary').click();
+  await p.getByRole('button',{name:'Am TV testen'}).click();
+  await canvas.waitFor();
+  await p.waitForFunction(()=>{
+   const c=document.querySelector('body > .kc-seasonal-layer'),b=document.querySelector('#clock').getBoundingClientRect();
+   const ratio=c.width/innerWidth;
+   return c.getContext('2d').getImageData(b.left*ratio,0,b.width*ratio,Math.ceil(b.bottom*ratio)).data.some((value,i)=>i%4===3&&value>0);
+  });
+  assert.equal(await p.locator('#clock').textContent(),'20:30:45');
+  const transmitted=await p.evaluate(()=>window.testSettings);
+  assert(!transmitted.tv.animation&&!transmitted.entries[0].enabled&&transmitted.entries[0].tvPreviewUntil>Date.now());
+  await p.evaluate(settings=>{
+   settings.entries[0].tvPreviewUntil=0;
+   window.KCSeasonalOverlay.feed('tv',settings,[],'test');
+  },transmitted);
+  await canvas.waitFor({state:'detached'});
+  await p.evaluate(settings=>{
+   settings.tv.animation=true;settings.entries[0].enabled=true;settings.entries[0].tv.enabled=true;
+   settings.entries[0].theme='carnival';
+   window.KCSeasonalOverlay.feed('tv',settings,[],'test');
+  },transmitted);
+  await canvas.waitFor();
+  await p.waitForFunction(()=>{
+   const canvas=document.querySelector('body > .kc-seasonal-layer'),b=document.querySelector('#dashboard-club-title').getBoundingClientRect();
+   return canvas.getContext('2d').getImageData(b.left,0,b.width,b.bottom).data.some((value,i)=>i%4===0&&value>160);
+  });
+ }finally{await b.close();}
+});

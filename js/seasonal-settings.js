@@ -7,6 +7,7 @@
  function create(tag,text,cls){
   const node=document.createElement(tag);if(text)node.textContent=text;if(cls)node.className=cls;return node;
  }
+ const devicesEnabled=item=>M.keys.some(surface=>item[surface].enabled);
  function render(host,seasonal,{save,busy=false,events=[],scope=''}){
   if(scope!==lastScope){expanded=new Set();lastScope=scope;}
   preview?.dispose();preview=null;
@@ -138,7 +139,10 @@
      for(const [surface,panel] of panels)panel.hidden=surface!==value;
      if(!previewBox.hidden){preview?.dispose();preview=null;previewBox.hidden=true;}
     });
-    actions.append(previewButton);
+    actions.append(previewButton,button('Am TV testen',()=>{
+     item.tvPreviewUntil=Date.now()+60000;save();
+    }));
+    if(item.tvPreviewUntil>Date.now())actions.append(button('TV-Test beenden',()=>{item.tvPreviewUntil=0;save();}));
     for(const surface of M.keys){
      const device=item[surface],box=group(profiles,deviceNames[surface]);
      panels.set(surface,box);box.hidden=surface!==shownSurface;
@@ -176,7 +180,7 @@
     const management=create('div','','seasonal-actions');manage.append(management);
     input(management,'Name (optional)','text',item.title,value=>{item.title=value;refreshStatus();});
     const duplicate=button('Duplizieren',()=>{
-     const copy=M.entry({...item,id:id(),title:M.title(item)+' (Kopie)',runUntil:0});
+     const copy=M.entry({...item,id:id(),title:M.title(item)+' (Kopie)',runUntil:0,tvPreviewUntil:0});
      seasonal.entries.splice(seasonal.entries.indexOf(item)+1,0,copy);expanded.add(copy.id);draw();
     });
     duplicate.disabled=busy||seasonal.entries.length>=32;
@@ -195,7 +199,9 @@
     const targets=M.keys.filter(surface=>seasonal[surface][item.kind]&&item[surface].enabled);
     const enabled=item.enabled&&targets.length>0;
     if(enabled&&state.active)running.push(M.title(item)+' ('+targets.map(surface=>deviceNames[surface]).join(' und ')+')');
-    const text=enabled?(state.active?'Aktiv':'Inaktiv · wartet'):'Ausgeschaltet';
+    const testing=item.tvPreviewUntil>now;
+    const text=testing?'TV-Test läuft':!item.enabled?'Ausgeschaltet':!devicesEnabled(item)?'Kein Zielgerät':!enabled?'Geräteschalter aus':state.active?'Aktiv':'Wartet auf Termin';
+    if(testing)change=Math.min(change,item.tvPreviewUntil);
     if(row){
      row.querySelector('summary').firstChild.textContent=M.title(item);
      const devices=M.keys.filter(surface=>item[surface].enabled).map(surface=>surface==='tv'?'TV':'App');

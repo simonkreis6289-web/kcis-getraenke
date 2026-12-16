@@ -180,5 +180,48 @@
   else if(theme==='autumn'){c.scale(.65,.65);c.rotate(index);leaf(c,index%2?'#de7f4b':'#e3b350');}
   else if(theme==='birthday'){if(index%3===0){c.scale(.52,.52);balloon(c,color);}else pennant(c,color);}
  }
- window.KCSeasonalArt=Object.freeze({particle,ornament});
+ function headerGlyph(c,theme,width,size,index){
+  const half=width*.43,height=Math.max(2,Math.min(5,size*.105));
+  if(theme==='winter'||theme==='christmas'){
+   // The snow follows each glyph's ink edge. Icicles are spaced out so the digits stay legible.
+   const snow=c.createLinearGradient(0,-height,0,height);
+   snow.addColorStop(0,'#ffffff');snow.addColorStop(1,'#c7e9ff');
+   c.beginPath();c.moveTo(-half,height*.4);
+   c.bezierCurveTo(-half,-height,-half*.48,-height*.85,0,-height*.7);
+   c.bezierCurveTo(half*.56,-height*1.35,half,-height*.8,half,height*.4);
+   c.quadraticCurveTo(half*.45,height,-half,height*.4);
+   c.fillStyle=snow;c.fill();
+   if(index%3!==1&&width>8){
+    const x=(index%2-.5)*half;
+    shape(c,[[x-2,height*.45],[x+2.5,height*.45],[x+.6,height*(1.55+index%3*.38)]],'#b4def8');
+   }
+   if(theme==='christmas'&&index%6===0){
+    oval(c,half*.48,-height*.72,height*.52,height*.52,'#d94c53');
+    shape(c,[[half*.25,-height],[half*.1,-height*1.7],[half*.65,-height*1.1]],'#4e9f75');
+   }
+   return;
+  }
+  if(theme==='carnival'){
+   if(index%3===0){
+    c.save();c.translate(half*.48,-height);
+    c.scale(height/11,height/11);c.rotate(-.8);streamer(c,colors[index%colors.length],index*.55);c.restore();
+   }else{
+    c.save();c.translate(half*.35,-height*.7);c.rotate(index);
+    c.fillStyle=colors[index%colors.length];c.fillRect(-height*.5,-height*.4,height,height*.8);c.restore();
+   }
+   return;
+  }
+  if(index%3===1)return;
+  c.save();
+  c.translate(index%2?half*.43:-half*.35,-height*.82);
+  if(theme==='newyear')star(c,0,0,height*1.32,index%2?gold:white);
+  else if(theme==='easter'){c.scale(height/24,height/24);egg(c,colors[index%colors.length]);}
+  else if(theme==='marksmen'){c.scale(height/13,height/13);pennant(c,index%2?'#4fbc80':white);}
+  else if(theme==='halloween'){c.scale(height/31,height/31);bat(c,index*.25);}
+  else if(theme==='autumn'){c.scale(height/27,height/27);c.rotate(-.7);leaf(c,index%2?'#f0a657':'#cb724b');}
+  else if(theme==='birthday'){c.scale(height/29,height/29);balloon(c,colors[index%colors.length]);}
+  else if(theme==='anniversary')star(c,0,0,height*1.05,index%2?gold:'#f5e6aa');
+  c.restore();
+ }
+ window.KCSeasonalArt=Object.freeze({particle,ornament,headerGlyph});
 })();
