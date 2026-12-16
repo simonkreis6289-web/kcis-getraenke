@@ -1,6 +1,6 @@
 /* Dashboard-Einstellungen werden beim Club gespeichert und direkt zum TV übertragen. */
 (() => {
- const M=window.KCDashboardLayout;let draft=null,stamp='',busy=false,previewClub=null;
+ const M=window.KCDashboardLayout;let draft=null,stamp='',baseline='',busy=false,previewClub=null;
  const host=()=>document.getElementById('dashboard-layout-settings');
  const slotNames={'left-top':'Links oben','left-bottom':'Links unten','right-top':'Rechts oben','right-bottom':'Rechts unten'};
  function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
@@ -296,7 +296,12 @@
   window.KCTabletSync?.status();
   const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');status.tabIndex=-1;frame.append(actions,status);
  }
- function render(){if(previewClub!==null&&previewClub===ACTIVE_CLUB)return;const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify([value,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);if(next===stamp&&draft)return;stamp=next;draft=M.resolve(value).settings;draw();}
+ function render(){if(previewClub!==null&&previewClub===ACTIVE_CLUB)return;const box=host();if(!box)return;const value=typeof dashboardSettings==='undefined'?null:dashboardSettings,next=String(typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB)+'|'+JSON.stringify([value,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);if(next===stamp&&draft)return;
+  // Do not replace the live editor while the user is editing seasonal settings.
+  const editor=box.querySelector('#dashboard-settings-panel-seasonal');
+  if(draft&&stamp.split('|')[0]===next.split('|')[0]&&editor&&!editor.hidden&&
+     (editor.contains(document.activeElement)||JSON.stringify(draft)!==baseline))return;
+  stamp=next;draft=M.resolve(value).settings;draw();baseline=JSON.stringify(draft);}
  function feedback(message){
   const status=document.getElementById('dashboard-layout-status');
   if(status){status.textContent=message;status.focus();}
@@ -323,11 +328,12 @@
    previewClub=null;busy=false;
    if(ACTIVE_CLUB===club){
     stamp=String(club)+'|'+JSON.stringify([dashboardSettings,typeof kcCalendarRevision==='undefined'?0:kcCalendarRevision]);
-    draft=edited;draw();feedback(message);
+    draft=edited;draw();baseline=JSON.stringify(M.resolve(dashboardSettings).settings);feedback(message);
    }else{stamp='';render();}
   }
  }
  async function store(){
+  if(document.activeElement?.type==='number')document.activeElement.blur();
   if(busy||!ACTIVE_CLUB)return false;if(!navigator.onLine){document.getElementById('dashboard-layout-status').textContent='Zum Übertragen der Einstellungen bitte verbinden.';return false;}
   const error=window.KCSeasonalSchedule&&draft.seasonal?window.KCSeasonalSchedule.error(draft.seasonal):'';
   if(error){feedback(error);return false;}

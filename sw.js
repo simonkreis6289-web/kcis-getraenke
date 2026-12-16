@@ -1,11 +1,12 @@
-const CACHE_NAME = 'kcis-cache-v400';
+const CACHE_NAME = 'kcis-cache-v401';
 
 const ASSETS = [
-  './css/seasonal.css?v=20261216-v400',
-  './js/seasonal-schedule.js?v=20261216-v400',
+  './css/seasonal.css?v=20261216-v401',
+  './js/seasonal-schedule.js?v=20261216-v401',
   './js/seasonal-art.js?v=20261216-v400',
-  './js/seasonal-overlay.js?v=20261216-v400',
-  './js/seasonal-settings.js?v=20261216-v400',
+  './js/seasonal-weather.js?v=20261216-v401',
+  './js/seasonal-overlay.js?v=20261216-v401',
+  './js/seasonal-settings.js?v=20261216-v401',
   './js/dashboard-six-days.js?v=20261216-v400',
 
   './css/tablet-workspace.css?v=20261216-v397',
@@ -21,8 +22,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261216-v397',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261216-v400',
-  './js/dashboard-release.js?v=20261216-v400',
+  './js/main-release.js?v=20261216-v401',
+  './js/dashboard-release.js?v=20261216-v401',
   './css/dashboard-seven.css?v=20261216-v399',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

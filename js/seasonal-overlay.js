@@ -1,6 +1,6 @@
 /* Each surface renders its own effects. Only settings and manual start times are shared. */
 (() => {
- const M=window.KCSeasonalSchedule,A=window.KCSeasonalArt;
+ const M=window.KCSeasonalSchedule,A=window.KCSeasonalArt,W=window.KCSeasonalWeather;
  const limits={app:72,tv:90},tau=Math.PI*2;
  const themes={
   winter:['snow'],christmas:['sleigh','santa','snow'],newyear:['rocket'],easter:['rabbit'],marksmen:['walker'],
@@ -46,7 +46,7 @@
  function mount(surface,host=document.body,preview=false){
   if(typeof host?.addEventListener!=='function'||typeof window.addEventListener!=='function')return {update(){},show(){},dispose(){},unlock(){}};
   let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null,headerObserver=null,headerGlyphs=[];
-  let manual=null,active=[],emitters=new Map(),particles=[],decorations=[],drawnAt=0,measureAt=0,scheduleAt=Infinity,audio=null,audioUntil=0,oscillators=new Set(),stopped=false,dirty=true;
+  let manual=null,weather=new Map(),weatherAt=0,active=[],emitters=new Map(),particles=[],decorations=[],drawnAt=0,measureAt=0,scheduleAt=Infinity,audio=null,audioUntil=0,oscillators=new Set(),stopped=false,dirty=true;
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   const clock=()=>!preview?(window.KCSharedClock?.now?.()??Date.now()):Date.now();
   function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
@@ -101,7 +101,7 @@
   function silence(){for(const osc of oscillators)try{osc.stop();}catch{}}
   function refresh(){
    clearTimer();
-   if(stopped||document.hidden){active=[];decorations=[];emitters.clear();particles=[];removeCanvas();silence();return;}
+   if(stopped||document.hidden){active=[];decorations=[];emitters.clear();particles=[];weatherAt=0;removeCanvas();silence();return;}
    const now=clock();
    let change=manual?.until>now?manual.until:Infinity;
    if(manual?.until<=now)manual=null;
@@ -112,13 +112,25 @@
     const device=item[surface];
     if(!item.enabled||!device.enabled||!settings[surface][item.kind])continue;
     const time=M.status(item,now,calendar);change=Math.min(change,time.change);
-    if(time.active&&item.id!==tvTest?.id)active.push({item,device});
+    if(time.active&&item.id!==tvTest?.id&&item.id!==manual?.originalId)active.push({item,device});
    }
    if(tvTest)active.push({
     item:{...tvTest,id:tvTest.id+'-tv-test'},
     device:{...tvTest.tv,interval:Math.min(5,tvTest.tv.interval),random:false,sound:false}
    });
    if(manual)active.push(manual);
+   // Preserve the simulation when unrelated data, time rules or the other device changes.
+   let quota=400;
+   const weatherIds=new Set();
+   for(const {item,device} of active){
+    if(!W?.isWeather(item)||quota<=0)continue;
+    const count=Math.min(quota,device.particleCount);quota-=count;
+    const key=JSON.stringify([item.theme,device,count]);
+    weatherIds.add(item.id);
+    if(weather.get(item.id)?.key!==key)weather.set(item.id,{key,engine:W.create(item.theme,device,count)});
+   }
+   for(const id of weather.keys())if(!weatherIds.has(id))weather.delete(id);
+   if(!weather.size)weatherAt=0;
    const ids=new Set(active.map(({item})=>item.id));
    for(const id of emitters.keys())if(!ids.has(id))emitters.delete(id);
    particles=particles.filter(part=>ids.has(part.item.id));
@@ -140,7 +152,7 @@
   }
   function emit(now){
    for(const {item,device} of active){
-    if(item.kind==='decoration')continue;
+    if(item.kind==='decoration'||W?.isWeather(item))continue;
     if(device.continuous){
      const existing=particles.filter(part=>part.item.id===item.id).length;
      const count=Math.min(device.count,device.limit);
@@ -193,12 +205,12 @@
    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;measureAt=0;}
    if(!rects||now>=measureAt){
     rects=layout(w,h);measureAt=now+650;
-    if(surface==='tv'&&!preview)headerGlyphs=measureHeaderGlyphs(ctx);
+    if(surface==='tv'&&!preview&&active.some(({item})=>!W?.isWeather(item)))headerGlyphs=measureHeaderGlyphs(ctx);
    }
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
    if(surface==='tv'&&!preview){
     const motif=active.find(({item})=>item.id.endsWith('-tv-test'))||decorations[0]||active[0];
-    if(motif)drawHeaderMotif(ctx,headerGlyphs,motif.item.theme,motif.device.opacity);
+    if(motif&&!W?.isWeather(motif.item))drawHeaderMotif(ctx,headerGlyphs,motif.item.theme,motif.device.opacity);
    }
    const crest=document.querySelector('#app-club-crest img')?.getAttribute('src')||'clubbilder/invaliden-schwadron.jpg';
    let budget=180;
@@ -221,6 +233,9 @@
      }
     }
    }
+   const dt=weatherAt?Math.min(.1,Math.max(0,(now-weatherAt)/1000)):0;
+   weatherAt=now;
+   for(const {engine} of weather.values()){engine.step(dt,rects,motion?.matches===true);engine.paint(ctx,rects);}
    particles=particles.filter(part=>now-part.started<part.lifespan);
    emit(now);
    for(const part of particles.slice()){
@@ -244,8 +259,8 @@
     }
    }
    const animatedDecoration=decorations.some(({device})=>device.twinkle&&!motion?.matches);
-   if(particles.length||animatedDecoration)frame=requestAnimationFrame(draw);
-   else if(active.some(({item})=>item.kind==='animation')){
+   if((weather.size&&!motion?.matches)||particles.length||animatedDecoration)frame=requestAnimationFrame(draw);
+   else if(active.some(({item})=>item.kind==='animation'&&!W?.isWeather(item))){
     const next=Math.min(...emitters.values());
     clearTimer();const delay=Math.min(scheduleAt-clock(),next-now);
     timer=setTimeout(refresh,Math.max(15,delay+10));
@@ -254,7 +269,7 @@
   function update(value,events=[],nextScope=''){
    const next=M.normalize(value),nextStamp=JSON.stringify([next,events,nextScope]);
    if(nextStamp===signature)return;
-   if(scope!==nextScope){manual=null;particles=[];emitters.clear();scope=nextScope;silence();}
+   if(scope!==nextScope){manual=null;particles=[];emitters.clear();weather.clear();weatherAt=0;scope=nextScope;silence();}
    else {
     const changed=new Set();
     for(const item of next.entries){
@@ -273,21 +288,25 @@
    manual={item:{...item,id:'seasonal-preview',schedules:[],runUntil:0},device,until:Date.now()+15000};
    emitters.delete('seasonal-preview');particles=particles.filter(p=>p.item.id!=='seasonal-preview');refresh();unlock();
   }
+  function test(item,device){
+   manual=item?{item:{...item,id:item.id+'-app-test'},originalId:item.id,device:M.device(device,item),until:clock()+60000}:null;
+   refresh();
+  }
   function dispose(){
-   stopped=true;clearTimer();stopFrame();removeCanvas();particles=[];decorations=[];emitters.clear();silence();
+   stopped=true;clearTimer();stopFrame();removeCanvas();particles=[];decorations=[];emitters.clear();weather.clear();weatherAt=0;silence();
    window.removeEventListener('resize',invalidate);document.removeEventListener('visibilitychange',refresh);host.removeEventListener('pointerdown',unlock);
-   window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',refresh);
+   window.removeEventListener('pagehide',onHide);window.removeEventListener('pageshow',refresh);motion?.removeListener?.(invalidate);
    if(audio)audio.close()?.catch(()=>{});
   }
-  function onHide(){clearTimer();removeCanvas();particles=[];emitters.clear();silence();}
+  function onHide(){clearTimer();removeCanvas();particles=[];emitters.clear();weatherAt=0;silence();}
   window.addEventListener('resize',invalidate);document.addEventListener('visibilitychange',refresh);
-  window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',refresh);host.addEventListener('pointerdown',unlock);
-  return {update,show,dispose,unlock};
+  window.addEventListener('pagehide',onHide);window.addEventListener('pageshow',refresh);motion?.addListener?.(invalidate);host.addEventListener('pointerdown',unlock);
+  return {update,show,dispose,unlock,test};
  }
  let runtime=null;
  function feed(surface,value,events,scope){
   if(!runtime)runtime=mount(surface);
   runtime.update(value,events,scope);
  }
- window.KCSeasonalOverlay=Object.freeze({mount,feed,unlock:force=>runtime?.unlock(force)});
+ window.KCSeasonalOverlay=Object.freeze({mount,feed,testApp:(item,device)=>runtime?.test?.(item,device),unlock:force=>runtime?.unlock(force)});
 })();

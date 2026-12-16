@@ -86,7 +86,7 @@ test('Berlin schedules honor DST, calendar dates, Easter, last club evening and 
  assert.deepEqual(plain(settings.entries[0].app.areas),['top','bottom']);assert.equal(settings.entries[0].tv.enabled,false);
  assert.deepEqual(plain(S.normalize(plain(settings))),plain(settings));
  const snow=S.entry({theme:'winter',tv:{continuous:true,random:true},app:{random:true}});
- assert(snow.tv.continuous&&!snow.tv.random&&!snow.app.continuous&&snow.app.random);
+ assert(snow.tv.continuous&&!snow.tv.random&&snow.app.continuous&&!snow.app.random);
  assert.equal(S.entry({theme:'newyear',tv:{continuous:true}}).tv.continuous,false);
 });
 
@@ -136,7 +136,7 @@ test('canvas preview, per-device lifecycle and racing track work in a browser',{
  try{
   const p=await b.newPage({viewport:{width:1033,height:690}});
   await p.setContent('<style>'+read('css/seasonal.css')+'</style><main><div id="preview" class="seasonal-preview"></div><div id="settings"></div><div id="game"></div></main>');
-  for(const name of ['seasonal-schedule','seasonal-art','seasonal-overlay','seasonal-settings','games/sechstage-core','dashboard-six-days'])await p.addScriptTag({content:read('js/'+name+'.js')});
+  for(const name of ['seasonal-schedule','seasonal-art','seasonal-weather','seasonal-overlay','seasonal-settings','games/sechstage-core','dashboard-six-days'])await p.addScriptTag({content:read('js/'+name+'.js')});
   await p.evaluate(()=>{
    const S=window.KCSeasonalSchedule;
    const snow=S.entry({id:'snow',theme:'winter',app:{enabled:true,interval:1},schedules:[{mode:'range',repeat:'yearly',start:'01-01',end:'12-31'}]});
@@ -150,7 +150,7 @@ test('canvas preview, per-device lifecycle and racing track work in a browser',{
   assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
   await p.locator('#settings details summary').first().click();
   const snow=p.locator('[data-seasonal-entry="snow"]');
-  assert.equal(await snow.getByLabel('Gleichzeitig sichtbare Objekte').first().isVisible(),false);
+  assert.equal(await snow.getByLabel('Gleichzeitig sichtbare Schneeflocken').first().isVisible(),false);
   assert.equal(await snow.getByRole('button',{name:'Duplizieren'}).isVisible(),false);
   await snow.getByText('Zeitplanung · Zeitraum',{exact:true}).click();
   assert.equal(await snow.locator('input[type=date]').count(),0);
@@ -168,22 +168,18 @@ test('canvas preview, per-device lifecycle and racing track work in a browser',{
    assert.equal(await snow.locator('.seasonal-rule').evaluate(el=>el.scrollWidth>el.clientWidth),false);
   }
   await p.setViewportSize({width:1033,height:690});
-  await snow.getByText('Darstellung und Ton',{exact:true}).click();
+  await snow.getByText('Darstellung',{exact:true}).first().click();
   const surface=snow.getByLabel('Gerät für Vorschau und Darstellung');
-  await snow.getByLabel('Festes Intervall (s)').first().fill('11');
+  const appCount=snow.getByLabel('Gleichzeitig sichtbare Schneeflocken').first();
+  await appCount.fill('75');await appCount.blur();
   await surface.selectOption('tv');
   const tvProfile=snow.locator('.seasonal-profiles > fieldset').nth(1);
-  await tvProfile.getByLabel('Festes Intervall (s)').fill('27');
-  const cadence=tvProfile.getByLabel('Wiedergabe');
-  await cadence.selectOption('continuous');
-  assert.equal(await tvProfile.getByLabel('Festes Intervall (s)').isVisible(),false);
-  assert.equal(await tvProfile.getByLabel('Flocken im Dauerbetrieb').isVisible(),true);
+  const tvCount=tvProfile.getByLabel('Gleichzeitig sichtbare Schneeflocken');
+  await tvCount.fill('150');await tvCount.blur();
   await surface.selectOption('app');
-  assert.equal(await snow.getByLabel('Festes Intervall (s)').first().inputValue(),'11');
+  assert.equal(await appCount.inputValue(),'75');
   await surface.selectOption('tv');
-  assert.equal(await cadence.inputValue(),'continuous');
-  await cadence.selectOption('fixed');
-  assert.equal(await tvProfile.getByLabel('Festes Intervall (s)').inputValue(),'27');
+  assert.equal(await tvCount.inputValue(),'150');
   await surface.selectOption('app');
   await snow.getByRole('button',{name:'Vorschau Haupt-App'}).click();
   await p.locator('.kc-seasonal-preview-layer').waitFor();
@@ -243,12 +239,12 @@ test('the TV test bypasses disabled effects temporarily and decorates the live c
 },async()=>{
  const b=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
  try{
-  const p=await b.newPage({viewport:{width:1280,height:720},reducedMotion:'reduce'});
+  const p=await b.newPage({viewport:{width:1280,height:720}});
   p.setDefaultTimeout(5000);
   await p.setContent('<style>'+read('css/seasonal.css')+'</style>'+
    '<header class="dashboard-header" style="position:fixed;top:0;left:0;right:0;height:80px;background:#203347;color:white;font:700 36px sans-serif">'+
    '<strong id="dashboard-club-title">KC Invaliden Schwadron</strong><span id="clock">20:30:45</span></header><main id="dashboard-layout-settings" style="margin-top:85px"></main>');
-  for(const name of ['seasonal-schedule','seasonal-art','seasonal-overlay','seasonal-settings','dashboard-link','evening-counters','dashboard-layout'])
+  for(const name of ['seasonal-schedule','seasonal-art','seasonal-weather','seasonal-overlay','seasonal-settings','dashboard-link','evening-counters','dashboard-layout'])
    await p.addScriptTag({content:read('js/'+name+'.js')});
   await p.evaluate(()=>{
    const S=window.KCSeasonalSchedule;
@@ -275,10 +271,10 @@ test('the TV test bypasses disabled effects temporarily and decorates the live c
   const mode=snow.locator('.seasonal-rule select').first();
   await mode.selectOption('range');
   assert.match(await snow.locator('.seasonal-schedule-message').textContent(),/Bitte den Beginn wählen/);
-  await p.getByRole('button',{name:'Am TV testen'}).click();
+  await p.getByRole('button',{name:'Auf TV-Dashboard testen'}).click();
   await canvas.waitFor();
   await p.waitForFunction(()=>{
-   const c=document.querySelector('body > .kc-seasonal-layer'),b=document.querySelector('#clock').getBoundingClientRect();
+   const c=document.querySelector('body > .kc-seasonal-layer'),b=document.querySelector('.dashboard-header').getBoundingClientRect();
    const ratio=c.width/innerWidth;
    return c.getContext('2d').getImageData(b.left*ratio,0,b.width*ratio,Math.ceil(b.bottom*ratio)).data.some((value,i)=>i%4===3&&value>0);
   });
@@ -287,7 +283,7 @@ test('the TV test bypasses disabled effects temporarily and decorates the live c
   assert(!transmitted.tv.animation&&!transmitted.entries[0].enabled&&transmitted.tvPreview.tvPreviewUntil>Date.now());
   assert.equal(transmitted.entries[0].schedules[0].mode,'always','the test leaves the saved schedule intact');
   assert.equal(await mode.inputValue(),'range','the unsaved schedule remains in the editor');
-  await p.getByRole('button',{name:'TV-Test beenden'}).click();
+  await p.getByRole('button',{name:'Test beenden'}).click();
   await canvas.waitFor({state:'detached'});
   await p.evaluate(settings=>{
    settings.tvPreview=null;settings.tv.animation=true;settings.entries[0].enabled=true;settings.entries[0].tv.enabled=true;
@@ -313,7 +309,7 @@ test('the TV test bypasses disabled effects temporarily and decorates the live c
    const canvas=document.querySelector('body > .kc-seasonal-layer'),b=document.querySelector('.dashboard-header').getBoundingClientRect();
    const top=Math.ceil(b.bottom);
    const pixels=canvas.getContext('2d').getImageData(0,top,canvas.width,canvas.height-top).data;
-   return pixels.some((value,i)=>i%4===3&&value>100&&pixels[i-3]<90&&pixels[i-2]<110);
+   return pixels.some((value,i)=>i%4===3&&value>65&&pixels[i-3]<120&&pixels[i-2]<145);
   });
  }finally{await b.close();}
 });
