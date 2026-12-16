@@ -8,12 +8,13 @@
   anniversary:['mug','crest','confetti']
  };
  const floorKinds=['rabbit','santa','walker'];
- function drawHeaderMotif(ctx,theme,opacity){
+ function measureHeaderGlyphs(ctx){
+  const glyphs=[];
   const labels=document.querySelectorAll('.dashboard-header #dashboard-club-title,.dashboard-header #clock,.dashboard-header #tv-countdown-time,.dashboard-header #dashboard-lane');
   for(const label of labels){
    const bounds=label.getBoundingClientRect();if(!bounds.width||!bounds.height)continue;
    const style=getComputedStyle(label),size=parseFloat(style.fontSize);if(!size)continue;
-   ctx.save();ctx.globalAlpha=Math.max(.65,opacity/100);
+   ctx.save();
    ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
    const range=document.createRange();
    let index=0;
@@ -26,19 +27,28 @@
      const box=range.getBoundingClientRect();if(!box.width||!box.height)continue;
      const metrics=ctx.measureText(value[i]),baseline=box.top+(metrics.fontBoundingBoxAscent||box.height*.79);
      const top=baseline-(metrics.actualBoundingBoxAscent||size*.66);
-     ctx.save();ctx.translate(box.left+box.width*.5,top);
-     A.headerGlyph(ctx,theme,box.width,size,index++);
-     ctx.restore();
+     glyphs.push({x:box.left+box.width*.5,y:top,width:box.width,size,index:index++});
     }
    }
    ctx.restore();
   }
+  return glyphs;
+ }
+ function drawHeaderMotif(ctx,glyphs,theme,opacity){
+  ctx.save();ctx.globalAlpha=Math.max(.65,opacity/100);
+  for(const glyph of glyphs){
+   ctx.save();ctx.translate(glyph.x,glyph.y);
+   A.headerGlyph(ctx,theme,glyph.width,glyph.size,glyph.index);
+   ctx.restore();
+  }
+  ctx.restore();
  }
  function mount(surface,host=document.body,preview=false){
   if(typeof host?.addEventListener!=='function'||typeof window.addEventListener!=='function')return {update(){},show(){},dispose(){},unlock(){}};
-  let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null,headerObserver=null;
+  let settings=M.normalize(),calendar=[],signature='',scope='',timer=null,frame=null,canvas=null,ctx=null,observer=null,rects=null,headerObserver=null,headerGlyphs=[];
   let manual=null,active=[],emitters=new Map(),particles=[],decorations=[],drawnAt=0,measureAt=0,scheduleAt=Infinity,audio=null,audioUntil=0,oscillators=new Set(),stopped=false,dirty=true;
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const clock=()=>surface==='tv'&&!preview?(window.KCSharedClock?.timerNow?.()??Date.now()):Date.now();
   function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
   function stopFrame(){if(frame!==null)cancelAnimationFrame(frame);frame=null;}
   function removeCanvas(){stopFrame();observer?.disconnect();observer=null;headerObserver?.disconnect();headerObserver=null;canvas?.remove();canvas=null;ctx=null;rects=null;}
@@ -92,7 +102,7 @@
   function refresh(){
    clearTimer();
    if(stopped||document.hidden){active=[];decorations=[];emitters.clear();particles=[];removeCanvas();silence();return;}
-   const now=Date.now();
+   const now=clock();
    let change=manual?.until>now?manual.until:Infinity;
    if(manual?.until<=now)manual=null;
    const tvTest=surface==='tv'?settings.entries.reduce((latest,item)=>item.tvPreviewUntil>now&&(!latest||item.tvPreviewUntil>latest.tvPreviewUntil)?item:latest,null):null;
@@ -169,11 +179,14 @@
    const ratio=Math.min(1.35,window.devicePixelRatio||1,Math.sqrt(2350000/(w*h)));
    const cw=Math.round(w*ratio),ch=Math.round(h*ratio);
    if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;measureAt=0;}
-   if(!rects||now>=measureAt){rects=layout(w,h);measureAt=now+650;}
+   if(!rects||now>=measureAt){
+    rects=layout(w,h);measureAt=now+650;
+    if(surface==='tv'&&!preview)headerGlyphs=measureHeaderGlyphs(ctx);
+   }
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
    if(surface==='tv'&&!preview){
     const motif=active.find(({item})=>item.id.endsWith('-tv-test'))||decorations[0]||active[0];
-    if(motif)drawHeaderMotif(ctx,motif.item.theme,motif.device.opacity);
+    if(motif)drawHeaderMotif(ctx,headerGlyphs,motif.item.theme,motif.device.opacity);
    }
    const crest=document.querySelector('#app-club-crest img')?.getAttribute('src')||'clubbilder/invaliden-schwadron.jpg';
    let budget=180;
@@ -218,7 +231,7 @@
    if(particles.length||animatedDecoration)frame=requestAnimationFrame(draw);
    else if(active.some(({item})=>item.kind==='animation')){
     const next=Math.min(...emitters.values());
-    clearTimer();const delay=Math.min(scheduleAt-Date.now(),next-now);
+    clearTimer();const delay=Math.min(scheduleAt-clock(),next-now);
     timer=setTimeout(refresh,Math.max(15,delay+10));
    }
   }
