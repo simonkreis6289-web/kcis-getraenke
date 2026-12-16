@@ -108,7 +108,21 @@ test('canvas preview, per-device lifecycle and racing track work in a browser',{
   assert.equal(await canvas.count(),1);
   assert.equal(await canvas.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
   await p.locator('#settings details summary').first().click();
-  await p.getByRole('button',{name:'Vorschau Haupt-App'}).first().click();
+  const snow=p.locator('[data-seasonal-entry="snow"]');
+  assert.equal(await snow.getByLabel('Gleichzeitig sichtbare Objekte').first().isVisible(),false);
+  assert.equal(await snow.getByRole('button',{name:'Duplizieren'}).isVisible(),false);
+  await snow.getByText('Darstellung und Ton',{exact:true}).click();
+  const surface=snow.getByLabel('Gerät für Vorschau und Darstellung');
+  await snow.getByLabel('Festes Intervall (s)').first().fill('11');
+  await surface.selectOption('tv');
+  const tvProfile=snow.locator('.seasonal-profiles > fieldset').nth(1);
+  await tvProfile.getByLabel('Festes Intervall (s)').fill('27');
+  await surface.selectOption('app');
+  assert.equal(await snow.getByLabel('Festes Intervall (s)').first().inputValue(),'11');
+  await surface.selectOption('tv');
+  assert.equal(await tvProfile.getByLabel('Festes Intervall (s)').inputValue(),'27');
+  await surface.selectOption('app');
+  await snow.getByRole('button',{name:'Vorschau Haupt-App'}).click();
   await p.locator('.kc-seasonal-preview-layer').waitFor();
   await p.evaluate(()=>{
    window.KCSeasonalSettings.stopPreview();
@@ -126,5 +140,37 @@ test('canvas preview, per-device lifecycle and racing track work in a browser',{
   const track=p.locator('#game canvas');await track.waitFor();
   await p.waitForFunction(()=>document.querySelector('#game canvas').getContext('2d').getImageData(10,10,1,1).data[3]>0);
   assert.match(await p.locator('.six-race-ranking li').first().textContent(),/Team 2.*2 P/);
+ }finally{await b.close();}
+});
+
+test('the taller dashboard header fits with the countdown and keeps the footer on screen',{
+ skip:!process.env.CHROMIUM_PATH&&'Working Chromium required'
+},async()=>{
+ const b=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});
+ try{
+  const p=await b.newPage();
+  const html=read('dashboard.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,'');
+  const layout=read('css/dashboard-layout.css');
+  const previous=layout.replace('padding:11px 14px;gap:12px;min-height:76px','padding:7px 14px;gap:12px;min-height:58px').replace('padding:9px 10px;min-height:70px','padding:7px 10px');
+  for(const [w,h,min] of [[1920,1080,76],[1280,720,76],[900,540,70]]){
+   await p.setViewportSize({width:w,height:h});
+   await p.setContent(html);
+   const stylesheet=await p.addStyleTag({content:previous});
+   const originalHeight=await p.locator('.dashboard-header').evaluate(e=>{
+    document.querySelector('#tv-countdown').style.display='block';
+    return e.getBoundingClientRect().height;
+   });
+   await stylesheet.evaluate((e,css)=>e.textContent=css,layout);
+   const sizes=await p.evaluate(()=>{
+    document.querySelector('#tv-countdown').style.display='block';
+    return [...document.querySelectorAll('.dashboard-header,#tv-countdown,.stage,.dashboard-footer')].map(e=>{
+     const {height,top,bottom}=e.getBoundingClientRect();return {height,top,bottom};
+    });
+   });
+   const [header,timer,stage,footer]=sizes;
+   assert(header.height>=min&&header.height>=originalHeight+4&&header.height<=originalHeight+22,JSON.stringify({w,header,originalHeight}));
+   assert(timer.height>0&&timer.top>=header.top&&timer.bottom<=header.bottom);
+   assert(stage.top>header.bottom&&footer.bottom<=h);
+  }
  }finally{await b.close();}
 });

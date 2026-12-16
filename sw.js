@@ -1,11 +1,11 @@
-const CACHE_NAME = 'kcis-cache-v397';
+const CACHE_NAME = 'kcis-cache-v398';
 
 const ASSETS = [
-  './css/seasonal.css?v=20261216-v397',
+  './css/seasonal.css?v=20261216-v398',
   './js/seasonal-schedule.js?v=20261216-v397',
   './js/seasonal-art.js?v=20261216-v397',
   './js/seasonal-overlay.js?v=20261216-v397',
-  './js/seasonal-settings.js?v=20261216-v397',
+  './js/seasonal-settings.js?v=20261216-v398',
   './js/dashboard-six-days.js?v=20261216-v397',
 
   './css/tablet-workspace.css?v=20261216-v397',
@@ -21,8 +21,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261216-v397',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261216-v397',
-  './js/dashboard-release.js?v=20261216-v397',
+  './js/main-release.js?v=20261216-v398',
+  './js/dashboard-release.js?v=20261216-v398',
   './css/dashboard-seven.css?v=20261216-v397',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

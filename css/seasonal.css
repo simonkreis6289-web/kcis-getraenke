@@ -17,3 +17,22 @@
 .seasonal-actions button,.seasonal-fields button,.seasonal-schedules>button { min-height:44px; font-size:16px; }
 .seasonal-preview { position:relative; height:clamp(185px,32vw,350px); border-radius:10px; overflow:hidden; background:radial-gradient(ellipse at 50% 70%,#3b5f72,#1d3043); }
 .seasonal-active-summary { margin:10px 0; min-height:24px; }
+
+.seasonal-device-switches,.seasonal-add { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; align-items:end; }
+.seasonal-device-switches>fieldset { margin:0; padding:2px 8px; min-width:0; border:1px solid var(--border,#bec9d5); border-radius:8px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.seasonal-device-switches .seasonal-check { flex-direction:row-reverse; gap:5px; }
+.seasonal-add { grid-template-columns:repeat(2,minmax(0,1fr)) auto; }
+.seasonal-add button { min-height:44px; }
+.seasonal-entry > summary { padding:5px 7px; }
+.seasonal-entry-status { color:var(--muted,#536579); }
+.seasonal-editor { margin-top:6px; }
+.seasonal-editor>.seasonal-fields { align-items:end; }
+.seasonal-editor>.seasonal-fields>fieldset { display:flex; flex-wrap:wrap; gap:0 12px; padding:0 8px; }
+.seasonal-editor>.seasonal-fields>fieldset .seasonal-check { gap:5px; white-space:nowrap; }
+.seasonal-section { min-width:0; border-top:1px solid var(--border,#bec9d5); }
+.seasonal-section > summary { font-size:clamp(16px,1.65vw,20px); }
+.seasonal-section[open] > summary { margin-bottom:5px; }
+.seasonal-profiles { display:block; }
+.seasonal-profiles>[hidden],.seasonal-preview[hidden],.seasonal-active-summary[hidden] { display:none!important; }
+.seasonal-actions .seasonal-field { flex:1 1 190px; }
+@media(max-width:520px) { .seasonal-add { grid-template-columns:1fr 1fr; }.seasonal-add button { grid-column:1/-1; } }
