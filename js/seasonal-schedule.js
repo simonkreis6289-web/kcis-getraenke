@@ -91,7 +91,7 @@
    if(rule.mode==='instant'){const begin=at(start,rule.time);return [[begin,begin+rule.minutes*60000]];}
    if(rule.mode==='evening'){
     const previous=events.filter(event=>event?.type==='kegeln'&&parse(event.date)&&event.date<start).reduce((latest,event)=>event.date>latest?event.date:latest,'');
-    if(previous&&(events.some(event=>event?.type==='kegeln'&&parse(event.date)&&event.date>=start)||previous>=addDays(start,-rule.daysBefore)))return [[at(previous),at(addDays(previous,1))]];
+    if(previous)return [[at(previous),at(addDays(previous,1))]];
     return [[at(addDays(start,-rule.daysBefore)),at(start)]];
    }
    let end=start;

@@ -67,6 +67,7 @@ test('Berlin schedules honor DST, calendar dates, Easter, last club evening and 
  assert.equal(status({mode:'range',repeat:'easter',easterOffset:-2,easterDays:4},'2027-03-26T16:00:00Z').active,true);
  const club=[{type:'kegeln',date:'2026-11-27'},{type:'kegeln',date:'2026-12-04'},{type:'tour',date:'2026-12-08'}];
  assert.equal(status({mode:'evening',start:'2026-12-11',daysBefore:14},'2026-12-04T20:00:00Z',club).active,true);
+ assert.equal(status({mode:'evening',start:'2026-12-11',daysBefore:3},'2026-12-04T20:00:00Z',club).active,true);
  assert.equal(status({mode:'evening',start:'2026-12-11',daysBefore:14},'2026-12-05T20:00:00Z',club).active,false);
  assert.equal(status({mode:'evening',start:'2026-12-11',daysBefore:14},'2026-12-05T20:00:00Z',[]).active,true);
  const manual=S.entry({schedules:[{mode:'manual'}],runUntil:now+60000});

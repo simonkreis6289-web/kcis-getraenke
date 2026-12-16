@@ -5521,6 +5521,7 @@ function openActiveGame(el) {
 }
 
 function showSideTab(mainKey, subKey, el) {
+  if(subKey!=='dashboard')window.KCSeasonalSettings?.stopPreview();
   if(mainKey==='logbuch'||mainKey==='strafen'&&subKey==='strafen-statistik')mainKey='auswertung';
   if(mainKey==='organisation'&&subKey==='gruppen')subKey='sitzordnung';
   if(mainKey==='auswertung'&&subKey==='logbuch')window.KCLogbookApp?.show();else window.KCLogbookApp?.hide();
@@ -5576,6 +5577,7 @@ document.querySelector('.side-nav')?.classList.remove('menu-open');
 
 // Rückwärtskompatibilität, falls irgendwo noch alte onclicks stehen
 function showMainTab(mainKey, el) {
+  if(mainKey!=='verwaltung')window.KCSeasonalSettings?.stopPreview();
   toggleSideMenu(mainKey);
 }
 
