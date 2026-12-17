@@ -160,3 +160,15 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
  .stage-controls #game-select{max-width:24vw}
  .stage-controls .tag{font-size:9px}
 }
+
+/* V402: payment belongs to the individual drink row, not just the footer.
+   Keep the regular consumption amount and the payment independently aligned. */
+#drinks.has-drink-payments .listrow {
+ display:flex;gap:4px;
+}
+#drinks.has-drink-payments .listrow .name {flex:1;min-width:0;text-overflow:ellipsis}
+#drinks.has-drink-payments .listrow .value {text-align:right;font-variant-numeric:tabular-nums;flex:none}
+#drinks .drink-payment {
+ flex:none;text-align:right;white-space:nowrap;color:#16763b;font-size:.81em;font-weight:800;
+ font-variant-numeric:tabular-nums;
+}

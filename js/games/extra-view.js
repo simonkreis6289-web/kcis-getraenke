@@ -249,7 +249,7 @@ function renderExtraGameBoard(s,{controls='',slatColor,dashboard=false,playerCol
    return '<article'+(globalThis.window?.KCPlayerRows?.row?.(n)||'')+' class="extra-fence-row'+(next?' extra-fence-next-thrower':'')+'" style="'+playerStyle+'"'+(next?' aria-current="true" aria-label="'+esc(n)+' · Als Nächstes am Wurf"':'')+'><div class="extra-fence-name"><strong>'+esc(n)+'</strong></div>'+
     '<div class="extra-fence" style="--fence-slats:'+s.config.slats+';--fence-groups:'+Math.ceil(s.config.slats/5)+'" aria-label="'+s.scores[n]+' von '+s.config.slats+' Latten">'+Array.from({length:Math.ceil(s.config.slats/5)},(_,group)=>{
      const size=Math.min(5,s.config.slats-group*5);
-     const width=dashboard&&size<5?' style="--fence-group-size:'+size+'"':'';
+     const width=size<5?' style="--fence-group-size:'+size+'"':'';
      return '<span class="extra-fence-group" aria-hidden="true"'+width+'>'+Array.from({length:size},(_,offset)=>slat(group*5+offset)).join('')+'</span>';
     }).join('')+'</div>'+
     '<div class="extra-fence-count"><b'+(globalThis.window?.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+' / '+s.config.slats+'</b><small>Latten</small></div>'+

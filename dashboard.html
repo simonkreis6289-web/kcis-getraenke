@@ -232,11 +232,11 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
 header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:4px;padding:3px 10px;min-width:115px}#tv-countdown .timer-time{font-size:29px}#tv-countdown .timer-label{font-size:9px}}
 </style>
 <style id="kc-dashboard-termine-v166">.kc-next-events{display:flex;gap:14px;flex-wrap:wrap;margin-top:5px;font-size:clamp(11px,.9vw,15px);font-weight:700;color:#f9d78c}.kc-next-events span{white-space:nowrap}</style><style id="kc-haus-tv-v168">.haus-tv-schnaps-row{background:#fff2b7!important}.haus-tv-schnaps{display:inline-block;border-radius:999px;padding:2px 9px;background:#e2b24c;color:#302200;font-size:.7em;font-weight:900;white-space:nowrap}.haus-tv-winner{font-size:1.3em;font-weight:900;margin:10px 0;text-align:center}</style><link rel="stylesheet" href="css/dashboard-header.css?v=20261216-v397">
-<link rel="stylesheet" href="css/dashboard-layout.css?v=20261216-v398">
+<link rel="stylesheet" href="css/dashboard-layout.css?v=20261217-v402">
 <link rel="stylesheet" href="css/dashboard-tannenbaum.css?v=20261216-v397">
 <link rel="stylesheet" href="css/cash-overview.css?v=20261216-v397">
 <link rel="stylesheet" href="css/club-content.css?v=20261216-v397">
-<link rel="stylesheet" href="css/extra-games.css?v=20261216-v400">
+<link rel="stylesheet" href="css/extra-games.css?v=20261217-v402">
 <link rel="stylesheet" href="css/penalty-table.css?v=20261216-v397">
 <link rel="stylesheet" href="css/evening-counters.css?v=20261216-v397">
 <link rel="stylesheet" href="css/seasonal.css?v=20261216-v401">
@@ -278,7 +278,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/evening-counter-view.js?v=20261216-v397"></script>
 <script src="js/seasonal-schedule.js?v=20261216-v401"></script>
 <script src="js/seasonal-art.js?v=20261216-v400"></script>
-<script src="js/seasonal-weather.js?v=20261216-v401"></script>
+<script src="js/seasonal-weather.js?v=20261217-v402"></script>
 <script src="js/seasonal-overlay.js?v=20261216-v401"></script>
 <script src="js/dashboard-layout.js?v=20261216-v397"></script>
 <script src="js/dashboard-link.js?v=20261216-v397"></script>
@@ -293,7 +293,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/games/additional-core.js?v=20261216-v397"></script>
 <script src="js/games/additional-view.js?v=20261216-v397"></script>
 <script src="js/games/expansion-core.js?v=20261216-v397"></script><script src="js/stock-chart.js?v=20261216-v397"></script><script src="js/game-headings.js?v=20261216-v397"></script><script src="js/games/expansion-view.js?v=20261216-v397"></script>
-<script src="js/games/extra-core.js?v=20261216-v397"></script><script src="js/games/extra-view.js?v=20261216-v400"></script>
+<script src="js/games/extra-core.js?v=20261216-v397"></script><script src="js/games/extra-view.js?v=20261217-v402"></script>
 <script src="js/games/individual-core.js?v=20261216-v397"></script><script src="js/games/individual-view.js?v=20261216-v397"></script>
 <script src="js/game-rules.js?v=20261216-v400"></script>
 <link rel="stylesheet" href="css/starter-draw.css?v=20261216-v397"><script src="js/starter-draw.js?v=20261216-v397"></script>
@@ -327,7 +327,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261216-v399">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261216-v401"></script>
+<script src="js/dashboard-release.js?v=20261217-v402"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -367,6 +367,20 @@ window.addEventListener('offline',()=>status(tvDirect?'Tablet direkt · Firebase
 window.addEventListener('online',()=>{if(clubId){status('Internet wieder da · Synchronisierung läuft …',false,true);void pollState(connectionEpoch)}});
 
 function list(id,rows,format,empty){const box=$(id);box.replaceChildren();box.style.gridTemplateRows=rows.length?`repeat(${rows.length},minmax(0,1fr))`:"1fr";box.style.setProperty("--list-font",rows.length>18?"11px":rows.length>14?"12px":rows.length>10?"13px":"clamp(13px,1.08vw,17px)");if(!rows.length){const x=document.createElement('div');x.className='empty';x.textContent=empty;box.append(x)}for(const r of rows){const line=document.createElement('div'),n=document.createElement('span'),v=document.createElement('span');line.className='listrow'+(r.settled?' paid-guest':'');n.className='name';n.textContent=r.name;if(r.playerColor)line.style.backgroundColor=window.KCPlayerColors.tint(r.playerColor);if(id==='gutters'&&r.person)n.prepend(buyThrowIndicators(r.person));v.className='value';v.textContent=format(r);line.append(n,v);box.append(line)}}
+function decorateDrinkRows(rows){
+ const box=$('drinks'),lines=box.querySelectorAll('.listrow'),hasPayments=rows.some(r=>r.paid>0);
+ box.classList.toggle('has-drink-payments',hasPayments);
+ if(!hasPayments)return;
+ rows.forEach((r,i)=>{
+  if(r.paid<=0)return;
+  const paid=document.createElement('span'),amount=fmt.format(r.paid);
+  paid.className='drink-payment';
+  paid.textContent='bez. '+amount;
+  paid.title='Bereits bezahlt: '+amount;
+  paid.setAttribute('aria-label',paid.title);
+  lines[i]?.insertBefore(paid,lines[i].querySelector('.value'));
+ });
+}
 function decorateGutterRows(rows,leaders){
  const lines=$('gutters').querySelectorAll('.listrow');
  rows.forEach(({name,count},index)=>{
@@ -699,7 +713,7 @@ function paint(){window.KCSeasonalOverlay?.feed('tv',state?.dashboardSettings?.s
   return {name:p.name,amount:Number.isFinite(amount)?amount:0,playerColor:rowColor('fines',p)};
  }).sort((a,b)=>b.amount-a.amount);
  
- list('drinks',drinkRows,r=>fmt.format(r.amount)+(r.settled?' · bezahlt '+fmt.format(r.paid):''),'Keine Personen geladen');list('fines',fineRows,r=>fmt.format(r.amount),'Keine Personen geladen');decorateFineRows(fineRows,people,kings);
+ list('drinks',drinkRows,r=>fmt.format(r.amount),'Keine Personen geladen');decorateDrinkRows(drinkRows);list('fines',fineRows,r=>fmt.format(r.amount),'Keine Personen geladen');decorateFineRows(fineRows,people,kings);
  $('drinks-total').textContent=fmt.format(drinkRows.reduce((a,x)=>a+x.amount,0));$('drinks-paid-total').textContent=fmt.format(drinkRows.reduce((a,x)=>a+x.paid,0));$('fines-total').textContent=fmt.format(fineRows.reduce((a,x)=>a+x.amount,0));
  list('gutters',counts.sort((a,b)=>b.count-a.count).map(x=>({...x,person:visible.find(p=>p.name===x.name)||{}})),r=>r.count+' ×','Noch keine Gossen');
  decorateGutterRows(counts,kings);
