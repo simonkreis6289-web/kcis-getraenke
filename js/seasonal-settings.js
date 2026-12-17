@@ -252,7 +252,11 @@
       [['size','Größe (%)',25,200],['opacity','Deckkraft (%)',5,100],['intensity','Dichte (%)',1,100],['speed','Geschwindigkeit der Lichter (%)',25,250]];
      const snowfall=item.kind==='animation'&&item.theme==='winter';
      const count=item.kind==='animation'?input(box,'Objekte pro Durchlauf','number',device.count,value=>device.count=value,1,32):null;
-     for(const [key,title,min,max] of numbers)input(box,title,'number',device[key],value=>device[key]=value,min,max);
+     for(const [key,title,min,max] of numbers){
+      // Keep the existing opacity field on disk; expose inverse transparency for fireworks.
+      if(key==='opacity'&&item.kind==='animation'&&item.theme==='newyear')input(box,'Transparenz (%) · 0 = deckend','number',100-device.opacity,value=>device.opacity=100-value,0,100);
+      else input(box,title,'number',device[key],value=>device[key]=value,min,max);
+     }
      if(item.kind==='animation'){
       const fixed=input(box,'Festes Intervall (s)','number',device.interval,value=>device.interval=value,1,900);
       const min=input(box,'Minimales Intervall (s)','number',device.minInterval,value=>{device.minInterval=value;max.min=value;if(device.maxInterval<value){device.maxInterval=value;max.value=value;}},1,900);

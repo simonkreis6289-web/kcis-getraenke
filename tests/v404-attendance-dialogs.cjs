@@ -7,10 +7,11 @@ const read=file=>fs.readFileSync(file,'utf8');
 test('attendance and arrival dialog sizing is main-app-only and versioned for offline updates',()=>{
  const html=read('getraenke-abrechnung.html'),sw=read('sw.js');
  for(const asset of ['css/app-readability.css','js/main-release.js']){
-  assert(html.includes(asset+'?v=20261217-v404'));
-  assert(sw.includes('./'+asset+'?v=20261217-v404'));
+  const reference=html.match(new RegExp(asset.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\?v=[0-9]+-v[0-9]+'))?.[0];
+  assert(reference);assert(sw.includes('./'+reference));
  }
- assert.match(sw,/kcis-cache-v404/);
+ const release=read('js/main-release.js').match(/version: '[0-9]+-([0-9]+)'/)[1];
+ assert(sw.includes("kcis-cache-v"+release+"'"));
  for(const file of ['dashboard.html','dashboard-compat.html','wurfstation.html','getraenkestation.html'])assert(!read(file).includes('app-readability.css'));
 });
 

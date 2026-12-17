@@ -34,8 +34,8 @@
   }
   return glyphs;
  }
- function drawHeaderMotif(ctx,glyphs,theme,opacity){
-  ctx.save();ctx.globalAlpha=Math.max(.65,opacity/100);
+ function drawHeaderMotif(ctx,glyphs,theme,opacity,exactOpacity=false){
+  ctx.save();ctx.globalAlpha=exactOpacity?opacity/100:Math.max(.65,opacity/100);
   for(const glyph of glyphs){
    ctx.save();ctx.translate(glyph.x,glyph.y);
    A.headerGlyph(ctx,theme,glyph.width,glyph.size,glyph.index);
@@ -210,7 +210,7 @@
    ctx.setTransform(ratio,0,0,ratio,0,0);ctx.clearRect(0,0,w,h);
    if(surface==='tv'&&!preview){
     const motif=active.find(({item})=>item.id.endsWith('-tv-test'))||decorations[0]||active[0];
-    if(motif&&!W?.isWeather(motif.item))drawHeaderMotif(ctx,headerGlyphs,motif.item.theme,motif.device.opacity);
+    if(motif&&!W?.isWeather(motif.item))drawHeaderMotif(ctx,headerGlyphs,motif.item.theme,motif.device.opacity,motif.item.theme==='newyear'&&motif.item.kind==='animation');
    }
    const crest=document.querySelector('#app-club-crest img')?.getAttribute('src')||'clubbilder/invaliden-schwadron.jpg';
    let budget=180;
@@ -252,8 +252,8 @@
     ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
     if(floorKinds.includes(type)||type==='sleigh')ctx.scale(direction,1);
     if(['leaf','confetti','snow'].includes(type))ctx.rotate(relative*tau+part.x*4);
-    ctx.globalAlpha=device.opacity/100*Math.min(1,(1-p)/.12)*(.45+.55*device.intensity/100);
-    A.particle(ctx,type,relative,motion?.matches?0:age/125,palette,crest,device.extra,surface==='tv');ctx.restore();
+    ctx.globalAlpha=device.opacity/100*Math.min(1,(1-p)/.12)*(type==='rocket'?1:.45+.55*device.intensity/100);
+    A.particle(ctx,type,relative,motion?.matches?0:age/125,palette,crest,device.extra,surface==='tv',device.intensity);ctx.restore();
     if(type==='rabbit'&&device.extra&&!motion?.matches&&age>900&&now-part.eggAt>1700&&x>box.x&&x<box.x+box.w){
      part.eggAt=now;put(part.item,device,part.area,now,'egg',[x-direction*20,y+26]);
     }
