@@ -183,7 +183,7 @@ export async function startWurfStation(){
     choose(kranz?'kranz':'pins',kranz?undefined:draft.pins.slice());
    },{disabled:!draft.pins.length});
    hit.className='station-primary wurf-hit';board.append(hit);
-   if(['hektik','duell'].includes(turn.key)){
+   if(['hektik','duell','swingerclub'].includes(turn.key)){
     const vorbei=button('Vorbeigeworfen',()=>choose('vorbei'));
     vorbei.className='wurf-rack-miss';board.append(vorbei);
    }

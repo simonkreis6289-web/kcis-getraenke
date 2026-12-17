@@ -141,3 +141,11 @@ test('actual Swinger Club Kranz button uses its physical rack rule without an un
  const s=db.root().swingerclubState;assert.equal(s.history.at(-1).kind,'kranz');assert.deepEqual(s.history.at(-1).physicalThrow,{kind:'kranz',pins:8});assert.equal(db.root().eveningCounters.wreaths,1);assert.equal(db.root().eveningCounters.nines,0);assert.equal(db.root().eveningCounters.pins,8);
  await a.c.indAction('swingerclub','undo');assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.root().eveningCounters.throws,0);
 });
+test('actual Swinger Club Vorbeigeworfen button persists a neutral zero and undo reverses only the throw counter',async()=>{
+ const root=initial();root.currentEveningStartedAt=day;root.dartsState={active:false};root.persons.push({...copy(root.persons[0]),name:'C'});root.persons.forEach((p,i)=>p.tisch=i%2?'T2':'T1');
+ const db=database({[rootPath]:root}),a=fullApp(db);await a.select();await a.c.indStart('swingerclub');assert(a.c.indGet('swingerclub').active);assert(await a.c.KCSharedSync.waitForUpload());
+ const button=[...a.document.querySelectorAll('#tab-swingerclub button')].find(b=>b.textContent==='Vorbeigeworfen');assert(button);assert(!button.disabled);
+ const before=copy(db.root()),standing=copy(before.swingerclubState.standing);await a.run(button.getAttribute('onclick'));assert(await a.c.KCSharedSync.waitForUpload());
+ const after=db.root(),s=after.swingerclubState;assert.equal(s.history.at(-1).kind,'vorbei');assert.deepEqual(s.history.at(-1).physicalThrow,{kind:'vorbei',pins:0});assert.equal(s.pairThrows,1);assert.deepEqual(s.standing,standing);assert.equal(s.pairs[0].points,0);assert.equal(after.eveningCounters.throws,1);assert.equal(after.eveningCounters.gutters,0);assert.equal(after.eveningCounters.pins,0);assert.deepEqual(after.persons.map(p=>p.strafen),before.persons.map(p=>p.strafen));assert.equal(after.personalThrows.throughs?.counts?.A||0,0);
+ await a.c.indAction('swingerclub','undo');assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.root().eveningCounters.throws,0);assert.equal(db.root().swingerclubState.pairThrows,0);
+});

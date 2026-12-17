@@ -647,3 +647,43 @@ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fenc
  html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-price {grid-area:price}
  html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence {grid-area:fence;min-height:28px;margin:3px 0;gap:4px}
 }
+
+/* Swingerclub TV: full stage with current bowling lane, teams and accumulated player scores. */
+.tv-board .swinger-tv-board{height:100%;margin:0;padding:9px;min-height:0;box-sizing:border-box;display:flex;flex-direction:column;gap:8px;overflow:hidden;background:#142a39;color:#fff4d8;border-radius:12px;border:1px solid #536e79;font-size:var(--swinger-tv-font,17px)}
+.swinger-tv-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;padding:0 4px}
+.swinger-tv-head h3{margin:0;font-size:1.55em;color:#ffde9a}
+.swinger-tv-last{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#273e49;border:1px solid #8a9b91;border-radius:8px;padding:5px 9px;color:#ffe9bb}
+.swinger-tv-last small{font-size:.8em}.swinger-tv-last b{font-size:1.14em}.swinger-tv-last>span{font-size:.76em;color:#8ee4a4}
+.swinger-tv-arena{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.92fr);gap:8px;min-height:0;flex:1}
+.swinger-tv-lane-card,.swinger-tv-pairs,.swinger-tv-ranking{min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px;border:1px solid #526b79;border-radius:9px;overflow:hidden;background:#1a3445}
+.swinger-tv-current{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;color:#ffdd94;text-align:center;flex:none;overflow-wrap:anywhere}
+.swinger-tv-current>small{font-size:.82em;color:#c5d6e0}.swinger-tv-current>strong{font-size:1.8em;line-height:1.06}.swinger-tv-current>strong small{font-size:.47em}
+.swinger-tv-person{display:flex;align-items:center;gap:5px;min-width:0;color:#eaf3fa;border-left:3px solid var(--swinger-person);padding-left:4px;line-height:1.15;overflow-wrap:anywhere}
+.swinger-tv-person img,.swinger-tv-person .avatar,.swinger-tv-person .seat-avatar{width:1.55em!important;height:1.55em!important;min-width:1.55em!important;object-fit:cover;border-radius:50%}
+.swinger-tv-person.is-thrower{color:#ffe59f;font-weight:900}.swinger-tv-current .swinger-tv-person{font-size:1.35em;border:0;padding:0}
+.swinger-tv-lane{position:relative;flex:1;min-height:0;margin:0 5px 5px;border:3px solid #72553b;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(90deg,rgba(102,61,24,.13) 0 1px,transparent 1px 11%),linear-gradient(180deg,#bd8d4e,#e3bc7d 42%,#c79a5c);box-shadow:inset 0 0 28px #5c371c66}
+.swinger-tv-lane:before,.swinger-tv-lane:after{content:'';position:absolute;top:0;bottom:0;width:5%;background:#293b43;border-right:2px solid #70553b;border-left:2px solid #70553b}.swinger-tv-lane:before{left:0}.swinger-tv-lane:after{right:0}
+.swinger-tv-rack{position:absolute;top:8%;left:10%;right:10%;height:43%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:4%;justify-items:center;align-items:center;transform:rotate(0deg);z-index:2}
+.swinger-tv-pin{position:relative;width:65%;max-width:38px;height:90%;max-height:58px;border-radius:45% 45% 34% 34%;background:linear-gradient(90deg,#c7d0cf,#fffef2 35%,#fdfbf0 68%,#b5bfc0);box-shadow:1px 4px 4px #68472388;display:grid;place-items:end center;color:#263743;min-height:0}
+.swinger-tv-pin:before{content:'';position:absolute;top:28%;left:7%;right:7%;height:11%;border-radius:40%;background:#b93730}.swinger-tv-pin b{position:absolute;bottom:9%;font-size:.76em}.swinger-tv-pin.is-down{opacity:.30;transform:rotate(65deg) scale(.8);box-shadow:none}
+.swinger-tv-ball{position:absolute;z-index:3;left:50%;top:84%;width:38px;height:38px;max-width:18%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 34% 25%,#8caab9,#26495d 36%,#102535 67%,#091522);box-shadow:3px 6px 6px #62401f88}
+.swinger-tv-standing{position:absolute;bottom:3%;left:10%;right:10%;background:#162b38d9;color:#fff4d6;text-align:center;border-radius:6px;padding:3px;font-size:.8em;z-index:4}
+.swinger-tv-lane.shot .swinger-tv-ball{animation:swinger-roll 1.05s ease-in-out both}.swinger-tv-lane.shot-miss .swinger-tv-ball{animation:swinger-miss 1.05s ease-in-out both}.swinger-tv-lane.shot-gutter .swinger-tv-ball{animation:swinger-gutter 1.05s ease-in-out both}
+@keyframes swinger-roll{0%{top:84%;opacity:1}72%{top:30%;transform:translate(-50%,-50%) scale(.78);opacity:1}100%{top:11%;transform:translate(-50%,-50%) scale(.62);opacity:0}}
+@keyframes swinger-miss{0%{top:84%;left:50%}85%{top:17%;left:84%;opacity:1}100%{top:9%;left:87%;opacity:0}}
+@keyframes swinger-gutter{0%{top:84%;left:50%}40%{left:6%;opacity:1}100%{top:9%;left:6%;opacity:0}}
+.swinger-tv-pairs h4,.swinger-tv-ranking h4{margin:0;padding:7px 8px;font-size:1.15em;color:#f6dfa6;background:#233f52;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.swinger-tv-pairs>div{display:grid;grid-template-rows:repeat(var(--swinger-teams),minmax(0,1fr));gap:4px;flex:1;min-height:0;padding:0 5px 5px;overflow:auto}
+.swinger-tv-pair{display:flex;flex-direction:column;justify-content:center;gap:2px;border-radius:6px;background:#233f52;color:#f5f8fc;min-width:0;min-height:0;border-left:3px solid #6b93ab;padding:3px 6px}
+.swinger-tv-pair.is-current{background:#3a4b3b;border:1px solid #ecc779;border-left:3px solid #ecc779}.swinger-tv-pair>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:3px}.swinger-tv-pair>div:first-child>b{font-size:1.22em;color:#fff2c7;white-space:nowrap}.swinger-tv-pair small{font-size:.75em;color:#d6e1e9}
+.swinger-tv-pair-names{display:flex;flex-direction:column;gap:2px}.swinger-tv-pair-names .swinger-tv-person{font-size:.91em}.swinger-tv-progress{height:4px;border-radius:10px;overflow:hidden;background:#405562;flex:none}.swinger-tv-progress i{display:block;height:100%;background:#e2c47d}
+.swinger-tv-ranking ol{list-style:none;padding:0 5px 5px;margin:0;flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--swinger-players),minmax(0,1fr));gap:3px;overflow:auto}.swinger-tv-ranking li{display:flex;align-items:center;gap:4px;border-radius:5px;background:#253f50;padding:2px 6px;min-height:0}.swinger-tv-ranking li.is-current{background:#4b503b;color:#ffdf91}.swinger-tv-ranking li .swinger-tv-person{flex:1}.swinger-tv-ranking li b{font-size:1.18em;white-space:nowrap}.swinger-tv-ranking li small{color:#ffdc91;font-size:.7em}
+@media(prefers-reduced-motion:reduce){.swinger-tv-lane.shot .swinger-tv-ball,.swinger-tv-lane.shot-miss .swinger-tv-ball,.swinger-tv-lane.shot-gutter .swinger-tv-ball{animation:none}}
+.swinger-tv-rounds{max-height:30%;overflow:auto;flex:none;color:#f5dc9d;font-size:.85em}.swinger-tv-rounds summary{cursor:pointer;min-height:22px}.swinger-tv-rounds .ind-table-scroll{max-height:160px;overflow:auto}.swinger-tv-rounds .ind-table{color:#17233d;background:#fff}.swinger-tv-rounds th,.swinger-tv-rounds td{font-size:14px;padding:4px 6px}
+.swinger-tv-board.is-dense .swinger-tv-pair{padding:1px 5px;gap:0}
+.swinger-tv-board.is-dense .swinger-tv-pair-names{flex-direction:row;flex-wrap:wrap;gap:1px 4px;line-height:1.03}
+.swinger-tv-board.is-dense .swinger-tv-pair-names .seat-avatar{display:none}
+.swinger-tv-board.is-dense .swinger-tv-progress{height:3px;margin-top:1px}
+.swinger-tv-rack{height:49%;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2%;left:5%;right:5%}
+.swinger-tv-pin{width:80%;max-width:34px}
+.swinger-tv-pin[data-pin="9"]{grid-column:3;grid-row:1}.swinger-tv-pin[data-pin="8"]{grid-column:2;grid-row:2}.swinger-tv-pin[data-pin="7"]{grid-column:4;grid-row:2}.swinger-tv-pin[data-pin="4"]{grid-column:1;grid-row:3}.swinger-tv-pin[data-pin="5"]{grid-column:3;grid-row:3}.swinger-tv-pin[data-pin="6"]{grid-column:5;grid-row:3}.swinger-tv-pin[data-pin="2"]{grid-column:2;grid-row:4}.swinger-tv-pin[data-pin="3"]{grid-column:4;grid-row:4}.swinger-tv-pin[data-pin="1"]{grid-column:3;grid-row:5}

@@ -131,7 +131,7 @@
   if(req.action!=='throw')throw Error('Ungültige Spielaktion.');
   if(!physical(s.gameKey))return null;
   const board=['swingerclub','hektik','duell'].includes(s.gameKey)?s.standing:pins;
-  if(['hektik','duell'].includes(s.gameKey)&&req.kind==='vorbei')return {kind:'vorbei',pins:0,knocked:[]};
+  if(['hektik','duell','swingerclub'].includes(s.gameKey)&&req.kind==='vorbei')return {kind:'vorbei',pins:0,knocked:[]};
   if(req.kind==='miss')return {kind:'miss',pins:0,knocked:[]};
   if(req.kind==='gosse')return {kind:'gosse',pins:0,knocked:[]};
   if(['swingerclub','hektik','duell'].includes(s.gameKey)&&req.kind==='kranz'){if(board.length!==9)throw Error('Kranz ist nur ins volle Bild möglich.');return {kind:'kranz',pins:8,knocked:board.filter(n=>n!==5)};}
