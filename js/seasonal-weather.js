@@ -8,7 +8,7 @@
   const g=c.getContext('2d');g.translate(32,32);
   if(winter){
    g.lineCap='round';g.lineJoin='round';
-   for(const [color,width] of [['#496579',5.3],['#f5fbff',2.9]]){
+   for(const [color,width] of [['#34566f',7],['#ffffff',4.1]]){
     g.strokeStyle=color;g.lineWidth=width;g.beginPath();
     for(let i=0;i<6;i++){
      g.save();g.rotate(i*TAU/6);g.moveTo(0,0);g.lineTo(0,-25);
@@ -40,11 +40,11 @@
   let phase='fall',phaseTime=0,elapsed=0,gust=0,gustSign=1,cycle=0,initialized=false,previous=null;
   function reset(p,box,area,initial){
    const variation=device.sizeVariation/100,sv=device.speedVariation/100;
-   p.area=area;p.size=(winter?19:31)*device.size/100*rand(1-variation*.85,1+variation);
+   p.area=area;p.size=(winter?21:31)*device.size/100*rand(1-variation*.85,1+variation);
    p.x=rand(0,box.w);p.y=initial?rand(0,box.h):-p.size;
    p.vy=(winter?52:80)*device.speed/100*rand(1-sv*.85,1+sv);
    p.angle=rand(0,TAU);p.spin=rand(-1.5,1.5);p.phase=rand(0,TAU);
-   p.wave=rand(.4,2.4);p.drift=rand(-1,1)*device.wind*.75;p.alpha=rand(.72,1)*device.opacity/100;
+   p.wave=rand(.4,2.4);p.drift=rand(-1,1)*device.wind*.75;p.alpha=rand(winter ? .84 : .72,1)*device.opacity/100;
    p.variant=Math.floor(rand(0,winter?6:21));p.alive=true;p.age=0;p.wait=0;
    if(!initial&&Math.random()<device.wind/350){
     p.x=p.drift<0?box.w+p.size:-p.size;p.y=rand(0,box.h*.65);p.drift=(p.x<0?1:-1)*Math.max(15,Math.abs(p.drift));
@@ -144,7 +144,7 @@
      }
      ctx.lineTo(...point(a.length-1));ctx.lineTo(b.w,b.h);ctx.closePath();
      const g=ctx.createLinearGradient(0,b.h-device.snowHeight,0,b.h);g.addColorStop(0,'#fff');g.addColorStop(1,'#d7e8f4');
-     ctx.fillStyle=g;ctx.globalAlpha=.92;ctx.fill();ctx.strokeStyle='#9fb7cb';ctx.lineWidth=1;ctx.stroke();
+     ctx.fillStyle=g;ctx.globalAlpha=.48;ctx.fill();ctx.globalAlpha=.65;ctx.strokeStyle='#9fb7cb';ctx.lineWidth=1;ctx.stroke();
     }
     for(const p of flakes.concat(leaves)){
      if(!p.alive||p.area!==area)continue;

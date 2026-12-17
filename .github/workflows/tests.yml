@@ -44,7 +44,7 @@ jobs:
       - run: npm run build:tv
       - run: git diff --exit-code -- dashboard-compat.html tv-compat
       - run: node --test tests/v239-dashboard-layout.cjs tests/v240-dashboard-rotation.cjs tests/v253-tiberius-turns.cjs
-      - run: node --test tests/v355-browser.cjs tests/v394-tresor-dashboard.cjs tests/v395-tresor-effects.cjs tests/v396-vault-wheel.cjs tests/v397-race-vault-seasonal.cjs tests/v401-seasonal-weather.cjs
+      - run: node --test tests/v355-browser.cjs tests/v394-tresor-dashboard.cjs tests/v395-tresor-effects.cjs tests/v396-vault-wheel.cjs tests/v397-race-vault-seasonal.cjs tests/v401-seasonal-weather.cjs tests/v402-small-visuals.cjs
         env:
           CHROMIUM_PATH: /usr/bin/google-chrome
           PLAYWRIGHT_MODULE: playwright

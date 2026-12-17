@@ -593,3 +593,57 @@ th.player-start-slot,td.player-start-slot{text-align:left}
 .abschreibung-name.solo-player-label>small,
 .extra-fence-name.solo-player-label::after {grid-column:2}
 .extra-fence-name.solo-player-label>strong::before {content:none}
+
+/* V402 – main app only. Keep the player column, all slats and both values visible. */
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fences {
+ --fence-columns:minmax(0,clamp(170px,25%,240px)) minmax(0,1fr) 4.7em 5.0em;
+ container-name:app-fence;container-type:inline-size;
+ grid-template-columns:minmax(0,1fr);overflow-x:visible;min-width:0;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-row {
+ min-width:0;height:auto;min-height:60px;column-gap:8px;
+ border-left-width:5px;font-size:clamp(16px,1.8vw,20px);
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-row.extra-fence-next-thrower {
+ border-width:1px 1px 1px 5px;border-top-color:#c8d2e3;border-right-color:#c8d2e3;border-bottom-color:#c8d2e3;box-shadow:none;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-name {
+ border-left:0!important;font-size:inherit;padding-left:1.35em!important;min-width:0;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-name>strong {
+ font-size:inherit;line-height:1.15;white-space:nowrap;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-name .solo-player-avatar {
+ width:1.65em;height:1.65em;margin-right:.05em;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-next-thrower .extra-fence-name::after {
+ font-size:.72em;margin-top:1px;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence {
+ display:flex;gap:5px;max-width:none;min-height:36px;margin:6px 0;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-group {
+ display:flex;flex:var(--fence-group-size,5) 1 0;gap:2px;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence i {flex:1}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-count b,
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-price {font-size:1.12em}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-price {padding-right:7px}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-heading {
+ align-items:center;gap:12px;margin:0 0 8px;flex-wrap:wrap;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-last {
+ flex-direction:row;flex-wrap:wrap;gap:5px 10px;min-width:0;max-width:100%;padding:5px 9px;
+}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-last small {font-size:14px}
+html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-last b {font-size:22px}
+@container app-fence (max-width:740px) {
+ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-row {
+  grid-template-columns:minmax(0,1fr) 4.7em 5em;grid-template-areas:"name count price" "fence fence fence";
+  padding:4px 8px;gap:2px 6px;min-height:74px;
+ }
+ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-name {grid-area:name}
+ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-count {grid-area:count}
+ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence-price {grid-area:price}
+ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fence {grid-area:fence;min-height:28px;margin:3px 0;gap:4px}
+}
