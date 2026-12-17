@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kcis-cache-v405';
+const CACHE_NAME = 'kcis-cache-v406';
 
 const ASSETS = [
   './js/dashboard-spiral.js?v=20261217-v403',
@@ -11,17 +11,18 @@ const ASSETS = [
   './js/game-rules.js?v=20261217-v403',
   './css/extra-games.css?v=20261217-v403',
   './js/games/extra-view.js?v=20261217-v402',
+  './js/games/plusminus.js?v=20261217-v406',
   './css/seasonal.css?v=20261216-v401',
-  './js/seasonal-schedule.js?v=20261217-v405',
-  './js/seasonal-art.js?v=20261217-v405',
+  './js/seasonal-schedule.js?v=20261217-v406',
+  './js/seasonal-art.js?v=20261217-v406',
   './js/seasonal-weather.js?v=20261217-v402',
-  './js/seasonal-overlay.js?v=20261217-v405',
-  './js/seasonal-settings.js?v=20261217-v405',
+  './js/seasonal-overlay.js?v=20261217-v406',
+  './js/seasonal-settings.js?v=20261217-v406',
   './js/dashboard-six-days.js?v=20261216-v400',
 
   './css/tablet-workspace.css?v=20261216-v397',
   './css/thrower-picker.css?v=20261216-v397',
-  './css/app-readability.css?v=20261217-v404',
+  './css/app-readability.css?v=20261217-v406',
   './css/las-vegas-app.css?v=20261216-v397',
   './css/header-settlement.css?v=20261216-v397',
   './js/tablet-workspace.js?v=20261216-v397',
@@ -30,10 +31,10 @@ const ASSETS = [
   './',
   './manifest.json',
   './css/player-scoreboards.css?v=20261216-v397',
-  './js/app-layout.js?v=20261216-v397',
+  './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261217-v405',
-  './js/dashboard-release.js?v=20261217-v405',
+  './js/main-release.js?v=20261217-v406',
+  './js/dashboard-release.js?v=20261217-v406',
   './css/dashboard-seven.css?v=20261216-v399',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

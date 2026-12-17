@@ -39,6 +39,13 @@
       }
       // Las Vegas keeps one row per team and readable round values; its own
       // scroll wrapper handles a long round catalog without shrinking text.
+      // The four arithmetic operators are narrow separators, not full-width
+      // data columns. Preserve the equation in one player row; its wrapper
+      // handles truly narrow phones, just as the booking matrices do.
+      if (table.classList.contains('plusminus-table') && table.closest('#tab-plusminus')) {
+        table.dataset.appReflow = 'false';
+        continue;
+      }
       if (table.classList.contains('vegas-table')) {
         table.dataset.appReflow = 'false';
         continue;
