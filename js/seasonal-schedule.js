@@ -82,7 +82,7 @@
   return {enabled:value.enabled===true,areas:position.length?position:fallback,
    count:integer(value.count,1,32,entry.theme==='winter'?16:3),limit:integer(value.limit,1,48,entry.theme==='winter'?36:8),
    interval,continuous,random:!continuous&&value.random===true,minInterval,maxInterval:integer(value.maxInterval,minInterval,900,30),
-   size:integer(value.size,25,200,100),speed:integer(value.speed,25,250,100),opacity:integer(value.opacity,5,100,75),
+   size:integer(value.size,25,200,100),speed:integer(value.speed,25,250,100),opacity:integer(value.opacity,!decoration&&entry.theme==='newyear'?0:5,100,75),
    duration:integer(value.duration,2,90,12),direction:['left','right','both'].includes(value.direction)?value.direction:'both',
    intensity:integer(value.intensity,1,100,60),sound:value.sound===true,twinkle:value.twinkle===true,
    extra:value.extra!==false};
