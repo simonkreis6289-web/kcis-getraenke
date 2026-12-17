@@ -249,10 +249,11 @@
      const numbers=item.kind==='animation'?
       [['limit','Gleichzeitig sichtbare Objekte',1,48],['size','Größe (%)',25,200],['speed','Geschwindigkeit (%)',25,250],
        ['opacity','Deckkraft (%)',5,100],['intensity','Intensität (%)',1,100],['duration','Dauer pro Objekt (s)',2,90]]:
-      [['size','Größe (%)',25,200],['opacity','Deckkraft (%)',5,100],['intensity','Dichte (%)',1,100],['speed','Geschwindigkeit der Lichter (%)',25,250]];
+      [['size','Größe (%)',25,200],['opacity','Deckkraft (%)',5,100],['intensity','Dichte (%)',1,100],['speed','Animationsgeschwindigkeit (%)',25,250]];
      const snowfall=item.kind==='animation'&&item.theme==='winter';
      const count=item.kind==='animation'?input(box,'Objekte pro Durchlauf','number',device.count,value=>device.count=value,1,32):null;
      for(const [key,title,min,max] of numbers){
+      if(item.kind==='decoration'&&item.theme==='winter'&&key==='speed')continue;
       // Keep the existing opacity field on disk; expose inverse transparency for fireworks.
       if(key==='opacity'&&item.kind==='animation'&&item.theme==='newyear')input(box,'Transparenz (%) · 0 = deckend','number',100-device.opacity,value=>device.opacity=100-value,0,100);
       else input(box,title,'number',device[key],value=>device[key]=value,min,max);
@@ -282,7 +283,7 @@
       }
       const extra={christmas:'Zusätzlich Schneefall',easter:'Ostereier fallen lassen',marksmen:'Schützenfestzug mit Fahnen'}[item.theme];
       if(extra)check(box,extra,device.extra,value=>device.extra=value);
-     }else check(box,'Lichter sanft animieren',device.twinkle,value=>device.twinkle=value);
+     }else if(item.theme!=='winter')check(box,'Dekoration sanft animieren',device.twinkle,value=>device.twinkle=value);
      }
      const positions=group(box,'Anzeigebereiche');
      for(const [area,title] of Object.entries(M.areas)){

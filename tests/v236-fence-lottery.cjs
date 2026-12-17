@@ -35,7 +35,7 @@ test('arithmetic signs sit between the five throw columns in app and TV while ea
  const a=await app();await a.c.startPlusminusGame();a.c.choosePlusminusSlot(2);await a.c.applyPlusminusThrow(7);assert(await a.c.KCSharedSync.waitForUpload());const d=tv(a.db);
  for(const doc of [a.document]){
   const table=doc.querySelector('.plusminus-table,.tv-plusminus');assert(table);
-  assert.deepEqual([...table.querySelectorAll('thead th')].map(x=>x.textContent),['Spieler','①','+','②','−','③','×','④','÷','⑤','Ergebnis']);
+  assert.deepEqual([...table.querySelectorAll('thead th')].map(x=>x.textContent),['Spieler','1','+','2','−','3','×','4','÷','5','Ergebnis']);
   const first=table.querySelector('tbody tr');assert.equal(first.children.length,11);assert.deepEqual([...first.querySelectorAll('.pm-operator')].map(x=>x.textContent),['+','−','×','÷']);
   const player=[...table.querySelectorAll('tbody tr')].find(r=>r.firstElementChild.textContent==='A');assert.equal(player.children[5].textContent,'7');
  }
