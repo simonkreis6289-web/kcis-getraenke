@@ -220,6 +220,7 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
  const g=window.KCClubGames,key=s.gameKey,current=g.current(key==='abschreibung'&&abschreibungFrame?.holding?abschreibungFrame.before:s),escape=clubGameEscape,money=clubGameMoney;
  const last=s.history.findLast(e=>e.action==='throw');
  let phase='',body='',visual='',impact='',turnDetail='',showTurn=true;
+ if(dashboard&&key==='swingerclub')return renderSwingerTvBoard(s,{playerColor,avatar});
  if(['hektik','boesesieben','lasvegas','duell'].includes(key))return renderNewClubBoard(s,{controls,dashboard,playerColor,avatar,teamColor});
  if(key==='abschreibung'){
   phase='Runde '+s.round;
@@ -348,4 +349,24 @@ function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar,te
   if(last?.roundOutcome){const r=last.roundOutcome;board+='<aside class="club-game-impact"><strong>'+(r.failed?'Runde verloren · Halbierung':'Runde gesichert')+'</strong><b>'+r.before+' → '+r.after+'</b><small>'+r.calculation.map(esc).join(' · ')+'</small></aside>';}
  }
  return '<section class="ind-board extra-board club-game-board new-club-game" data-extra-game="'+key+'"><div class="ind-turn extra-turn">'+(s.active?'🎳 '+esc(current)+' · '+phase:'Spiel beendet')+'</div>'+controls+board+'<p class="ind-help">'+esc(g.summary(key,s.config))+'</p></section>';
+}
+
+/* A TV-only view: lane, pair standings and the actual individual game totals. */
+function renderSwingerTvBoard(s,{playerColor,avatar}={}){
+ const g=window.KCClubGames,esc=clubGameEscape,current=g.current(s),last=s.history.findLast(e=>e.action==='throw');
+ const active=s.active&&s.phase!=='pairs',teams=s.pairs||[],activeTeam=active?teams[s.index]:null,standing=s.standing||g.pins;
+ const person=(n,withAvatar=true)=>'<span class="swinger-tv-person'+(current===n?' is-thrower':'')+'" style="--swinger-person:'+(/^#[0-9a-f]{6}$/i.test(playerColor?.(n)||'')?playerColor(n):'#7395b4')+'">'+(withAvatar&&avatar?avatar(n).outerHTML:'')+'<span data-dashboard-player="'+esc(n)+'">'+esc(n)+'</span></span>';
+ const shown=active?[...teams.slice(s.index),...teams.slice(0,s.index)]:teams;
+ const lastText=last?(last.kind==='vorbei'?'Vorbeigeworfen':last.kind==='gosse'?'Gosse':last.kind==='miss'?'Durchgeworfen':last.kind==='kranz'?'Kranz · '+last.pins+' Holz':last.pins+' Holz'):'';
+ const rack='<div class="swinger-tv-rack" aria-label="'+standing.length+' stehende Kegel">'+[9,8,7,4,5,6,2,3,1].map(n=>'<span class="swinger-tv-pin'+(standing.includes(n)?'':' is-down')+'" data-pin="'+n+'" aria-label="Kegel '+n+(standing.includes(n)?' steht':' gefallen')+'"><b>'+n+'</b></span>').join('')+'</div>';
+ const stateTitle=s.finished?'Spiel beendet':s.phase==='pairs'?'Partnerwechsel · Runde '+s.round:'Runde '+s.round+' / '+s.config.rounds;
+ const currentMarkup=activeTeam?'<div class="swinger-tv-current"><small>Team '+(s.index+1)+' · Wurf '+(s.pairThrows+1)+' / '+s.config.throws+'</small><div>'+person(current)+'</div><strong>'+activeTeam.points+' <small>Holz</small></strong></div>':s.finished?'<div class="swinger-tv-current"><small>Sieger</small><strong>'+s.winners.map(esc).join(' · ')+'</strong></div>':'<div class="swinger-tv-current"><small>Neue Paare bilden</small><strong>'+s.splitPairs.map(t=>t.names.map(esc).join(' + ')).join(' / ')+'</strong></div>';
+ const pairRows=shown.map(pair=>{const index=teams.indexOf(pair),isActive=pair===activeTeam,used=s.finished||s.phase==='pairs'||index<s.index?s.config.throws:isActive?s.pairThrows:0;
+  return '<article class="swinger-tv-pair'+(isActive?' is-current':'')+'"><div><small>Team '+(index+1)+(pair.names.length===1?' · Einzelteam':'')+'</small><b>'+pair.points+' <small>Holz</small></b></div><div class="swinger-tv-pair-names">'+pair.names.map(n=>person(n)).join('')+'</div><div class="swinger-tv-progress" aria-label="'+used+' von '+s.config.throws+' Würfen"><i style="width:'+(used/s.config.throws*100)+'%"></i></div></article>';
+ }).join('');
+ const names=s.players.slice().sort((a,b)=>(s.scores[b]||0)-(s.scores[a]||0));
+ const ranking=names.map(n=>{const points=s.scores[n]||0,rank=s.loserGroups.find(x=>x.names.includes(n))?.rank,win=s.finished&&s.winners.includes(n);return '<li'+(n===current?' class="is-current"':'')+'>'+person(n,false)+'<b>'+points+'</b>'+(s.finished&&(win||rank)?'<small>'+(win?'🏆':rank+'. V')+'</small>':'')+'</li>';}).join('');
+ const lastMarkup=last?'<div class="swinger-tv-last"><small>Letzter Wurf · '+esc(last.name)+'</small><b>'+esc(lastText)+'</b>'+(last.kind==='vorbei'?'<span>Keine Wurfstrafe</span>':'')+'</div>':'';
+ const detail=s.pairRounds.length?'<details class="swinger-tv-rounds"><summary>Rundendetails · '+s.pairRounds.length+'</summary>'+clubGameTable(s,[...s.pairRounds.map(r=>'R'+r.round),'Gesamt'],n=>s.pairRounds.map(r=>'<td>'+r.teams.find(t=>t.names.includes(n)).points+'</td>').join('')+'<td><strong>'+s.scores[n]+'</strong></td>')+'</details>':'';
+ return '<section class="ind-board extra-board club-game-board swinger-tv-board'+(teams.length>=6?' is-dense':'')+'" data-extra-game="swingerclub" data-shot="'+esc(last?.id||'')+'" data-shot-kind="'+esc(last?.kind||'')+'" style="--swinger-teams:'+Math.max(1,teams.length)+';--swinger-players:'+Math.max(1,s.players.length)+'"><div class="swinger-tv-head"><h3>'+esc(stateTitle)+'</h3>'+lastMarkup+'</div><div class="swinger-tv-arena"><div class="swinger-tv-lane-card">'+currentMarkup+'<div class="swinger-tv-lane">'+rack+'<span class="swinger-tv-ball" aria-hidden="true"></span><span class="swinger-tv-standing">'+standing.length+' / 9 stehen noch</span></div></div><section class="swinger-tv-pairs"><h4>Teams · '+(s.phase==='pairs'?'letzte Runde':'diese Runde')+'</h4><div>'+pairRows+'</div></section><section class="swinger-tv-ranking"><h4>Gesamt · Holz</h4><ol>'+ranking+'</ol></section></div>'+detail+'</section>';
 }

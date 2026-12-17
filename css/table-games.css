@@ -122,3 +122,55 @@
 .tg-tv-board .tg-table-scroll td:nth-child(2){text-align:center;vertical-align:middle}
 .tg-tv-board .tg-table-scroll td:nth-child(2) .bj-tv-playing-card{margin:2px auto}
 @media(max-width:800px){.tg-tv-board .bj-tv-playing-card{width:70px;min-height:99px;padding:6px}.tg-tv-board .bj-tv-card-center{font-size:30px}.tg-tv-board .bj-tv-card-corner{font-size:20px}.tg-tv-board .bj-tv-card-value{font-size:10px}}
+
+/* Glücksspirale: larger, tablet-specific score and throw controls; Blackjack stays unchanged. */
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-board h3 {font-size:24px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-turn {font-size:23px;padding:12px 14px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-turn small,
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-turn>b {font-size:18px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-team {padding:12px;min-width:0}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-team-top>strong {font-size:20px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-team-top>b {font-size:30px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-team-top small,
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-names {font-size:19px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-team .tg-progress {height:12px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-booking .tg-pinpad .pinpad-btn {font-size:26px;min-width:57px;min-height:53px}
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-booking button,
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-rounds>summary,
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-rounds td,
+html[data-kc-application="main"] #gluecksspirale-board .tg-spiral-rounds th,
+html[data-kc-application="main"] #gluecksspirale-board .tg-loser-summary,
+html[data-kc-application="main"] #gluecksspirale-board .tg-team-result {font-size:18px}
+
+/* TV: full-height, illuminated spiral race with a legible, synchronized team scoreboard. */
+.tg-tv-board .tg-spiral-tv {height:100%;min-height:0;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;color:#fff4d4;background:#0d2032;border-radius:12px;padding:10px;overflow:hidden}
+.spiral-tv-top {display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:0 0 auto;padding:2px 4px}
+.tg-spiral-tv .spiral-tv-top h3 {color:#f4d38b;margin:0;font-size:clamp(16px,1.35vw,25px);flex:1 1 190px}
+.tg-spiral-tv .tg-spiral-turn {flex:1 1 250px;margin:0;padding:7px 10px;background:#233b4d;color:#fff4d4;border:1px solid #ba9455;font-size:clamp(15px,1.5vw,25px);gap:3px 8px}
+.tg-spiral-tv .tg-spiral-turn small,.tg-spiral-tv .tg-spiral-turn>b {color:#efdbb1;font-size:clamp(12px,1.05vw,19px)}
+.spiral-tv-last {display:flex;flex-direction:column;align-items:flex-end;justify-content:center;padding:5px 10px;border-radius:8px;color:#ffe8b0;background:#342e26;border:1px solid #ac8952;font-size:clamp(15px,1.4vw,25px);gap:2px}
+.spiral-tv-last small {font-size:.67em;color:#e5cc99}
+.spiral-tv-arena {display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;flex:1;min-height:0}
+.spiral-tv-track {min-width:0;min-height:0;position:relative;margin:0;border:1px solid #6c715d;border-radius:11px;background:radial-gradient(ellipse at center,#254a60 0%,#142e43 48%,#0b1726 100%);overflow:hidden}
+.spiral-tv-canvas {position:absolute;width:100%;height:100%;top:0;left:0;inset:0;pointer-events:none}
+.tg-spiral-tv .tg-spiral-teams {grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--spiral-rows),minmax(0,1fr));gap:5px;min-height:0;overflow:auto}
+.tg-spiral-tv .tg-spiral-team {display:flex;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box;min-height:0;padding:4px 8px;color:#e7edf5;background:#1a3043;border-color:var(--spiral-color);border-left-width:5px;border-radius:8px}
+.tg-spiral-tv .tg-spiral-current {background:#334638;box-shadow:inset 0 0 0 1px #e4c881;border-top-color:#e4c881;border-right-color:#e4c881;border-bottom-color:#e4c881}
+.tg-spiral-tv .tg-spiral-team-top {align-items:center;gap:5px}
+.tg-spiral-tv .tg-spiral-team-top>strong {min-width:0;flex:1;display:flex;align-items:center;gap:6px;color:#f5e3b5;font-size:var(--spiral-tv-font,18px)}
+.tg-spiral-tv .tg-spiral-team-top>b {color:#fff;font-size:calc(var(--spiral-tv-font,18px)*1.4)}
+.tg-spiral-tv .tg-spiral-team-top small {color:#c6d6e0;font-size:.57em}
+.spiral-tv-token {display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.42em;height:1.42em;line-height:1;background:var(--spiral-color);border:1px solid #e8f0f7;color:#fff;border-radius:50%;font-weight:900}
+.tg-spiral-tv .tg-spiral-names {font-size:var(--spiral-tv-font,18px);margin:0;line-height:1.12;white-space:normal;overflow-wrap:anywhere;color:#f5f8fc}
+.tg-spiral-tv .tg-progress {height:5px;flex:none;background:#354f5d;margin-top:3px}
+.tg-spiral-tv .tg-team-result {font-size:calc(var(--spiral-tv-font,18px)*.8);margin:0;color:#ffdc80}
+.tg-spiral-tv .tg-loser-summary {flex:0 0 auto;display:flex;gap:6px;flex-wrap:wrap;margin:0;color:#ffe2a4;font-size:13px}
+.tg-spiral-tv .tg-loser-summary>div {border-color:#576774;background:#182c3f;color:#f5e3b5;flex:1}
+.tg-spiral-tv .tg-spiral-rounds {flex:0 0 auto;margin:0;max-height:35%;overflow:auto;color:#f4deb2}
+.tg-spiral-tv .tg-spiral-rounds>summary {min-height:24px;font-size:14px}
+.tg-spiral-tv .tg-spiral-rounds .tg-rounds {max-height:180px;overflow:auto}
+@media (max-width:900px){.spiral-tv-arena{gap:5px;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.tg-tv-board .tg-spiral-tv{padding:5px;gap:5px}.tg-spiral-tv .tg-spiral-team{padding:3px 5px}.tg-spiral-tv .tg-spiral-teams{gap:3px}}
+.tg-spiral-tv.is-dense .tg-spiral-team {padding:2px 6px;gap:0}
+.tg-spiral-tv.is-dense .tg-spiral-team-top>strong,.tg-spiral-tv.is-dense .tg-spiral-names {line-height:1.04}
+.tg-spiral-tv.is-dense .tg-progress {height:3px;margin-top:1px}
+.tg-spiral-tv.is-dense .spiral-tv-token {width:1.25em;height:1.25em}
