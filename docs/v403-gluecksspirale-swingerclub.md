@@ -10,3 +10,5 @@
 - `v403-spiral-swinger.cjs`: 3 Tests inkl. Browser bei 1920×1080, 1280×720 und Tablet 1033 CSS-Pixeln, 4 bzw. 8 Teams, Bewegung/Endposition und Wiederholungsfreiheit, neutrales Vorbeigeworfen sowie Wurfstation-Validierung.
 - `v335-physical-throws.cjs`: neue Integration prüft echten App-Button, persistierten neutralen Wurf, Statistik, keine Strafänderung und Undo.
 - Kompatibilitätsbuild und Syntaxprüfung erfolgreich; echte Lenovo-/Samsung-Hardware nicht verfügbar.
+
+- Kompatibilitätsprüfung V233: Teamnummer optisch separat, bestehender Teamname unverändert; aktuelle Teamreihenfolge und geteilte Verliererränge bleiben erhalten.

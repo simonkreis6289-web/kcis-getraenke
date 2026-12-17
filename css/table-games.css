@@ -157,7 +157,7 @@ html[data-kc-application="main"] #gluecksspirale-board .tg-team-result {font-siz
 .tg-spiral-tv .tg-spiral-team {display:flex;flex-direction:column;justify-content:center;gap:2px;box-sizing:border-box;min-height:0;padding:4px 8px;color:#e7edf5;background:#1a3043;border-color:var(--spiral-color);border-left-width:5px;border-radius:8px}
 .tg-spiral-tv .tg-spiral-current {background:#334638;box-shadow:inset 0 0 0 1px #e4c881;border-top-color:#e4c881;border-right-color:#e4c881;border-bottom-color:#e4c881}
 .tg-spiral-tv .tg-spiral-team-top {align-items:center;gap:5px}
-.tg-spiral-tv .tg-spiral-team-top>strong {min-width:0;display:flex;align-items:center;gap:6px;color:#f5e3b5;font-size:var(--spiral-tv-font,18px)}
+.tg-spiral-tv .tg-spiral-team-top>strong {min-width:0;flex:1;display:flex;align-items:center;gap:6px;color:#f5e3b5;font-size:var(--spiral-tv-font,18px)}
 .tg-spiral-tv .tg-spiral-team-top>b {color:#fff;font-size:calc(var(--spiral-tv-font,18px)*1.4)}
 .tg-spiral-tv .tg-spiral-team-top small {color:#c6d6e0;font-size:.57em}
 .spiral-tv-token {display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.42em;height:1.42em;line-height:1;background:var(--spiral-color);border:1px solid #e8f0f7;color:#fff;border-radius:50%;font-weight:900}
