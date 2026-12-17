@@ -70,3 +70,32 @@ html[data-kc-application="main"] .start-review-dialog .modal-actions button { mi
  html[data-kc-application="main"] .start-review-dialog .modal-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
  html[data-kc-application="main"] .start-review-dialog .modal-actions button { min-height:48px;font-size:16px; }
 }
+
+/* V404: tablet touch dialogs, scoped to attendance and arrival only.
+   Override the generic 26rem modal width without changing global scaling. */
+html[data-kc-application="main"] #attendance-status-modal .modal { --attendance-dialog-width: 740px; }
+html[data-kc-application="main"] #arrival-modal .modal { --attendance-dialog-width: 660px; }
+html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal {
+ width:min(100%,var(--attendance-dialog-width));max-width:100%;
+ max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);
+ padding:clamp(16px,3vw,30px);box-sizing:border-box;overflow-y:auto;
+}
+html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) h3 { font-size:32px;line-height:1.2;margin:0 0 10px; }
+html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal-sub { font-size:22px;line-height:1.4;margin-bottom:20px; }
+html[data-kc-application="main"] #attendance-status-modal .attendance-status-grid { gap:16px; }
+html[data-kc-application="main"] #attendance-status-modal .attendance-choice { min-height:136px;padding:16px 10px;gap:12px;font-size:23px;min-width:0; }
+html[data-kc-application="main"] #attendance-status-modal .attendance-choice-icon { font-size:48px; }
+html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal-btns { gap:14px; }
+html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal-btns button { min-height:64px;font-size:23px;line-height:1.25; }
+html[data-kc-application="main"] #arrival-modal .modal-check { min-height:60px;font-size:24px;gap:16px;margin-bottom:16px; }
+html[data-kc-application="main"] #arrival-modal #arrival-now-check { width:32px;height:32px;flex:0 0 32px;cursor:pointer; }
+html[data-kc-application="main"] #arrival-modal .modal-input-row label { display:block;font-size:22px;margin-bottom:8px; }
+html[data-kc-application="main"] #arrival-modal #arrival-time-input { min-height:60px;font-size:24px;box-sizing:border-box; }
+@media(max-width:560px) {
+ html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) h3 { font-size:27px; }
+ html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal-sub { font-size:19px;margin-bottom:16px; }
+ html[data-kc-application="main"] #attendance-status-modal .attendance-status-grid { gap:10px; }
+ html[data-kc-application="main"] #attendance-status-modal .attendance-choice { min-height:76px;font-size:19px;padding:12px; }
+ html[data-kc-application="main"] #attendance-status-modal .attendance-choice-icon { font-size:34px; }
+ html[data-kc-application="main"] :is(#attendance-status-modal,#arrival-modal) .modal-btns button { min-height:54px;font-size:20px; }
+}
