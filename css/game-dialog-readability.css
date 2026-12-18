@@ -1,0 +1,253 @@
+/* V409: game-only touch dialogs in the main app. No global zoom or TV/station styling.
+   The same sizing tokens are used by the shared Kranz, throw and legacy game pickers. */
+html[data-kc-application="main"] :is(
+  .kc-kranz-dialog:not(.kc-thrower-dialog),
+  .game-throw-dialog-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal,
+  .haus-modal-card
+) {
+  --gd-width: 720px;
+  --gd-padding: 26px;
+  --gd-gap: 12px;
+  --gd-heading: 32px;
+  --gd-text: 22px;
+  --gd-action: 64px;
+  --gd-number: 36px;
+  --gd-key: 86px;
+  width: min(var(--gd-width),100%);
+  max-width: min(var(--gd-width),calc(100vw - 32px)) !important;
+  max-height: calc(100vh - 40px);
+  max-height: calc(100dvh - 40px);
+  box-sizing: border-box;
+  padding: var(--gd-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: var(--gd-text);
+  line-height: 1.4;
+}
+
+html[data-kc-application="main"] .modal-overlay:is(#table-assignment-modal,#sechs-assignment-modal,#kranz-modal,#buy-throw-modal,#loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal {
+  --gd-width: 860px;
+}
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(h2,h3) {
+  font-size: var(--gd-heading);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* Shared action, form and player controls. Scope via the game dialog selector rather
+   than changing the generic modal or body styles. */
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.modal-sub,.kranz-picker-help,.modal-input-row label,p:not(.rules-source):not(.rules-sync-status),li) {
+    font-size: var(--gd-text);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.modal-btns,.modal-actions,.profile-actions,.tg-actions) {
+    display: flex;
+    gap: var(--gd-gap);
+    flex-wrap: wrap;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.modal-cancel,.modal-ok,.primary-btn,.secondary-btn,.kranz-picker-cancel,.haus-modal-cancel,
+        .team-btn,.kc-avatar-option,.quick-penalty-person-btn) {
+    min-height: var(--gd-action);
+    font-size: var(--gd-text);
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-width: 0;
+    max-width: 100%;
+    touch-action: manipulation;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) .modal-input-row {
+    flex-wrap: wrap;
+    gap: var(--gd-gap);
+    margin-bottom: 16px;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) .modal-input-row label { white-space: normal; }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea) {
+    min-height: var(--gd-action);
+    font-size: var(--gd-text);
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(input[type="checkbox"],input[type="radio"]) { width: 26px;height: 26px; }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.kc-avatar-picker,.persons-grid) {
+    grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr));
+    gap: var(--gd-gap);
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) .kc-avatar-option { min-height: 120px;padding: 12px; }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) .kc-avatar-image { width: 62px;height: 62px; }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.kranz-value-grid,.tannenbaum-number-grid,.darts-number-grid,.haus-modal-grid,.pinpad-grid) { gap: var(--gd-gap); }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.kranz-value-btn,.tannenbaum-number-grid button,.darts-number-grid button,.haus-modal-option,.pinpad-btn) {
+    min-height: var(--gd-key);
+    font-size: var(--gd-number);
+    line-height: 1.15;
+    min-width: 0;
+    white-space: normal;
+    touch-action: manipulation;
+  }
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) .kranz-value-grid .kranz-value-btn span { font-size: 15px; }
+
+/* All numeric Kranz choices retain the existing selection order and value set.
+   Only a lone last key is centered; 11-item and full-row grids flow normally. */
+html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) > p { margin: 8px 0 18px;font-size: var(--gd-text); }
+html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices { grid-template-columns: repeat(3,minmax(0,1fr));gap: var(--gd-gap);margin-bottom: 18px; }
+html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices .kranz-value-btn:last-child { grid-column: auto; }
+html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices .kranz-value-btn:last-child:nth-child(3n+1) { grid-column: 2; }
+html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices strong { width: 60px;height: 60px;font-size: var(--gd-number);box-sizing: border-box; }
+
+/* Phone-style throw keypad used by Hausnummer, Darts, Tannenbaum, Lotterie,
+   Tiberius and +-×÷ correction. Larger numbers and specials; no change to in-game strips. */
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad { width: 100%;max-width: none;margin: 8px 0 0; }
+html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card {
+  --gd-width: 860px;--gd-heading:34px;--gd-number:44px;--gd-key:104px;
+}
+@media (max-height: 760px) {
+  html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card { --gd-key:96px; }
+}
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card :is(.game-pinpad-numbers,.game-pinpad-specials) { gap: var(--gd-gap); }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad .gi-throw { min-height: var(--gd-key);font-size: var(--gd-number);gap: 4px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pin-circle { width: 64px;height: 64px;font-size: var(--gd-number);box-sizing:border-box; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pin-caption { font-size: 12px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-specials .gi-throw { min-height: var(--gd-key); }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-specials strong { font-size: 34px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-specials small { font-size: 19px; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-extras button { min-height: var(--gd-action)!important;font-size: var(--gd-text)!important; }
+html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .modal-cancel,html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .haus-modal-cancel { margin-top: 12px; }
+
+html[data-kc-application="main"] #solo-start-draw-modal .solo-start-spin { font-size: 34px;overflow-wrap:anywhere; }
+html[data-kc-application="main"] #solo-start-draw-modal .solo-start-result,
+html[data-kc-application="main"] #coinflip-modal #coinflip-result { font-size: 28px!important; }
+html[data-kc-application="main"] #random-game-modal .random-game-value { font-size: 34px;overflow-wrap:anywhere; }
+
+
+/* A wide tablet has room for 0, Gosse and Kranz in the same last row.
+   Keep the familiar 1–9 layout and avoid a fifth row requiring unnecessary scrolling. */
+@media (min-width: 700px) {
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gd-gap);
+  }
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card :is(.game-pinpad-numbers,.game-pinpad-specials) { display:contents; }
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-numbers [data-pin="0"] { grid-column:auto; }
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-extras { grid-column:1/-1;margin-top:0; }
+}
+
+@media (max-width: 600px), (max-height: 680px) {
+  html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+    .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+      #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+      #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+      #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+      #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+      #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) {
+    --gd-padding: 18px;--gd-gap: 8px;--gd-heading: 27px;--gd-text: 19px;
+    --gd-action: 54px;--gd-number: 30px;--gd-key: 68px;
+  }
+  html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices strong,
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pin-circle { width: 44px;height: 44px; }
+  html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card { --gd-heading:27px;--gd-number:30px;--gd-key:68px; }
+}
+@media (max-width: 450px) {
+  html[data-kc-application="main"] .kranz-picker .kranz-value-grid:not(.kranz-value-grid-tree) { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-specials strong { font-size: 23px; }
+  html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad-specials small { font-size: 13px; }
+}
+
+html[data-kc-application="main"] #loser-quick-groups h4 { font-size: 20px; }
+
+html[data-kc-application="main"] :is(.kc-kranz-dialog:not(.kc-thrower-dialog),.game-throw-dialog-card,.haus-modal-card,
+  .modal-overlay:is(#tannenbaum-throw-modal,#darts-throw-modal,#lotterie-throw-modal,#tiberius-throw-modal,
+    #tannenbaum-kranz-number-modal,#seven-kranz-modal,#plusminus-edit-modal,
+    #tannenbaum-penalty-player-modal,#darts-penalty-player-modal,#tiberius-hit-modal,#tiberius-thrower-modal,
+    #darts-score-setup-modal,#tannenbaum-restore-modal,#kranz-modal,#buy-throw-modal,
+    #table-assignment-modal,#sechs-assignment-modal,#solo-start-draw-modal,#coinflip-modal,#random-game-modal,
+    #loser-quick-modal,#team-loss-quick-modal,[id$="-rules-modal"]) > .modal) :is(.modal-btns,.modal-actions,.profile-actions,.tg-actions) > button { flex: 1 1 0; }

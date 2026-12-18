@@ -1,6 +1,7 @@
-const CACHE_NAME = 'kcis-cache-v408';
+const CACHE_NAME = 'kcis-cache-v409';
 
 const ASSETS = [
+  './css/game-dialog-readability.css?v=20261218-v409',
   './js/dashboard-spiral.js?v=20261217-v403',
   './js/dashboard-swinger.js?v=20261217-v403',
   './css/table-games.css?v=20261217-v403',
@@ -40,7 +41,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261218-v408',
+  './js/main-release.js?v=20261218-v409',
   './js/dashboard-release.js?v=20261218-v408',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
