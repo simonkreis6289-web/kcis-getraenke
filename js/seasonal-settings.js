@@ -195,6 +195,12 @@
      preview?.dispose();
      for(const other of host.querySelectorAll('.seasonal-preview'))other.hidden=true;
      previewBox.hidden=false;
+     previewBox.replaceChildren();
+     if(item.kind==='decoration'&&(item[shownSurface].decorateHeader||item[shownSurface].decorateHeadings)){
+      const sample=create('div','','seasonal-preview-labels');
+      sample.append(create('strong','KC Invaliden Schwadron','seasonal-preview-header'),create('strong','20:15:28','seasonal-preview-clock'),create('h3','Getränkestand','seasonal-preview-heading'),create('h3','Spielwertung','seasonal-preview-heading'));
+      previewBox.append(sample);
+     }
      preview=window.KCSeasonalOverlay.mount(shownSurface,previewBox,true);
      preview.show(item,M.device(item[shownSurface],item));
      previewBox.scrollIntoView({block:'nearest'});
@@ -234,7 +240,7 @@
       const setVisibility=()=>{for(const el of accumulation.children)if(el.tagName==='LABEL'&&el!==toggle.parentElement)el.hidden=!device[flag];fields.hidden=!device[flag];};
       const toggle=check(accumulation,winter?'Schneedecke aktivieren':'Laubansammlung aktivieren',device[flag],value=>{device[flag]=value;setVisibility();});
       if(winter){
-       numbers(accumulation,[['snowHeight','Maximale Schneehöhe (px)',5,100],['snowBuild','Aufbaugeschwindigkeit (%)',10,500]]);
+       numbers(accumulation,[['snowHeight','Maximale Schneehöhe (px)',5,100],['snowCoverOpacity','Deckkraft der Schneedecke (%)',0,100],['snowBuild','Aufbaugeschwindigkeit (%)',10,500]]);
        numbers(fields,[['snowHold','Liegezeit (s)',0,300],['snowMelt','Dauer des Abschmelzens (s)',1,120],['snowPause','Pause bis Neustart (s)',0,300]]);
       }else{
        numbers(accumulation,[['leafMax','Maximale Laubmenge',1,200]]);
@@ -285,7 +291,12 @@
       if(extra)check(box,extra,device.extra,value=>device.extra=value);
      }else if(item.theme!=='winter')check(box,'Dekoration sanft animieren',device.twinkle,value=>device.twinkle=value);
      }
-     const positions=group(box,'Anzeigebereiche');
+     if(item.kind==='decoration'){
+      const headings=group(box,'Beschriftungen dekorieren');
+      check(headings,'Kopfzeile inkl. Uhrzeit dekorieren',device.decorateHeader,value=>device.decorateHeader=value);
+      check(headings,'Tabellen- und Kastenüberschriften dekorieren',device.decorateHeadings,value=>device.decorateHeadings=value);
+     }
+     const positions=group(box,item.kind==='decoration'?'Zusätzliche Randdekoration':'Anzeigebereiche');
      for(const [area,title] of Object.entries(M.areas)){
       if(item.kind==='animation'&&['panels','ticker'].includes(area))continue;
       check(positions,title,device.areas.includes(area),value=>{

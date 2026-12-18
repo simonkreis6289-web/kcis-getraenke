@@ -61,3 +61,11 @@
  .has-prices .seven-live-rules { font-size:9px; line-height:1.2; }
  .has-prices .seven-live-targets b { width:auto; height:auto; min-height:42px; gap:2px; padding:3px 1px; }
 }
+
+/* Higher dashboard header: retain the complete live card at intermediate TV heights. */
+@media(min-height:761px) and (max-height:1000px) {
+ .seven-live-card.has-prices { gap:5px; padding:8px; }
+ .has-prices .seven-live-result { padding:6px 0; }
+ .has-prices .seven-live-throw { padding:8px 2px; }
+ .has-prices .seven-live-rules { padding-top:4px; }
+}

@@ -210,8 +210,8 @@ test('the taller dashboard header fits with the countdown and keeps the footer o
   const p=await b.newPage();
   const html=read('dashboard.html').replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'').replace(/<link\b[^>]*>/g,'');
   const layout=read('css/dashboard-layout.css');
-  const previous=layout.replace('padding:11px 14px;gap:12px;min-height:76px','padding:7px 14px;gap:12px;min-height:58px').replace('padding:9px 10px;min-height:70px','padding:7px 10px');
-  for(const [w,h,min] of [[1920,1080,76],[1280,720,76],[900,540,70]]){
+  const previous=layout.replace('padding:15px 16px;gap:14px;min-height:94px','padding:11px 14px;gap:12px;min-height:76px').replace('padding:11px 10px;min-height:80px','padding:9px 10px;min-height:70px');
+  for(const [w,h,min] of [[1920,1080,94],[1280,720,94],[900,540,80]]){
    await p.setViewportSize({width:w,height:h});
    await p.setContent(html);
    const stylesheet=await p.addStyleTag({content:previous});
@@ -227,7 +227,7 @@ test('the taller dashboard header fits with the countdown and keeps the footer o
     });
    });
    const [header,timer,stage,footer]=sizes;
-   assert(header.height>=min&&header.height>=originalHeight+4&&header.height<=originalHeight+22,JSON.stringify({w,header,originalHeight}));
+   assert(header.height>=min&&header.height>=originalHeight+4&&header.height<=originalHeight+32,JSON.stringify({w,header,originalHeight}));
    assert(timer.height>0&&timer.top>=header.top&&timer.bottom<=header.bottom);
    assert(stage.top>header.bottom&&footer.bottom<=h);
   }
