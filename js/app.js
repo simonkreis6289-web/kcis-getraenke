@@ -1000,10 +1000,10 @@ function persistState() {
 }
     
 function getKranzStrafeKey() {
-  const found = STRAFEN.find(s =>
+  const found = STRAFEN.find(s => !s.bookingTarget && (
     String(s.label || '').toLowerCase().includes('9er') ||
     String(s.label || '').toLowerCase().includes('kranz')
-  );
+  ));
 
   return found ? found.key : null;
 }
@@ -2313,8 +2313,12 @@ function saveStrafPrices() {
 // Their names also drive automatic charges, counters and the fixed buttons.
 function updateNewPenaltyOptions() {
   const label = document.getElementById('new-strafe-name').value.trim();
-  const fixed = !!window.KCPenaltyCategories?.type({label}) ||
-    /gosse|pudel|verspät|verspaet|früh|frueh|erster verlierer|^[123][. ]*\s*verlierer/i.test(label);
+  const name = label.toLocaleLowerCase('de').replace(/\s+/g, ' ');
+  const builtIn = window.KCPenaltyCategories?.type({label});
+  const fixed = !!window.KCPenaltyCategories?.labels[builtIn] ||
+    /^(gosse|pudel|9er|neuner|kranz|durchgeworfen|durchwurf)( *[+/&-] *(9er|kranz|durchgeworfen))*$/.test(name) ||
+    /^(versp(ä|ae)t(et|ung)|zu fr(ü|ue)h( weg| gegangen| gehen)?)$/.test(name) ||
+    /erster verlierer|^[123][. ]*verlierer/.test(name);
   const target = document.getElementById('new-strafe-target');
   const fast = document.getElementById('new-strafe-fast');
   const hint = document.getElementById('new-strafe-hint');
@@ -3893,6 +3897,7 @@ function renderTimePenaltySettings() {
 
 function getLateStrafeKey() {
   const found = STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
     return label.includes('verspät') || label.includes('verspaet');
   });
@@ -3902,6 +3907,7 @@ function getLateStrafeKey() {
 
 function getEarlyLeaveStrafeKey() {
   const found = STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
     return label.includes('früh') || label.includes('frueh') || label.includes('zu früh') || label.includes('zu frueh');
   });
@@ -6016,6 +6022,7 @@ function getPenaltyKeyByType(type) {
   const search = String(type || '').toLowerCase();
 
   return STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
 
     if (search === '9er') {

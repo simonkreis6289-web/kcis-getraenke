@@ -167,3 +167,32 @@ test('the editor, fast button and player selection fit tablet and phone widths',
     }
   } finally { await browser.close(); }
 });
+
+test('similar names are independent of game rules, automatic charges and statistics',async()=>{
+  const db=club(),a=await load(db);
+  const gosse=a.add('Doppelgosse','self',true);
+  const kranz=a.add('Kranz verpasst','others');
+  const early=a.add('Frühstart','self');
+  assert.equal(a.c.getPenaltyKeyByType('gosse'),'gosse');
+  assert.equal(a.c.getPenaltyKeyByType('kranz'),'nine');
+  assert.equal(a.c.getEarlyLeaveStrafeKey(),null);
+  const custom=a.run('STRAFEN.filter(s=>s.bookingTarget)');
+  assert.equal(custom.length,3);
+  assert.equal(a.c.KCThrows.key(custom,'kranz'),null);
+  assert.equal(a.c.KCThrows.key(custom,'gosse'),null);
+  assert.equal(a.c.KCPenaltyCategories.key(custom,'kranz'),null);
+  assert.equal(a.c.KCPenaltyCategories.type(custom[0]),'');
+  assert(await a.c.changeStrafe('A',gosse,1));
+  assert(await a.c.changeStrafe('A',kranz,1));
+  assert(await a.c.changeStrafe('B',early,1));
+  const saved=await a.sync();
+  assert.deepEqual(saved.persons.slice(0,3).map(p=>p.strafTotal),[1.35,0.70,0.35]);
+  assert.equal(a.c.getGosseKings().length,0);
+  assert.equal(saved.penaltyStatsLog.length,0);
+  const stats=a.c.KCPenaltyStats.build({people:saved.persons,catalog:saved.STRAFEN,eveningStartedAt:evening});
+  assert.equal(stats.sessions.find(s=>s.key===stats.currentKey).people.find(p=>p.name==='A').gosse,0);
+  // A club that needs to add a missing standard penalty can still do so.
+  a.add('Klingel');
+  assert.deepEqual((await a.sync()).STRAFEN.at(-1),{key:'klingel',label:'Klingel'});
+  assert.equal(a.c.getPenaltyKeyByType('klingel'),'klingel');
+});

@@ -274,7 +274,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/shared-clock.js?v=20261216-v397"></script>
 <script src="js/game-stopwatch.js?v=20261216-v397"></script>
 <script src="js/games/plusminus-score.js?v=20261216-v397"></script>
-<script src="js/evening-counters.js?v=20261216-v397"></script>
+<script src="js/evening-counters.js?v=20261218-v410"></script>
 <script src="js/evening-counter-view.js?v=20261216-v397"></script>
 <script src="js/seasonal-schedule.js?v=20261218-v408"></script>
 <script src="js/seasonal-art.js?v=20261217-v406"></script>
@@ -308,11 +308,11 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/payment-visibility.js?v=20261216-v397"></script><script src="js/cash-overview.js?v=20261216-v397"></script>
 <script src="js/penalty-table.js?v=20261216-v397"></script>
 <script src="js/club-content.js?v=20261216-v397"></script><script src="js/club-content-pager.js?v=20261216-v397"></script><script src="js/club-content-dashboard.js?v=20261216-v397"></script>
-<script src="js/penalty-statistics.js?v=20261216-v397"></script><script src="js/activity-reports.js?v=20261216-v397"></script><script src="js/period-statistics.js?v=20261216-v397"></script>
+<script src="js/penalty-statistics.js?v=20261218-v410"></script><script src="js/activity-reports.js?v=20261216-v397"></script><script src="js/period-statistics.js?v=20261216-v397"></script>
 <script src="js/cash-dashboard.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/game-overview.css?v=20261216-v397"><script src="js/game-overview.js?v=20261216-v397"></script><script src="js/dashboard-carousel.js?v=20261216-v397"></script>
 <script src="js/table-alignment.js?v=20261216-v397"></script>
-<script src="js/shared-sync-core.js?v=20261216-v397"></script>
+<script src="js/shared-sync-core.js?v=20261218-v410"></script>
 <script src="js/shared-sync-transport.js?v=20261216-v397"></script>
 <script src="js/dashboard-toast-stack.js?v=20261216-v397"></script>
 <script src="js/football-live.js?v=20261216-v397"></script>
@@ -320,7 +320,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/dashboard-event-toasts.js?v=20261216-v397"></script>
 <script src="js/dashboard-lotto-animations.js?v=20261216-v397"></script>
 <script src="js/game-fine-policy.js?v=20261216-v397"></script>
-<script src="js/penalty-categories.js?v=20261216-v397"></script>
+<script src="js/penalty-categories.js?v=20261218-v410"></script>
 <link rel="stylesheet" href="css/station-booking-toast.css?v=20261216-v397">
 <link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261216-v397"></script>
 <script src="js/dashboard-layout-tv.js?v=20261216-v397"></script>
@@ -329,7 +329,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261218-v408"></script>
+<script src="js/dashboard-release.js?v=20261218-v410"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -505,7 +505,7 @@ gamePicker.addEventListener('change',paintGamePicker);
 const chosen=localStorage.getItem('kc_dashboard_game')||'auto';$('game-select').value=games.includes(chosen)?chosen:'auto';paintGamePicker();
 $('game-select').onchange=e=>{localStorage.setItem('kc_dashboard_game',e.target.value);paintGame()};
 function withCount(p,key){return numeric((p.strafen||{})[key])}
-function metaKeys(pattern){return (state?.STRAFEN||[]).filter(x=>pattern.test(String(x.label||''))).map(x=>x.key)}
+function metaKeys(pattern){return (state?.STRAFEN||[]).filter(x=>!x.bookingTarget&&pattern.test(String(x.label||''))).map(x=>x.key)}
 function gamePenalty(name,key,includeInactive=false){
  const d=gameState(key);if(!d||(!d.active&&!includeInactive))return 0;
  if(key==='lotterie'){

@@ -28,7 +28,7 @@
   function create(mode,people,catalog,prices,settings={}){
     return {schema:2,mode,date:'',startTime:settings.startTime||'20:00',endTime:settings.endTime||'23:00',
       monthlyFee:String(settings.monthlyFee||0),limit:String(settings.limit??30),autoGosseKing:true,note:'',laneFee:'',laneExpenseExcluded:false,
-      catalog:catalog.map(s=>({key:s.key,label:s.label,price:String(prices[s.key]||0)})),
+      catalog:catalog.map(s=>({key:s.key,label:s.label,price:String(prices[s.key]||0),...(s.bookingTarget?{bookingTarget:s.bookingTarget}:{})})),
       rows:people.filter(p=>!p.inactive&&!p.isDrinksOnly&&(mode!=='cancelled'||!p.isGuest)).sort((a,b)=>a.name.localeCompare(b.name,'de',{sensitivity:'base',numeric:true})).map(p=>({
         name:p.name,isGuest:!!p.isGuest,included:!p.inactive&&!p.isGuest,status:'unknown',
         counts:Object.fromEntries(catalog.map(s=>[s.key,0])),freeItems:[],normalExtra:'0',onTopExtra:'0',arrivalTime:'',leftEarlyAt:''
@@ -59,9 +59,10 @@
     const monthly=cancelled?0:amount(draft.monthlyFee,'Monatsbeitrag',strict),limit=amount(draft.limit,'Strafobergrenze',strict);
     if(strict&&!cancelled&&(minutes(draft.startTime)===null||minutes(draft.endTime)===null))throw new Error('Beginn und Ende als gültige Uhrzeiten eingeben');
     const catalog=draft.catalog.map(s=>({...s,price:amount(s.price,s.label,strict)/100}));
-    const late=catalog.find(s=>/verspät|verspaet/i.test(s.label))?.key;
-    const early=catalog.find(s=>/früh|frueh/i.test(s.label))?.key;
-    const gosse=catalog.find(s=>/gosse|pudel/i.test(s.label)&&!/könig|koenig/i.test(s.label))?.key;
+    const rules=catalog.filter(s=>!s.bookingTarget);
+    const late=rules.find(s=>/verspät|verspaet/i.test(s.label))?.key;
+    const early=rules.find(s=>/früh|frueh/i.test(s.label))?.key;
+    const gosse=rules.find(s=>/gosse|pudel/i.test(s.label)&&!/könig|koenig/i.test(s.label))?.key;
     const rows=selected.map(row=>{
       const name=String(row.name||'').trim(),key=name.toLocaleLowerCase('de');
       if(strict&&(!name||names.has(key)))throw new Error('Namen dürfen nicht leer oder doppelt sein');names.add(key);
@@ -83,7 +84,7 @@
     if(!cancelled&&draft.autoGosseKing&&maxGosse>0)for(const row of rows){
       if(row.status==='present'&&row.counts[gosse]===maxGosse){
         row.king=true;
-        const already=catalog.some(s=>/gossen(könig|koenig)/i.test(s.label)&&row.counts[s.key]>0);
+        const already=rules.some(s=>/gossen(könig|koenig)/i.test(s.label)&&row.counts[s.key]>0);
         if(!already)row.actual+=300;
       }
     }
@@ -91,7 +92,7 @@
     const map=row=>{
       const penalty=cancelled?5000:row.status==='excused'?highest+200:row.status==='unexcused'?highest+2200:row.actual;
       const freeStrafen=row.free.map(item=>({amount:item.amountCents/100,reason:item.reason,onTop:item.onTop}));
-      if(row.king&&!catalog.some(s=>/gossen(könig|koenig)/i.test(s.label)&&row.counts[s.key]>0))freeStrafen.push({amount:3,reason:'Gossenkönig',onTop:true});
+      if(row.king&&!rules.some(s=>/gossen(könig|koenig)/i.test(s.label)&&row.counts[s.key]>0))freeStrafen.push({amount:3,reason:'Gossenkönig',onTop:true});
       return {name:row.name,isGuest:!!row.isGuest,status:row.status,statusLabel:({present:'Anwesend',excused:'Abgemeldet',unexcused:'Nicht abgemeldet',cancelled:'Ausgefallen'})[row.status]||'Kein Status',
         strafen:row.counts,freeStrafen,tannenbaumCharges:[],isGosseKing:row.king,actualPenaltyTotal:row.actual/100,
         penaltyTotal:penalty/100,monthlyFee:row.isGuest?0:monthly/100,total:(penalty+(row.isGuest?0:monthly))/100,

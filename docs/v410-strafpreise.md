@@ -25,7 +25,7 @@ eingetragene Preis für den gesamten laufenden Abend.
 Die bisherigen Strafen und festen Buttons bleiben erhalten. Namen, die
 die App für feste Spiel- oder Zeitregeln erkennt, werden im Formular
 gekennzeichnet und behalten ihre bisherige Funktion. Eigene Strafen ändern
-keine Wurfstatistiken.
+keine Wurfstatistiken. Das gilt auch für Namen wie „Doppelgosse“ oder „Kranz verpasst“. „Frühstart“ löst keine Zeitstrafe aus.
 
 Beim Löschen einer unbenutzten Strafe verschwindet auch ihr Fastbutton.
 Ist bereits eine Strafe gezählt, bleibt die Löschsperre aktiv. Der Button kann
