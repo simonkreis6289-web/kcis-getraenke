@@ -68,7 +68,7 @@
     size:integer(value.size,25,200,100),sizeVariation:integer(value.sizeVariation,0,100,50),
     speed:integer(value.speed,25,250,100),speedVariation:integer(value.speedVariation,0,100,40),
     opacity:integer(value.opacity,5,100,winter?80:90),wind:integer(value.wind,0,100,winter?25:30),
-    ...(winter?{snowCover:value.snowCover!==false,snowHeight:integer(value.snowHeight,5,100,30),
+    ...(winter?{snowCover:value.snowCover!==false,snowHeight:integer(value.snowHeight,5,100,30),snowCoverOpacity:integer(value.snowCoverOpacity,0,100,48),
      snowBuild:integer(value.snowBuild,10,500,100),snowHold:integer(value.snowHold,0,300,15),
      snowMelt:integer(value.snowMelt,1,120,10),snowPause:integer(value.snowPause,0,300,5)}:
      {leafPile:value.leafPile!==false,leafMax:integer(value.leafMax,1,200,100),gusts:value.gusts!==false,
@@ -79,7 +79,8 @@
   }
   const continuous=false;
   const interval=integer(value.interval,1,900,20),minInterval=integer(value.minInterval,1,900,10);
-  return {enabled:value.enabled===true,areas:position.length?position:fallback,
+  return {enabled:value.enabled===true,areas:position.length||decoration&&Array.isArray(value.areas)&&(value.decorateHeader===true||value.decorateHeadings===true)?position:fallback,
+   ...(decoration?{decorateHeader:value.decorateHeader===true,decorateHeadings:value.decorateHeadings===true}:{}),
    count:integer(value.count,1,32,entry.theme==='winter'?16:3),limit:integer(value.limit,1,48,entry.theme==='winter'?36:8),
    interval,continuous,random:!continuous&&value.random===true,minInterval,maxInterval:integer(value.maxInterval,minInterval,900,30),
    size:integer(value.size,25,200,100),speed:integer(value.speed,25,250,100),opacity:integer(value.opacity,!decoration&&entry.theme==='newyear'?0:5,100,75),

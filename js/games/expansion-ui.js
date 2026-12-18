@@ -3,6 +3,11 @@ function expansionStart(key){
  const names=indDraft(key).names,config=extraConfig(key),d=extraDraft(key);
  if(KCExpansionGames.isSide(key)&&!gameSetupCheckGroups(key))return;
  if(key==='platteputzen')config.mode=gameSetupMode(key);
+ if(key==='ansagen'&&d.kranzValue!==undefined){
+  const value=Number(d.kranzValue);
+  if(!Number.isInteger(value)||value<1||value>99){showToast('Kranzwert zwischen 1 und 99 Holz eingeben.','error');return;}
+  config.kranzValue=value;
+ }
  const pairs=key==='tresor'||key==='platteputzen'&&config.mode==='pairs'?gameSetupPairPayload(key):null;
  if(pairs&&pairs.length<2){showToast('Mindestens zwei Teams bilden (ab drei Keglern).','error');return;}
  return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config,starter:names.includes(d.starter)?d.starter:names[0],...(pairs?{pairs}:{})});
@@ -26,10 +31,17 @@ function expansionPlateMode(mode){
 function expansionAnnounce(){
  return indAction('ansagen','announce',{target:document.getElementById('exp-announcement').valueAsNumber});
 }
+function expansionKranzInput(value){
+ extraDraft('ansagen').kranzValue=value;
+ const summary=document.getElementById('ansagen-kranz-summary'),n=Number(value);
+ if(summary&&Number.isInteger(n)&&n>=1&&n<=99)summary.textContent=KCExpansionGames.summary('ansagen',{...extraConfig('ansagen'),kranzValue:n});
+}
 function expansionStartMarkup(key,config,busy){
  const sides=KCExpansionGames.isSide(key),pairs=key==='tresor'||key==='platteputzen'&&gameSetupMode(key)==='pairs';
+ const kranz=key==='ansagen'?extraDraft(key).kranzValue??config.kranzValue:null;
+ if(key==='ansagen'&&String(kranz)!==''&&Number.isInteger(Number(kranz))&&Number(kranz)>=1&&Number(kranz)<=99)config={...config,kranzValue:Number(kranz)};
  const ready=indDraft(key).names.length>=(pairs?3:2)&&(!sides||!gameSetupGroupError(key));
- return (key==='platteputzen'?'<label>Spielmodus <select onchange="expansionPlateMode(this.value)"><option value="solo" '+(!pairs?'selected':'')+'>Einzelspiel</option><option value="pairs" '+(pairs?'selected':'')+'>Zweierteams</option></select></label>':'')+gameSetupMarkup(key,{busy})+(key==='boerse'?renderStockRates(config):'')+(key==='kuhstall'?'':'<p>'+indEscape(KCExpansionGames.summary(key,config))+'</p>')+(key==='boerse'?'<button type="button" class="secondary-btn" '+(busy?'disabled':'')+' onclick="extraDraw(\'boerse\')">🎲 Startspieler auslosen</button>':'')+'<button type="button" class="primary-btn" '+(busy||!ready?'disabled':'')+' onclick="indStart(\''+key+'\')">🎳 Spiel starten</button>';
+ return (key==='platteputzen'?'<label>Spielmodus <select onchange="expansionPlateMode(this.value)"><option value="solo" '+(!pairs?'selected':'')+'>Einzelspiel</option><option value="pairs" '+(pairs?'selected':'')+'>Zweierteams</option></select></label>':'')+gameSetupMarkup(key,{busy})+(key==='ansagen'?'<label class="ansagen-kranz-field">Kranzwert für dieses Spiel (Holz)<input type="number" inputmode="numeric" min="1" max="99" step="1" value="'+indEscape(String(kranz))+'" '+(busy?'disabled':'')+' oninput="expansionKranzInput(this.value)"></label>':'')+(key==='boerse'?renderStockRates(config):'')+(key==='kuhstall'?'':'<p'+(key==='ansagen'?' id="ansagen-kranz-summary"':'')+'>'+indEscape(KCExpansionGames.summary(key,config))+'</p>')+(key==='boerse'?'<button type="button" class="secondary-btn" '+(busy?'disabled':'')+' onclick="extraDraw(\'boerse\')">🎲 Startspieler auslosen</button>':'')+'<button type="button" class="primary-btn" '+(busy||!ready?'disabled':'')+' onclick="indStart(\''+key+'\')">🎳 Spiel starten</button>';
 }
 function renderExpansionGame(key){
  const g=KCExpansionGames,s=indGet(key)||KCExtraGames.empty(key),setup=document.getElementById(key+'-setup'),box=document.getElementById(key+'-board');if(!setup||!box)return;

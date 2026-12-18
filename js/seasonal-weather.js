@@ -136,7 +136,7 @@
     const b=rects[area]?.[0];if(!b||b.w<=0||b.h<=0)continue;
     ctx.save();ctx.translate(b.x,b.y);ctx.beginPath();ctx.rect(0,0,b.w,b.h);ctx.clip();
     const a=banks.get(area);
-    if(a&&melt>0&&a.some(v=>v>0)){
+    if(a&&melt>0&&device.snowCoverOpacity>0&&a.some(v=>v>0)){
      const point=i=>[i*b.w/(a.length-1),b.h-a[i]*melt];
      ctx.beginPath();ctx.moveTo(0,b.h);ctx.lineTo(...point(0));
      for(let i=0;i<a.length-1;i++){
@@ -144,7 +144,7 @@
      }
      ctx.lineTo(...point(a.length-1));ctx.lineTo(b.w,b.h);ctx.closePath();
      const g=ctx.createLinearGradient(0,b.h-device.snowHeight,0,b.h);g.addColorStop(0,'#fff');g.addColorStop(1,'#d7e8f4');
-     ctx.fillStyle=g;ctx.globalAlpha=.48;ctx.fill();ctx.globalAlpha=.65;ctx.strokeStyle='#9fb7cb';ctx.lineWidth=1;ctx.stroke();
+     ctx.fillStyle=g;ctx.globalAlpha=device.snowCoverOpacity/100;ctx.fill();ctx.globalAlpha=Math.min(1,device.snowCoverOpacity/100*(65/48));ctx.strokeStyle='#9fb7cb';ctx.lineWidth=1;ctx.stroke();
     }
     for(const p of flakes.concat(leaves)){
      if(!p.alive||p.area!==area)continue;
