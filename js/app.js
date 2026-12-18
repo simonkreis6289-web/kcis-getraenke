@@ -1552,10 +1552,6 @@ function isCustomPenalty(item) {
   return item?.bookingTarget === 'self' || item?.bookingTarget === 'others';
 }
 
-function hasPenaltyShortcut(item) {
-  return isCustomPenalty(item) ? item.fastButton === true : !!window.KCPenaltyCategories?.type(item);
-}
-
 function renderStrafen() {
   // Beim Rendern keine Live-Daten erneut einspielen: sonst wird der gerade
   // bestaetigte Anwesenheitsstatus durch den alten Cache ueberschrieben.
@@ -1564,7 +1560,10 @@ function renderStrafen() {
   if (!header || !body) return;
 
   const visibleStrafen = getVisibleStrafen();
-  const quickCount=visibleStrafen.filter(hasPenaltyShortcut).length;
+  const quickColumns = new Set(visibleStrafen.filter(item =>
+    item.bookingTarget ? item.fastButton === true : window.KCPenaltyCategories?.type(item)
+  ));
+  const quickCount = quickColumns.size;
   const table=header.closest('table');
   if(table)table.style.minWidth=(150+quickCount*76+(visibleStrafen.length-quickCount)*96+130+90)+'px';
 
@@ -1580,7 +1579,7 @@ function renderStrafen() {
 
   let headerHtml = '<th class="sticky-col name-col">Name</th>';
   headerHtml += visibleStrafen.map(s => {
-    const column = hasPenaltyShortcut(s) ? 'quick-penalty-column' : 'manual-penalty-column';
+    const column = quickColumns.has(s) ? 'quick-penalty-column' : 'manual-penalty-column';
     const target = s.bookingTarget === 'others' ? '<small class="penalty-target">Alle anderen</small>' : '';
     return `<th class="drink-col ${column}">${escapeCashText(s.label)}${target}</th>`;
   }).join('');
@@ -1684,7 +1683,7 @@ const avatarHtml =
       const v = p.strafen[s.key] || 0;
 
       html += `
-        <td class="${hasPenaltyShortcut(s)?'quick-penalty-column':'manual-penalty-column'}">
+        <td class="${quickColumns.has(s)?'quick-penalty-column':'manual-penalty-column'}">
           <div class="counter">
             <button
               type="button"
@@ -1694,7 +1693,7 @@ const avatarHtml =
 
             <span class="counter-val">${v}</span>
 
-            ${hasPenaltyShortcut(s)?'':`<button
+            ${quickColumns.has(s)?'':`<button
               type="button"
               class="counter-btn plus"
               onclick="changeStrafe('${escapeForJs(p.name)}','${escapeForJs(s.key)}',1)"
