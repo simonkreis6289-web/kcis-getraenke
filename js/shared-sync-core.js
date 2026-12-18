@@ -49,7 +49,7 @@
         const stat=type&&laterLog.findLast(entry=>!priorIds.has(entry.id)&&entry.type===type&&entry.thrower===roll.thrower&&entry.createdAt>=roll.createdAt&&(!undo.bookedChanges||equal(entry.punished,undo.bookedChanges.map(change=>change.personName))));
         let bookedChanges=undo.bookedChanges,legacyUnverified=false;
         if(special&&!bookedChanges){
-          const key=out.STRAFEN?.find(x=>type?/9er|kranz|durchgeworfen/i.test(x.label):/gosse|pudel/i.test(x.label)&&!/könig|koenig/i.test(x.label))?.key;
+          const key=out.STRAFEN?.find(x=>!x.bookingTarget&&(type?/9er|kranz|durchgeworfen/i.test(x.label):/gosse|pudel/i.test(x.label)&&!/könig|koenig/i.test(x.label)))?.key;
           const names=type?stat?.punished:[roll.thrower];
           const laterPeople=stack[index+1]?.personsStrafen||out.persons;
           if(key&&names?.every(name=>name&&Number(laterPeople?.find(p=>p.name===name)?.strafen?.[key]||0)>Number(personsStrafen?.find(p=>p.name===name)?.strafen?.[key]||0)))
@@ -201,7 +201,7 @@
     const names=(state.persons||[]).map(p=>norm(p.name));
     if(names.some(n=>!n)||new Set(names).size!==names.length)throw Error('Personennamen müssen eindeutig sein.');
     if(!policy)return state;
-    const people=clone(state.persons||[]),cat=state.STRAFEN||[],prices=state.strafPrices||{},minutes=t=>/^\d\d:\d\d$/.test(t||'')?Number(t.slice(0,2))*60+Number(t.slice(3)):null,start=minutes(state.timePenaltySettings?.startTime||'20:00'),end=minutes(state.timePenaltySettings?.endTime||'23:00'),late=cat.find(x=>/verspät|verspaet/i.test(x.label)),early=cat.find(x=>/früh|frueh/i.test(x.label)),g=cat.find(x=>/gosse|pudel/i.test(x.label)&&!/könig|koenig/i.test(x.label)),max=Math.max(0,...people.filter(p=>p.present&&!p.inactive&&!p.isDrinksOnly).map(p=>Number(p.strafen?.[g?.key])||0));
+    const people=clone(state.persons||[]),cat=(state.STRAFEN||[]).filter(s=>!s.bookingTarget),prices=state.strafPrices||{},minutes=t=>/^\d\d:\d\d$/.test(t||'')?Number(t.slice(0,2))*60+Number(t.slice(3)):null,start=minutes(state.timePenaltySettings?.startTime||'20:00'),end=minutes(state.timePenaltySettings?.endTime||'23:00'),late=cat.find(x=>/verspät|verspaet/i.test(x.label)),early=cat.find(x=>/früh|frueh/i.test(x.label)),g=cat.find(x=>/gosse|pudel/i.test(x.label)&&!/könig|koenig/i.test(x.label)),max=Math.max(0,...people.filter(p=>p.present&&!p.inactive&&!p.isDrinksOnly).map(p=>Number(p.strafen?.[g?.key])||0));
     for(const p of people){
       const arrival=minutes(p.arrivalTime),left=minutes(p.leftEarlyAt),endAbs=end!==null&&start!==null&&end<start?end+1440:end,leftAbs=left!==null&&start!==null&&left<start?left+1440:left,quarters=n=>Math.ceil(Math.max(0,n)/15),time=(arrival!==null&&start!==null?quarters(arrival-start)*policy.cents(prices[late?.key]):0)+(leftAbs!==null&&endAbs!==null?quarters(endAbs-leftAbs)*policy.cents(prices[early?.key]):0),king=max>0&&p.present&&!p.inactive&&!p.isDrinksOnly&&Number(p.strafen?.[g?.key])===max&&!(p.freeStrafen||[]).some(x=>/gossen(könig|koenig)/i.test(x.reason))?300:0;
       p.gameFineBase={

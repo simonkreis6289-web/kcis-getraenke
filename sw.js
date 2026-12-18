@@ -1,6 +1,15 @@
-const CACHE_NAME = 'kcis-cache-v409';
+const CACHE_NAME = 'kcis-cache-v410';
 
 const ASSETS = [
+  './js/penalty-categories.js?v=20261218-v410',
+  './js/penalty-statistics.js?v=20261218-v410',
+  './js/shared-sync-core.js?v=20261218-v410',
+  './js/games/lotterie.js?v=20261218-v410',
+  './js/strafe-pdf.js?v=20261218-v410',
+  './js/historical-evenings.js?v=20261218-v410',
+  './css/penalty-settings.css?v=20261218-v410',
+  './js/app.js?v=20261218-v410',
+  './js/persons.js?v=20261218-v410',
   './css/game-dialog-readability.css?v=20261218-v409',
   './js/dashboard-spiral.js?v=20261217-v403',
   './js/dashboard-swinger.js?v=20261217-v403',
@@ -41,8 +50,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261218-v409',
-  './js/dashboard-release.js?v=20261218-v408',
+  './js/main-release.js?v=20261218-v410',
+  './js/dashboard-release.js?v=20261218-v410',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',
@@ -73,7 +82,7 @@ const ASSETS = [
   './js/station-client.js?v=20261216-v397',
   './js/station-client.js',
   './js/drink-ledger.js?v=20261216-v397',
-  './js/evening-counters.js?v=20261216-v397',
+  './js/evening-counters.js?v=20261218-v410',
   './js/evening-counter-view.js?v=20261216-v397',
   './css/evening-counters.css?v=20261216-v397',
   './sounds/bowling-strike.mp3',

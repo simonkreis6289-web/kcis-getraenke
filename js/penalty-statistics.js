@@ -27,7 +27,7 @@
     const closedKeys=new Set(),archiveLogLimits=new Map(),sessions=new Map(),get=(id,day,value='')=>{if(!sessions.has(id))sessions.set(id,{key:id,date:day,stamp:value?stamp(value):NaN,people:new Map()});return sessions.get(id);};
     function person(s,name){const n=norm(name);if(!n)return null;if(!s.people.has(n))s.people.set(n,{name:String(name).trim(),present:0,gosse:0,nine:0,kranz:0,loser1:0,loser2:0,loser3:0,gKnown:false,eventCounts:{gosse:0,nine:0,kranz:0}});return s.people.get(n);}
     function gutters(p,cat){
-      const keys=[...new Set((cat||[]).filter(s=>/gosse|pudel/i.test(s.label||'')&&!/könig|koenig/i.test(s.label||'')).map(s=>s.key))];
+      const keys=[...new Set((cat||[]).filter(s=>!s.bookingTarget&&/gosse|pudel/i.test(s.label||'')&&!/könig|koenig/i.test(s.label||'')).map(s=>s.key))];
       return {known:keys.some(k=>Object.hasOwn(p.strafen||{},k)),value:keys.reduce((sum,k)=>sum+count(p.strafen?.[k]),0)};
     }
     function losses(p,item,cat){for(let rank=1;rank<=3;rank++){const keys=(cat||[]).filter(s=>new RegExp('^'+rank+'[. ]*\\s*verlierer','i').test(String(s.label||'').trim())).map(s=>s.key);p['loser'+rank]=keys.reduce((sum,key)=>sum+count(item.strafen?.[key]),0);}}

@@ -1000,10 +1000,10 @@ function persistState() {
 }
     
 function getKranzStrafeKey() {
-  const found = STRAFEN.find(s =>
+  const found = STRAFEN.find(s => !s.bookingTarget && (
     String(s.label || '').toLowerCase().includes('9er') ||
     String(s.label || '').toLowerCase().includes('kranz')
-  );
+  ));
 
   return found ? found.key : null;
 }
@@ -1547,6 +1547,11 @@ function calcStrafenTotal(p) {
   return normalTotal + calcFreeStrafenTotal(p) + calcTannenbaumChargesTotal(p);
 }
 
+// Only new, freely configured items carry a booking target. Never infer one for old records.
+function isCustomPenalty(item) {
+  return item?.bookingTarget === 'self' || item?.bookingTarget === 'others';
+}
+
 function renderStrafen() {
   // Beim Rendern keine Live-Daten erneut einspielen: sonst wird der gerade
   // bestaetigte Anwesenheitsstatus durch den alten Cache ueberschrieben.
@@ -1555,7 +1560,10 @@ function renderStrafen() {
   if (!header || !body) return;
 
   const visibleStrafen = getVisibleStrafen();
-  const quickCount=visibleStrafen.filter(s=>window.KCPenaltyCategories?.type(s)).length;
+  const quickColumns = new Set(visibleStrafen.filter(item =>
+    item.bookingTarget ? item.fastButton === true : window.KCPenaltyCategories?.type(item)
+  ));
+  const quickCount = quickColumns.size;
   const table=header.closest('table');
   if(table)table.style.minWidth=(150+quickCount*76+(visibleStrafen.length-quickCount)*96+130+90)+'px';
 
@@ -1570,7 +1578,11 @@ function renderStrafen() {
   if(table&&hasExtraPenaltyColumn)table.style.minWidth=(parseFloat(table.style.minWidth)+110)+'px';
 
   let headerHtml = '<th class="sticky-col name-col">Name</th>';
-  headerHtml += visibleStrafen.map(s => `<th class="drink-col ${window.KCPenaltyCategories?.type(s)?'quick-penalty-column':'manual-penalty-column'}">${s.label}</th>`).join('');
+  headerHtml += visibleStrafen.map(s => {
+    const column = quickColumns.has(s) ? 'quick-penalty-column' : 'manual-penalty-column';
+    const target = s.bookingTarget === 'others' ? '<small class="penalty-target">Alle anderen</small>' : '';
+    return `<th class="drink-col ${column}">${escapeCashText(s.label)}${target}</th>`;
+  }).join('');
   headerHtml += '<th class="drink-col">Freie Beträge</th>';
 
   if (hasExtraPenaltyColumn) {
@@ -1671,7 +1683,7 @@ const avatarHtml =
       const v = p.strafen[s.key] || 0;
 
       html += `
-        <td class="${window.KCPenaltyCategories?.type(s)?'quick-penalty-column':'manual-penalty-column'}">
+        <td class="${quickColumns.has(s)?'quick-penalty-column':'manual-penalty-column'}">
           <div class="counter">
             <button
               type="button"
@@ -1681,7 +1693,7 @@ const avatarHtml =
 
             <span class="counter-val">${v}</span>
 
-            ${window.KCPenaltyCategories?.type(s)?'':`<button
+            ${quickColumns.has(s)?'':`<button
               type="button"
               class="counter-btn plus"
               onclick="changeStrafe('${escapeForJs(p.name)}','${escapeForJs(s.key)}',1)"
@@ -1928,7 +1940,23 @@ function calcAllStrafenTotal() {
   return presentTotal + calcAbsentStrafenTotal();
 }
     
+function renderPenaltyShortcuts() {
+  const bar = document.querySelector('.quick-penalty-bar');
+  if (!bar) return;
+  for (const button of bar.querySelectorAll('[data-penalty-key]')) button.remove();
+  for (const item of STRAFEN) {
+    if (!isCustomPenalty(item) || !item.fastButton) continue;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.penaltyKey = item.key;
+    button.textContent = item.label;
+    button.onclick = () => openPenaltyQuick('custom', item.key);
+    bar.appendChild(button);
+  }
+}
+
 function renderStrafpreisEditor() {
+  renderPenaltyShortcuts();
   const ed = document.getElementById('strafpreise-editor');
   if (!ed) return;
 
@@ -1936,14 +1964,25 @@ function renderStrafpreisEditor() {
 
   STRAFEN.forEach(s => {
     const c = document.createElement('div');
-    c.className = 'price-edit-card';
+    const custom = isCustomPenalty(s);
+    c.className = custom ? 'price-edit-card custom-penalty-settings' : 'price-edit-card';
     c.innerHTML = `
-      <label>${s.label}</label>
+      <label for="straf-price-input-${s.key}">${escapeCashText(s.label)}</label>
       <div style="display:flex;align-items:center;gap:8px;">
-        <input type="number" step="0.10" min="0" class="price-input" id="straf-price-input-${s.key}" value="${(strafPrices[s.key] || 0).toFixed(2)}" placeholder="0.00">
+        <input type="number" step="${custom ? '0.01' : '0.10'}" min="0" class="price-input" id="straf-price-input-${s.key}" value="${(strafPrices[s.key] || 0).toFixed(2)}" placeholder="0.00">
         <button class="delete-drink-btn" onclick="deleteStrafe('${escapeForJs(s.key)}')" title="Strafe löschen">✕</button>
       </div>
     `;
+    if (custom) {
+      c.insertAdjacentHTML('beforeend', `
+        <select class="modal-select" id="straf-target-${s.key}" aria-label="Wer zahlt bei ${escapeCashText(s.label)}?">
+          <option value="self" ${s.bookingTarget === 'self' ? 'selected' : ''}>Spieler selbst</option>
+          <option value="others" ${s.bookingTarget === 'others' ? 'selected' : ''}>Alle anderen</option>
+        </select>
+        <label class="penalty-fast-toggle"><input type="checkbox" id="straf-fast-${s.key}"> Fastbutton oben</label>
+      `);
+      c.querySelector('input[type=checkbox]').checked = s.fastButton === true;
+    }
     ed.appendChild(c);
   });
 }
@@ -2235,15 +2274,58 @@ function isGosseKing(personName) {
   return getGosseKings().includes(personName);
 }
 
-function saveStrafPrices() {
-  STRAFEN.forEach(s => {
-    const el = document.getElementById('straf-price-input-' + s.key);
-    if (el) strafPrices[s.key] = parseFloat(String(el.value).replace(',', '.')) || 0;
-  });
+function customPenaltyPrice(input) {
+  const value = String(input.value).trim().replace(',', '.') || '0';
+  if (input.validity?.badInput || !/^(?:\d+|\d*\.\d{1,2})$/.test(value) || !Number.isSafeInteger(Math.round(Number(value)*100))) {
+    showToast('Bitte einen gültigen Preis mit höchstens zwei Nachkommastellen eingeben', 'error');
+    input.focus();
+    return null;
+  }
+  return Number(value);
+}
 
+function saveStrafPrices() {
+  const updates = [];
+  for (const item of STRAFEN) {
+    const input = document.getElementById('straf-price-input-' + item.key);
+    if (!input) continue;
+    const custom = isCustomPenalty(item);
+    const price = custom ? customPenaltyPrice(input) : parseFloat(String(input.value).replace(',', '.')) || 0;
+    if (price === null) return;
+    const target = document.getElementById('straf-target-' + item.key);
+    const fast = document.getElementById('straf-fast-' + item.key);
+    updates.push({item, price, options: custom && target && fast
+      ? {bookingTarget: target.value === 'others' ? 'others' : 'self', fastButton: fast.checked === true}
+      : null});
+  }
+  for (const {item, price, options} of updates) {
+    if (price !== Number((strafPrices[item.key] || 0).toFixed(2))) strafPrices[item.key] = price;
+    if (options) Object.assign(item, options);
+  }
+  renderPenaltyShortcuts();
   renderStrafen();
   persistState();
   showToast('✅ Strafpreise gespeichert!', 'success');
+}
+
+// Keep the original setup path for built-in game and time penalties.
+// Their names also drive automatic charges, counters and the fixed buttons.
+function updateNewPenaltyOptions() {
+  const label = document.getElementById('new-strafe-name').value.trim();
+  const name = label.toLocaleLowerCase('de').replace(/\s+/g, ' ');
+  const builtIn = window.KCPenaltyCategories?.type({label});
+  const fixed = !!window.KCPenaltyCategories?.labels[builtIn] ||
+    /^(gosse|pudel|9er|neuner|kranz|durchgeworfen|durchwurf)( *[+/&-] *(9er|kranz|durchgeworfen))*$/.test(name) ||
+    /^(versp(ä|ae)t(et|ung)|zu fr(ü|ue)h( weg| gegangen| gehen)?)$/.test(name) ||
+    /erster verlierer|^[123][. ]*verlierer/.test(name);
+  const target = document.getElementById('new-strafe-target');
+  const fast = document.getElementById('new-strafe-fast');
+  const hint = document.getElementById('new-strafe-hint');
+  target.disabled = fast.disabled = fixed;
+  if (fixed) fast.checked = false;
+  hint.hidden = !fixed;
+  hint.textContent = fixed ? 'Dieser Name gehört zu einer festen Regel. Die App verwendet dafür die bisherige Buchung. Für eine eigene Strafe bitte einen anderen Namen wählen.' : '';
+  return fixed;
 }
 
 function addStrafe() {
@@ -2251,7 +2333,8 @@ function addStrafe() {
   const priceInput = document.getElementById('new-strafe-price');
 
   const name = (nameInput?.value || '').trim();
-  const price = parseFloat(String(priceInput?.value || '0').replace(',', '.')) || 0;
+  const target = document.getElementById('new-strafe-target');
+  const fast = document.getElementById('new-strafe-fast');
 
   if (!name) {
     showToast('Bitte Strafnamen eingeben', 'error');
@@ -2263,12 +2346,22 @@ function addStrafe() {
     return;
   }
 
-  let key = makeStrafeKey(name);
-  while (STRAFEN.find(s => s.key === key)) {
-    key = key + '_' + Math.floor(Math.random() * 1000);
+  const price = customPenaltyPrice(priceInput);
+  if (price === null) return;
+  const fixed = updateNewPenaltyOptions();
+  // Reusing a removed key could reconnect old counters to an unrelated new rule.
+  let key = fixed ? makeStrafeKey(name) : 'penalty_' + crypto.randomUUID();
+  while (STRAFEN.some(s => s.key === key) || Object.hasOwn(strafPrices, key) ||
+         persons.some(p => Object.hasOwn(p.strafen || {}, key))) {
+    key = 'penalty_' + crypto.randomUUID();
   }
 
-  STRAFEN.push({ key, label: name });
+  const item = {key, label: name};
+  if (!fixed) {
+    item.bookingTarget = target.value === 'others' ? 'others' : 'self';
+    item.fastButton = fast.checked === true;
+  }
+  STRAFEN.push(item);
   strafPrices[key] = price;
 
   persons.forEach(p => {
@@ -2278,6 +2371,9 @@ function addStrafe() {
 
   nameInput.value = '';
   priceInput.value = '';
+  target.value = 'self';
+  fast.checked = false;
+  updateNewPenaltyOptions();
 
   renderAll();
   persistState();
@@ -3800,6 +3896,7 @@ function renderTimePenaltySettings() {
 
 function getLateStrafeKey() {
   const found = STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
     return label.includes('verspät') || label.includes('verspaet');
   });
@@ -3809,6 +3906,7 @@ function getLateStrafeKey() {
 
 function getEarlyLeaveStrafeKey() {
   const found = STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
     return label.includes('früh') || label.includes('frueh') || label.includes('zu früh') || label.includes('zu frueh');
   });
@@ -5911,6 +6009,7 @@ if ('serviceWorker' in navigator) {
 
 let quickPenaltyBusy = false;
 let quickPenaltyType = '';
+let customQuickPenalty = null;
 let quickPenaltySelectedPersons =
   new Set();
 let buyThrowSelectedPersons =
@@ -5922,6 +6021,7 @@ function getPenaltyKeyByType(type) {
   const search = String(type || '').toLowerCase();
 
   return STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
 
     if (search === '9er') {
@@ -5970,15 +6070,16 @@ function setSelectionGridColumns(
   );
 }
   
-function openPenaltyQuick(type) {
-  quickPenaltyType =
-    type;
-
-  quickPenaltySelectedPersons
-    .clear();
-
-  const key =
-    getPenaltyKeyByType(type);
+function openPenaltyQuick(type, customKey) {
+  if (quickPenaltyBusy) return;
+  const item = type === 'custom' ? STRAFEN.find(s => s.key === customKey && isCustomPenalty(s) && s.fastButton) : null;
+  if (type === 'custom' && !item) return;
+  const key = item ? item.key : getPenaltyKeyByType(type);
+  quickPenaltyType = type;
+  customQuickPenalty = item ? {
+    key, target: item.bookingTarget, price: strafPrices[key], club: ACTIVE_CLUB, evening: currentEveningStartedAt
+  } : null;
+  quickPenaltySelectedPersons.clear();
 
   if (!key) {
     showToast(
@@ -5999,9 +6100,13 @@ function openPenaltyQuick(type) {
       'quick-penalty-person-grid'
     );
 
-  if (title) {
-    title.textContent =
-      `${STRAFEN.find(s=>s.key===key)?.label||type} eintragen`;
+  if (title) title.textContent = `${STRAFEN.find(s=>s.key===key)?.label||type} eintragen`;
+  const hint = document.getElementById('quick-penalty-hint');
+  if (hint) {
+    hint.textContent = !item ? 'Eine oder mehrere Personen auswählen.' :
+      item.bookingTarget === 'others'
+        ? `Wer hat die Strafe ausgelöst? Für jede gewählte Person zahlen alle anderen jeweils ${euros(strafPrices[key])}.`
+        : `Wer zahlt? Jede gewählte Person zahlt ${euros(strafPrices[key])}.`;
   }
 
   if (!grid) {
@@ -6013,25 +6118,9 @@ function openPenaltyQuick(type) {
     return;
   }
 
-  const activePersons =
-    persons
-      .filter(person =>
-        person.present &&
-        !person.left && !person.inactive && !person.isDrinksOnly
-      )
-      .sort((a, b) =>
-        a.name.localeCompare(
-          b.name,
-          'de'
-        )
-      );
-
+  const activePersons = activePenaltyPersons();
   grid.innerHTML = '';
-
-    setSelectionGridColumns(
-      grid,
-      activePersons.length
-    );
+  setSelectionGridColumns(grid, activePersons.length);
 
   if (!activePersons.length) {
     grid.innerHTML = `
@@ -6129,6 +6218,7 @@ function closeQuickPenaltyModal() {
     .add('hidden');
 
   quickPenaltyType = '';
+  customQuickPenalty = null;
 
   quickPenaltySelectedPersons
     .clear();
@@ -6142,16 +6232,58 @@ function closeQuickPenaltyModal() {
     });
 }
 
+// One event per selected player, as for the fixed 9er button. Each player
+// is exempt only from their own event. Send one atomic change per payer.
+function penaltyChanges(key, selectedNames, activePersons, others) {
+  if (!others) return selectedNames.map(personName => ({personName, category:'strafen', key, delta:1}));
+  return activePersons.map(p => ({
+    personName:p.name, category:'strafen', key,
+    delta:selectedNames.length - Number(selectedNames.includes(p.name))
+  })).filter(change => change.delta > 0);
+}
+
+async function bookCustomPenalty(item, selectedNames) {
+  const active = activePenaltyPersons();
+  if (!selectedNames.length || selectedNames.some(name => !active.some(p => p.name === name))) {
+    showToast('Bitte anwesende Spieler auswählen', 'error');
+    return false;
+  }
+  const changes = penaltyChanges(item.key, selectedNames, active, item.bookingTarget === 'others');
+  if (!changes.length) {
+    showToast('Kein anderer Spieler anwesend', 'error');
+    return false;
+  }
+  return changeMultipleSyncedPersonCounters(changes, '✅ ' + item.label + ' gebucht');
+}
+
 async function confirmQuickPenalty() {
   if(quickPenaltyBusy)return;
+  if (customQuickPenalty) {
+    const {key, target, price, club, evening} = customQuickPenalty;
+    const item = STRAFEN.find(s => s.key === key);
+    if (!item?.fastButton || item.bookingTarget !== target || strafPrices[key] !== price ||
+        club !== ACTIVE_CLUB || evening !== currentEveningStartedAt) {
+      closeQuickPenaltyModal();
+      showToast('Strafe oder Kegelabend geändert. Bitte neu auswählen.', 'error');
+      return;
+    }
+    quickPenaltyBusy = true;
+    setPenaltyModalBusy('quick-penalty-modal', true);
+    try {
+      if (await bookCustomPenalty(item, [...quickPenaltySelectedPersons])) closeQuickPenaltyModal();
+    } finally {
+      quickPenaltyBusy = false;
+      setPenaltyModalBusy('quick-penalty-modal', false);
+    }
+    return;
+  }
   const type=String(quickPenaltyType||'').toLowerCase(),key=getPenaltyKeyByType(type);
   const selectedNames=[...quickPenaltySelectedPersons],activePersons=activePenaltyPersons();
   if(!selectedNames.length){showToast('Bitte mindestens eine Person auswählen','error');return;}
   if(!key){showToast('Strafe nicht gefunden','error');return;}
   if(selectedNames.some(name=>!activePersons.some(p=>p.name===name))){showToast('Nur anwesende Kegler dürfen Strafen erhalten','error');return;}
   const physical=['gosse','9er','kranz','durchgeworfen'].includes(type),others=physical&&type!=='gosse';
-  const changes=(others?activePersons.map(p=>({personName:p.name,category:'strafen',key,delta:selectedNames.length-(selectedNames.includes(p.name)?1:0)})):
-    selectedNames.map(personName=>({personName,category:'strafen',key,delta:1}))).filter(c=>c.delta>0);
+  const changes=penaltyChanges(key,selectedNames,activePersons,others);
   quickPenaltyBusy=true;setPenaltyModalBusy('quick-penalty-modal',true);
   try{
     const success=!changes.length||await changeMultipleSyncedPersonCounters(changes,'✅ '+(KCPenaltyCategories.labels[type]||type)+' gebucht');

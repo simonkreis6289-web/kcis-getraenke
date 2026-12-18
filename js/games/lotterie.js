@@ -906,6 +906,7 @@ function undoLotterieThrow(){
 
 function getGosseStrafeKey() {
   const found = STRAFEN.find(s => {
+    if (s.bookingTarget) return false;
     const label = String(s.label || '').toLowerCase();
     return label.includes('gosse') || label.includes('pudel');
   });

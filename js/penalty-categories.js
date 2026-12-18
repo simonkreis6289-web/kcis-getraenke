@@ -4,6 +4,7 @@
  const labels={klingel:'Klingel',loser1:'1. Verlierer',loser2:'2. Verlierer',loser3:'3. Verlierer',kugelbringen:'Kugel bringen',lustwurf:'Lustwurf',schnapszahl:'Schnapszahl'};
  const normalized=value=>String(value||'').normalize('NFKC').trim().toLocaleLowerCase('de').replace(/[\s.]+/g,'');
  function type(item){
+  if(item && item.bookingTarget)return '';
   const label=normalized(item?.label);
   for(const [key,text] of Object.entries(labels))if(label===normalized(text))return key;
   if(/gosse|pudel/.test(label)&&!/könig|koenig/.test(label))return 'gosse';

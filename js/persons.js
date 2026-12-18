@@ -2368,6 +2368,12 @@ async function changeStrafe(
   key,
   delta
 ) {
+  // A plus selects the initiator. Minus always corrects just the displayed counter.
+  if (delta === 1) {
+    const item = STRAFEN.find(s => s.key === key);
+    if (!item) return false;
+    if (isCustomPenalty(item)) return bookCustomPenalty(item, [personName]);
+  }
   return changeSyncedPersonCounter(
     personName,
     'strafen',

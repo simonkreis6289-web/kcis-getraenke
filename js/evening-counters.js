@@ -14,6 +14,8 @@
  }
  function penalty(roll){return ['gosse','9er','kranz','durchgeworfen'].includes(roll.kind)?roll.kind:null;}
  function key(catalog,type){
+  // Free-form penalties can contain throw names without becoming game rules.
+  catalog=catalog.filter(item=>!item.bookingTarget);
   const match=x=>{const l=String(x.label||'').toLowerCase();return type==='gosse'?/gosse|pudel/.test(l)&&!/könig|koenig/.test(l):type==='9er'?/9er|neuner/.test(l):type==='kranz'?/kranz/.test(l):/durchgeworfen|durchwurf/.test(l);};
   return catalog.find(match)?.key||(type!=='gosse'?catalog.find(x=>/9er|kranz|durchgeworfen/i.test(x.label))?.key:null)||null;
  }

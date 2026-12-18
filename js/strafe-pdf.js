@@ -400,6 +400,7 @@ function getStrafenSnapshot() {
 
     strafen:
       STRAFEN.map(strafe => ({
+        ...(strafe.bookingTarget ? {bookingTarget:strafe.bookingTarget} : {}),
         key:
           strafe.key,
 
