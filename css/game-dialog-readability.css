@@ -188,9 +188,12 @@ html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kr
 /* Phone-style throw keypad used by Hausnummer, Darts, Tannenbaum, Lotterie,
    Tiberius and +-×÷ correction. Larger numbers and specials; no change to in-game strips. */
 html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad { width: 100%;max-width: none;margin: 8px 0 0; }
-html[data-kc-application="main"] :is(.game-throw-dialog#tannenbaum-throw-modal,.game-throw-dialog#darts-throw-modal,
-  .game-throw-dialog#lotterie-throw-modal,.game-throw-dialog#tiberius-throw-modal,.game-throw-dialog#plusminus-edit-modal,
-  .game-throw-dialog#haus-throw-modal) > .game-throw-dialog-card { --gd-width: 860px;--gd-number: 44px;--gd-key: 96px; }
+html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card {
+  --gd-width: 860px;--gd-heading:34px;--gd-number:44px;--gd-key:104px;
+}
+@media (max-height: 760px) {
+  html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card { --gd-key:96px; }
+}
 html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card :is(.game-pinpad-numbers,.game-pinpad-specials) { gap: var(--gd-gap); }
 html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pinpad .gi-throw { min-height: var(--gd-key);font-size: var(--gd-number);gap: 4px; }
 html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pin-circle { width: 64px;height: 64px;font-size: var(--gd-number);box-sizing:border-box; }
@@ -231,9 +234,7 @@ html[data-kc-application="main"] #random-game-modal .random-game-value { font-si
   }
   html[data-kc-application="main"] .kc-kranz-dialog:not(.kc-thrower-dialog) .kc-kranz-choices strong,
   html[data-kc-application="main"] .game-throw-dialog .game-throw-dialog-card .game-pin-circle { width: 44px;height: 44px; }
-  html[data-kc-application="main"] :is(.game-throw-dialog#tannenbaum-throw-modal,.game-throw-dialog#darts-throw-modal,
-    .game-throw-dialog#lotterie-throw-modal,.game-throw-dialog#tiberius-throw-modal,.game-throw-dialog#plusminus-edit-modal,
-    .game-throw-dialog#haus-throw-modal) > .game-throw-dialog-card { --gd-number:30px;--gd-key:68px; }
+  html[data-kc-application="main"] .game-throw-dialog:is([id],#haus-throw-modal) > .game-throw-dialog-card { --gd-heading:27px;--gd-number:30px;--gd-key:68px; }
 }
 @media (max-width: 450px) {
   html[data-kc-application="main"] .kranz-picker .kranz-value-grid:not(.kranz-value-grid-tree) { grid-template-columns: repeat(3,minmax(0,1fr)); }
