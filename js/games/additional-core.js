@@ -14,7 +14,7 @@
  }
  const numberList=(list,min,max,count)=>Array.isArray(list)&&list.length>0&&list.length<=count&&list.every(n=>int(n,min,max));
  function validSettings(key,c){
-  if(c.kranzMode!=='fixed'||!int(c.kranzValue,1,99)||!int(c.unitCents,0,10000)||key!=='kuhstall'&&typeof c.tiebreak!=='boolean')return false;
+  if(!(key==='ansagen'?['fixed','choose']:['fixed']).includes(c.kranzMode)||!int(c.kranzValue,key==='ansagen'?0:1,99)||!int(c.unitCents,0,10000)||key!=='kuhstall'&&typeof c.tiebreak!=='boolean')return false;
   if(!(key==='kuhstall'?['rank','drinks','unit']:key==='platteputzen'?['rank','unit','value']:['rank','unit']).includes(c.valuation))return false;
   if(key==='kuhstall')return int(c.cowCount,1,6)&&numberList(c.cowNumbers,1,9,24)&&int(c.maxThrows,1,100)&&int(c.bonus,0,1000)&&typeof c.wreathJoker==='boolean'&&typeof c.nineJoker==='boolean';
   if(!int(c.rounds,1,20)||!int(c.throwsPerRound,1,6))return false;
@@ -40,6 +40,7 @@
    for(const {id} of entries(s))s.scores[id]=s.config.startNumbers.length;
   }else s.forecasts=Object.fromEntries(s.players.map(n=>[n,{target:null,values:[],total:0}]));
  }
+ const forecastLimit=c=>Math.max(9,c.kranzMode==='choose'?12:c.kranzValue)*c.throwsPerRound;
  function fields(s,req){
   if(req.action==='choose'){
    const choice=s.pending?.options.find(o=>o.value===req.value&&(o.cow??null)===(req.cow??null));
@@ -47,14 +48,16 @@
    return {...choice,...(s.gameKey==='kuhstall'?{milkShootout:true}:{})};
   }
   if(req.action==='announce'&&s.gameKey==='ansagen'){
-   const forecast=s.forecasts[current(s)],limit=Math.max(9,s.config.kranzValue)*s.config.throwsPerRound;
+   const forecast=s.forecasts[current(s)],limit=forecastLimit(s.config);
    if(forecast.values.length||!int(req.target,0,limit))throw Error('Vor dem ersten Wurf eine gültige Ansage bestätigen.');
    return {target:req.target};
   }
   if(req.action!=='throw'||s.pending)throw Error('Zuerst die ausstehende Auswahl abschließen.');
   if(s.gameKey==='ansagen'&&s.forecasts[current(s)].target===null)throw Error('Vor dem Wurf die Ansage bestätigen.');
   if(!['pins','gosse','miss','kranz'].includes(req.kind)||req.kind==='pins'&&!int(req.pins,1,9))throw Error('Ungültiger tatsächlicher Wurf.');
-  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0,...(s.gameKey==='kuhstall'?{milkShootout:true}:{})};
+  const kranzValue=s.gameKey==='ansagen'&&req.kind==='kranz'?
+   (s.config.kranzMode==='choose'?window.KCKranzPolicy.resolve({mode:'choose'},req.kranzValue,undefined,'ansagen'):s.config.kranzValue):undefined;
+  return {kind:req.kind,pins:req.kind==='pins'?req.pins:req.kind==='kranz'?8:0,...(kranzValue===undefined?{}:{kranzValue}),...(s.gameKey==='kuhstall'?{milkShootout:true}:{})};
  }
  function booking(s,name,cents,reason){
   return {id:'indcharge_'+s.id+'_finish_'+s.players.indexOf(name),personName:name,amountCents:cents,reason:titles[s.gameKey]+' · '+reason,gameKey:s.gameKey,gameId:s.id,eveningStartedAt:s.eveningStartedAt,onTop:s.onTop};
@@ -171,7 +174,7 @@
   if(e.action==='announce'){f.target=e.target;return;}
   if(e.action==='throw'&&e.kind==='gosse'&&c.gutter==='choose'){s.pending={options:[{value:0},{value:9}]};return;}
   s.pending=null;
-  const value=e.action==='choose'?e.value:e.kind==='pins'?e.pins:e.kind==='kranz'?c.kranzValue:e.kind==='gosse'?Number(c.gutter):0;
+  const value=e.action==='choose'?e.value:e.kind==='pins'?e.pins:e.kind==='kranz'?(e.kranzValue??c.kranzValue):e.kind==='gosse'?Number(c.gutter):0;
   f.values.push(value);f.total+=value;
   if(f.values.length<c.throwsPerRound)return;
   const difference=Math.abs(f.target-f.total);
@@ -190,7 +193,7 @@
  function summary(key,c){
   if(key==='platteputzen')return c.throwsPerRound+' Würfe je Runde · Startzahlen '+c.startNumbers.join(', ')+' · '+(c.limited?'höchstens '+c.rounds+' Runden':'ohne Rundenbegrenzung');
   if(key==='kuhstall')return c.cowCount+' Kühe · '+c.maxThrows+' Würfe pro Mannschaft · '+c.bonus+' Bonuspunkte je leerer Kuh';
-  return c.rounds+' Runden · '+c.throwsPerRound+' Würfe je Ansage · Kranz '+c.kranzValue+' · kleinste Abweichung gewinnt';
+  return c.rounds+' Runden · '+c.throwsPerRound+' Würfe je Ansage · Kranz '+(c.kranzMode==='choose'?'frei wählbar':c.kranzValue)+' · kleinste Abweichung gewinnt';
  }
- window.KCAdditionalGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,fields,play,summary,current,currentEntry,plateEligible,remaining});
+ window.KCAdditionalGames=Object.freeze({keys,titles,icons,defaults,validSettings,setup,fields,play,summary,current,currentEntry,plateEligible,remaining,forecastLimit});
 })();

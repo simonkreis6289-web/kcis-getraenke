@@ -13,7 +13,7 @@ function extraGet(key){return extraGameStates[key]||null;}
 function extraSet(key,state){extraGameStates[key]=state;}
 function extraSnapshot(){return {...Object.fromEntries(KCExtraGames.keys.map(k=>[k+'State',extraGet(k)])),extraGameSettings};}
 function extraRestore(data){extraGameStates=Object.fromEntries(KCExtraGames.keys.map(k=>[k,data[k+'State']||null]));extraGameSettings=data.extraGameSettings||{};extraSetup={};}
-function extraConfig(key){const config=KCExtraGames.settings(key,extraGameSettings[key]);return key==='abschreibung'?{...config,playToLast:true,lastPlace:2}:config;}
+function extraConfig(key){const config=KCExtraGames.settings(key,extraGameSettings[key]);if(key==='ansagen'&&window.KCKranzPolicy){const rule=KCKranzPolicy.configured({extraGameSettings},key);config.kranzMode=rule.mode;if(rule.mode==='fixed')config.kranzValue=rule.value;}return key==='abschreibung'?{...config,playToLast:true,lastPlace:2}:config;}
 function extraDraft(key){const stamp=ACTIVE_CLUB+'|'+currentEveningStartedAt;return extraSetup[key]?.stamp===stamp?extraSetup[key]:(extraSetup[key]={stamp,startTeam:key==='parteienspiel'?'':'T1',starter:''});}
 function extraStart(key){
  if(window.KCExpansionGames?.keys.includes(key))return expansionStart(key);

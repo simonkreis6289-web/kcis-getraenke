@@ -16,20 +16,10 @@ test('snow cover opacity and heading locations migrate and remain device specifi
  assert.equal(e.app.decorateHeader,true);assert.equal(e.app.decorateHeadings,false);
  assert.equal(e.tv.decorateHeader,false);assert.equal(e.tv.decorateHeadings,true);
  assert.equal(e.app.areas.length,0);assert.equal(e.tv.areas.length,0);
+ e.app.enabled=e.tv.enabled=true;assert.equal(S.error({entries:[e]}),'','text-only decoration can be saved');
  assert.equal(JSON.stringify(S.entry(JSON.parse(JSON.stringify(e)))),JSON.stringify(e));
  assert.equal(S.entry({kind:'decoration'}).app.decorateHeader,false);
  assert(!('decorateHeader' in initial.app)&&!('snowCoverOpacity' in S.entry({theme:'autumn'}).app));
-});
-test('Ansagen setup uses the configured default and validates an individual Kranzwert without changing defaults',()=>{
- const e={window:{},KCExpansionGames:{isSide:()=>false,summary:(_key,c)=>'Kranz '+c.kranzValue},indDraft:()=>({names:['A','B']}),extraConfig:()=>({kranzMode:'fixed',kranzValue:8}),gameSetupMarkup:()=>'',indEscape:String,crypto:{randomUUID:()=>1},document:{getElementById:()=>null},installExpansionSettings:()=>{},showToast:()=>{e.error=true;},indRun:(_k,_a,req)=>req};
- const draft={};e.extraDraft=()=>draft;
- vm.createContext(e);
- vm.runInContext(read('js/games/expansion-ui.js').replace(/installExpansionSettings\(\);\s*$/,''),e);
- assert.match(e.expansionStartMarkup('ansagen',e.extraConfig(),false),/Kranzwert für dieses Spiel.*value="8"/);
- e.expansionKranzInput('12');assert.match(e.expansionStartMarkup('ansagen',e.extraConfig(),false),/value="12".*Kranz 12/);
- assert.equal(e.expansionStart('ansagen').config.kranzValue,12);
- assert.equal(e.extraConfig().kranzValue,8);
- e.expansionKranzInput('');assert.equal(e.expansionStart('ansagen'),undefined);assert(e.error);
 });
 test('Canvas snow cover alpha is independent and selectable heading decorations render on App and TV',{skip:!process.env.CHROMIUM_PATH&&'Working Chromium required',timeout:120000},async()=>{
  const b=await require('playwright').chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox','--disable-dev-shm-usage']});

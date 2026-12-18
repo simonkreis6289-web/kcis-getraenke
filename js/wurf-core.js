@@ -91,7 +91,7 @@
     choice('Einsatz in Punkten','stake',[],{number:{min,max,step:.01,field:'stake'}});
   }
   if(key==='ansagen'&&s.forecasts?.[name]?.target===null){
-   return choice('Holz ansagen','announce',[],{number:{min:0,max:Math.max(9,s.config.kranzValue)*s.config.throwsPerRound,step:1,field:'target'}});
+   return choice('Holz ansagen','announce',[],{number:{min:0,max:KCAdditionalGames.forecastLimit(s.config),step:1,field:'target'}});
   }
   if(key==='blackjack'&&window.KCTableGames?.blackjackPhase(s)==='cards'){
    return choice('Karte aufdecken','card',['J','Q','K','A',7,8,9,10].map(value=>option(value,{value})));

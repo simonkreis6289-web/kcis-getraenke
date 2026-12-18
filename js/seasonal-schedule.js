@@ -150,7 +150,7 @@
      if(!yearly&&rule.end<rule.start)return title(item)+' · Das Enddatum muss am oder nach dem Startdatum liegen.';
     }
    }
-   for(const surface of keys)if(item[surface].enabled&&!item[surface].areas.length)return title(item)+' · Bitte einen Anzeigebereich wählen.';
+   for(const surface of keys)if(item[surface].enabled&&!item[surface].areas.length&&!(item.kind==='decoration'&&(item[surface].decorateHeader||item[surface].decorateHeadings)))return title(item)+' · Bitte einen Anzeigebereich wählen.';
   }
   return '';
  }

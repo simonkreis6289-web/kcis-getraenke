@@ -3,14 +3,9 @@ function expansionStart(key){
  const names=indDraft(key).names,config=extraConfig(key),d=extraDraft(key);
  if(KCExpansionGames.isSide(key)&&!gameSetupCheckGroups(key))return;
  if(key==='platteputzen')config.mode=gameSetupMode(key);
- if(key==='ansagen'&&d.kranzValue!==undefined){
-  const value=Number(d.kranzValue);
-  if(!Number.isInteger(value)||value<1||value>99){showToast('Kranzwert zwischen 1 und 99 Holz eingeben.','error');return;}
-  config.kranzValue=value;
- }
  const pairs=key==='tresor'||key==='platteputzen'&&config.mode==='pairs'?gameSetupPairPayload(key):null;
  if(pairs&&pairs.length<2){showToast('Mindestens zwei Teams bilden (ab drei Keglern).','error');return;}
- return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config,starter:names.includes(d.starter)?d.starter:names[0],...(pairs?{pairs}:{})});
+ return indRun(key,'start',{gameId:'indgame_'+crypto.randomUUID(),players:names,config,...(key==='ansagen'&&window.KCKranzPolicy?{kranzRule:KCKranzPolicy.configured({extraGameSettings},key)}:{}),starter:names.includes(d.starter)?d.starter:names[0],...(pairs?{pairs}:{})});
 }
 function expansionStake(percent=null){
  const s=indGet('boerse'),g=KCExpansionGames,input=document.getElementById('exp-stake');
@@ -31,17 +26,10 @@ function expansionPlateMode(mode){
 function expansionAnnounce(){
  return indAction('ansagen','announce',{target:document.getElementById('exp-announcement').valueAsNumber});
 }
-function expansionKranzInput(value){
- extraDraft('ansagen').kranzValue=value;
- const summary=document.getElementById('ansagen-kranz-summary'),n=Number(value);
- if(summary&&Number.isInteger(n)&&n>=1&&n<=99)summary.textContent=KCExpansionGames.summary('ansagen',{...extraConfig('ansagen'),kranzValue:n});
-}
 function expansionStartMarkup(key,config,busy){
  const sides=KCExpansionGames.isSide(key),pairs=key==='tresor'||key==='platteputzen'&&gameSetupMode(key)==='pairs';
- const kranz=key==='ansagen'?extraDraft(key).kranzValue??config.kranzValue:null;
- if(key==='ansagen'&&String(kranz)!==''&&Number.isInteger(Number(kranz))&&Number(kranz)>=1&&Number(kranz)<=99)config={...config,kranzValue:Number(kranz)};
  const ready=indDraft(key).names.length>=(pairs?3:2)&&(!sides||!gameSetupGroupError(key));
- return (key==='platteputzen'?'<label>Spielmodus <select onchange="expansionPlateMode(this.value)"><option value="solo" '+(!pairs?'selected':'')+'>Einzelspiel</option><option value="pairs" '+(pairs?'selected':'')+'>Zweierteams</option></select></label>':'')+gameSetupMarkup(key,{busy})+(key==='ansagen'?'<label class="ansagen-kranz-field">Kranzwert für dieses Spiel (Holz)<input type="number" inputmode="numeric" min="1" max="99" step="1" value="'+indEscape(String(kranz))+'" '+(busy?'disabled':'')+' oninput="expansionKranzInput(this.value)"></label>':'')+(key==='boerse'?renderStockRates(config):'')+(key==='kuhstall'?'':'<p'+(key==='ansagen'?' id="ansagen-kranz-summary"':'')+'>'+indEscape(KCExpansionGames.summary(key,config))+'</p>')+(key==='boerse'?'<button type="button" class="secondary-btn" '+(busy?'disabled':'')+' onclick="extraDraw(\'boerse\')">🎲 Startspieler auslosen</button>':'')+'<button type="button" class="primary-btn" '+(busy||!ready?'disabled':'')+' onclick="indStart(\''+key+'\')">🎳 Spiel starten</button>';
+ return (key==='platteputzen'?'<label>Spielmodus <select onchange="expansionPlateMode(this.value)"><option value="solo" '+(!pairs?'selected':'')+'>Einzelspiel</option><option value="pairs" '+(pairs?'selected':'')+'>Zweierteams</option></select></label>':'')+gameSetupMarkup(key,{busy})+(key==='boerse'?renderStockRates(config):'')+(key==='kuhstall'?'':'<p>'+indEscape(KCExpansionGames.summary(key,config))+'</p>')+(key==='boerse'?'<button type="button" class="secondary-btn" '+(busy?'disabled':'')+' onclick="extraDraw(\'boerse\')">🎲 Startspieler auslosen</button>':'')+'<button type="button" class="primary-btn" '+(busy||!ready?'disabled':'')+' onclick="indStart(\''+key+'\')">🎳 Spiel starten</button>';
 }
 function renderExpansionGame(key){
  const g=KCExpansionGames,s=indGet(key)||KCExtraGames.empty(key),setup=document.getElementById(key+'-setup'),box=document.getElementById(key+'-board');if(!setup||!box)return;
@@ -58,12 +46,12 @@ function renderExpansionGame(key){
   }
   const forecast=key==='ansagen'?s.forecasts[g.current(s)]:null;
   if(forecast?.target===null){
-   const limit=Math.max(9,s.config.kranzValue)*s.config.throwsPerRound,shortcuts=[9,12,15,18,21,24,27].filter(n=>n<=limit);
+   const limit=KCAdditionalGames.forecastLimit(s.config),shortcuts=[9,12,15,18,21,24,27].filter(n=>n<=limit);
    controls+='<div class="exp-announcement"><label>Ansage <input id="exp-announcement" type="number" inputmode="numeric" min="0" max="'+limit+'" step="1" '+disabled+'></label><button type="button" class="primary-btn" '+disabled+' onclick="expansionAnnounce()">Ansage bestätigen</button>'+shortcuts.map(n=>'<button type="button" class="secondary-btn" '+disabled+' onclick="indAction(\'ansagen\',\'announce\',{target:'+n+'})">'+n+'</button>').join('')+'</div>';
   }
   if(key==='viergewinnt'&&s.pending)controls+='<p aria-live="polite">'+s.pending.remaining+' Spielstein'+(s.pending.remaining===1?'':'e')+' im Spielfeld setzen.'+(s.pending.extra?' Danach Zusatzwurf.':'')+'</p>';
   const blocked=busy||key==='boerse'&&!g.stakeValid(s,s.stake)||s.pending||forecast?.target===null;
-  controls+='<div class="ind-actions ind-pinpad">'+Array.from({length:9},(_,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\'pins\',pins:'+(i+1)+'})">'+(i+1)+'</button>').join('')+['miss','gosse','kranz'].map((kind,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\''+kind+'\'})">'+['0 · Durchgeworfen','Gosse','Kranz'][i]+'</button>').join('')+'</div></div>';
+  controls+='<div class="ind-actions ind-pinpad">'+Array.from({length:9},(_,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\'pins\',pins:'+(i+1)+'})">'+(i+1)+'</button>').join('')+['miss','gosse','kranz'].map((kind,i)=>'<button type="button" '+(blocked?'disabled':'')+' onclick="indAction(\''+key+'\',\'throw\',{kind:\''+kind+'\'})">'+['0 · Durchgeworfen','Gosse',key==='ansagen'&&window.KCKranzUI?indEscape(KCKranzUI.label(key,s)):'Kranz'][i]+'</button>').join('')+'</div></div>';
  }
  const pending=indPending[key],error=pending?'<div class="ind-sync-error" role="status">Synchronisation '+indEscape(pending.error||'läuft …')+'<button type="button" '+disabled+' onclick="indRetry(\''+key+'\')">Erneut versuchen</button><button type="button" '+disabled+' onclick="indReload(\''+key+'\')">Serverstand laden</button></div>':'';
  box.innerHTML=error+renderExpansionGameBoard(s,{controls,busy,playerColor:n=>window.KCPlayerColors?.forPerson((typeof persons==='undefined'?[]:persons).find(p=>p.name===n)||{name:n}),teamColor:typeof getGroupColor==='function'?getGroupColor:undefined,avatar:n=>typeof gameSetupAvatar==='function'?gameSetupAvatar(n):''})+(s.finished?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">Neues Spiel vorbereiten</button>':'');
@@ -87,7 +75,7 @@ function installExpansionSettings(){
    if(key==='platteputzen')valuations.push(['value','Betrag pro Punkt der verbleibenden Zahlen']);
    if(key==='kuhstall')valuations.push(['drinks','Getränkestrafe über Teamspiel verloren']);
    const list=(name,label)=>'<label>'+label+'<input type="text" data-exp-setting="'+name+'"></label>';
-   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',key==='platteputzen'?'Betrag pro Zahl / Punkt (€)':labels[key]+' (€)',0,100,.01)+ (key==='kuhstall'?'<p>Bei klassischer Wertung folgt bei Gleichstand ein Stechen. Bei Geldwertung zahlt das Verliererteam gemeinsam die offenen Milchpunkte × Betrag pro Punkt.</p>':key==='platteputzen'?'<p>Bei Wertung nach Zahlenwert werden die offenen Zahlen addiert und mit dem Betrag pro Punkt multipliziert.</p>':'<p>Bei gleicher Strichzahl teilen sich die Spieler denselben Verliererplatz.</p>')+field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99);
+   fields+=select('valuation','Spielstrafe',valuations)+field('unitCents',key==='platteputzen'?'Betrag pro Zahl / Punkt (€)':labels[key]+' (€)',0,100,.01)+ (key==='kuhstall'?'<p>Bei klassischer Wertung folgt bei Gleichstand ein Stechen. Bei Geldwertung zahlt das Verliererteam gemeinsam die offenen Milchpunkte × Betrag pro Punkt.</p>':key==='platteputzen'?'<p>Bei Wertung nach Zahlenwert werden die offenen Zahlen addiert und mit dem Betrag pro Punkt multipliziert.</p>':'<p>Bei gleicher Strichzahl teilen sich die Spieler denselben Verliererplatz.</p>')+ (key==='ansagen'?'':field('kranzValue','Kranzwertung (z. B. 8 oder 12)',1,99));
    if(key==='kuhstall')fields+=field('cowCount','Kühe',1,6)+list('cowNumbers','Zahlen je Kuh (durch Kommas getrennt)')+field('maxThrows','Würfe pro Mannschaft',1,100)+field('bonus','Bonus je leerer Kuh',0,1000)+check('nineJoker','9 als Joker')+check('wreathJoker','Kranz als Joker');
    else {
     fields+=field('rounds','Runden',1,20)+field('throwsPerRound','Würfe pro Runde',1,6);

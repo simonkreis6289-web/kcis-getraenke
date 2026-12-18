@@ -183,6 +183,3 @@
 .exp-setting-fields .vault-settings-digits { grid-column:1/-1; display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:8px; }
 .vault-settings-digits fieldset { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
 .vault-settings-digits input { width:100%; }
-
-#ansagen-setup .ansagen-kranz-field{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:clamp(18px,2vw,24px);font-weight:700;margin:12px 0}
-#ansagen-setup .ansagen-kranz-field input{width:120px;min-height:48px;box-sizing:border-box;font:inherit;text-align:center}
