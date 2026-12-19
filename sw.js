@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kcis-cache-v410';
+const CACHE_NAME = 'kcis-cache-v411';
 
 const ASSETS = [
   './js/penalty-categories.js?v=20261218-v410',
@@ -39,7 +39,7 @@ const ASSETS = [
 
   './css/tablet-workspace.css?v=20261216-v397',
   './css/thrower-picker.css?v=20261216-v397',
-  './css/app-readability.css?v=20261217-v406',
+  './css/app-readability.css?v=20261219-v411',
   './css/las-vegas-app.css?v=20261216-v397',
   './css/header-settlement.css?v=20261216-v397',
   './js/tablet-workspace.js?v=20261216-v397',
@@ -50,7 +50,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261218-v410',
+  './js/main-release.js?v=20261219-v411',
   './js/dashboard-release.js?v=20261218-v410',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',

@@ -144,3 +144,27 @@ html[data-kc-application="main"] #tab-ansagen .exp-announcement :is(input,button
  html[data-kc-application="main"] #tab-ansagen .exp-forecast-table .exp-forecast-marks { font-size:18px; }
  html[data-kc-application="main"] #tab-ansagen .exp-forecast-table .exp-forecast-strikes strong { font-size:20px; }
 }
+
+/* V411: readable statistics navigation and actions on the operator tablet.
+   Keep the five tabs in one row on the Lenovo at 1033 dp. */
+html[data-kc-application="main"] #tab-strafen-statistik .stats-menu {
+ display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+}
+html[data-kc-application="main"] #tab-strafen-statistik .stats-menu > button {
+ min-width:0;min-height:60px;padding:10px 8px;box-sizing:border-box;
+ font:700 20px/1.2 'DM Sans',sans-serif;
+ white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;
+}
+html[data-kc-application="main"] #tab-strafen-statistik :is(.primary-btn,.secondary-btn,.stats-select-button) {
+ min-height:48px;max-width:100%;padding:10px 14px;box-sizing:border-box;
+ font-size:18px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;touch-action:manipulation;
+}
+@media (max-width: 760px) {
+ html[data-kc-application="main"] #tab-strafen-statistik .stats-menu {grid-template-columns:repeat(3,minmax(0,1fr));}
+ html[data-kc-application="main"] #tab-strafen-statistik .stats-menu > button {font-size:18px;min-height:54px;}
+}
+@media (max-width: 480px) {
+ html[data-kc-application="main"] #tab-strafen-statistik .stats-menu {grid-template-columns:repeat(2,minmax(0,1fr));}
+ html[data-kc-application="main"] #tab-strafen-statistik .stats-menu > button:last-child {grid-column:1/-1;}
+ html[data-kc-application="main"] #tab-strafen-statistik :is(.primary-btn,.secondary-btn,.stats-select-button) {font-size:16px;}
+}
