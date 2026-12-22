@@ -281,7 +281,11 @@ test('Lottokönig keeps reached numbers green, marks misses red and shows the ne
  assert.equal(panel.querySelector('.is-hit').textContent,'4');
  assert.equal(panel.querySelector('.is-missed').textContent,'12');
  assert.equal(panel.querySelector('.is-next').textContent,'20');
- assert.match(panel.querySelector('.club-lotto-turn-stats').textContent,/13 Holz gesamt.*7 Holz bis zur 20/);
+ assert.equal(panel.querySelector('.club-lotto-score b').textContent,'13');
+ assert.equal(panel.querySelector('.club-lotto-score span').textContent,'Holz gesamt');
+ assert.deepEqual([...panel.querySelectorAll('.club-lotto-gap')].map(e=>[Number(e.dataset.lottoGap),e.textContent]),[[4,'−9'],[12,'−1'],[20,'+7'],[28,'+15'],[36,'+23'],[44,'+31']]);
+ assert.equal(panel.querySelector('[data-lotto-target="20"]').nextElementSibling.textContent,'+7');
+ assert.equal(board.querySelectorAll('tbody .club-lotto-gap').length,0,'only active panel shows the new gaps');
  for(const n of [9,1,9,1,9,1,9,1])f.roll('pins',n);
  const over=parseHTML(c.renderClubGameBoard(f.s)).document.querySelector('.club-lotto-turn');
  assert.match(over.textContent,/Keine Glückszahl mehr offen/);

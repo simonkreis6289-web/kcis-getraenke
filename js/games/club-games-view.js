@@ -196,25 +196,31 @@ function abschreibungTvBoard(s,frame,impact,playerColor){
   '<section class="abschreibung-chart" aria-label="Restpunkte je Kegler"><h3>Restpunkte</h3>'+
   '<ul style="--abschreibung-columns:'+s.players.length+'">'+columns+'</ul></section></aside></div>';
 }
-function clubLottoBalls(ticket,score,next=null){
+function clubLottoBalls(ticket,score,next=null,showGaps=false){
  if(!ticket)return '—';
  return ticket.numbers.map(number=>{
   const hit=ticket.hits.includes(number),missed=!hit&&number<score;
   const status=hit?'is-hit':missed?'is-missed':number===next?'is-next':'';
   const label=hit?' getroffen':missed?' übersprungen':number===next?' · nächste Glückszahl':'';
-  return '<span data-lotto-target="'+number+'" class="'+status+'" aria-label="'+number+label+'">'+number+'</span>';
+  const ball='<span data-lotto-target="'+number+'" class="'+status+'" aria-label="'+number+label+'">'+number+'</span>';
+  if(!showGaps)return ball;
+  const gap=number-score,display=gap>0?'+'+gap:gap<0?'−'+Math.abs(gap):'0';
+  const direction=gap>0?'Noch '+gap+' Holz':gap<0?Math.abs(gap)+' Holz zurück':'Genau erreicht';
+  return '<div class="club-lotto-slot">'+ball+'<small class="club-lotto-gap" data-lotto-gap="'+number+'" data-gap-status="'+status+'" aria-label="'+direction+'">'+display+'</small></div>';
  }).join('');
 }
 function clubLottoTurn(s,current,phase){
  const ticket=s.tickets[current],score=s.scores[current];
  const next=ticket.numbers.find(number=>number>score);
- const goal=next===undefined?(s.config.lottoEarlyStop&&score<49?'<span>Noch <b>'+(49-score)+'</b> Holz bis 49</span>':
-  '<span>Keine Glückszahl mehr offen</span>'):'<span>Noch <b>'+(next-score)+'</b> Holz bis zur <b>'+next+'</b></span>';
+ // The number below every ball is relative to the current score. Only show
+ // the extra 49-wood goal/finished hint when there are no open ticket targets.
+ const goal=next===undefined?(s.config.lottoEarlyStop&&score<49?'Noch <b>'+(49-score)+'</b> Holz bis 49':
+  'Keine Glückszahl mehr offen'):'';
  return '<section class="club-lotto-turn" data-lotto-player="'+clubGameEscape(current)+'" aria-label="Glückszahlen des aktiven Werfers"><header><strong>🎳 '+clubGameEscape(current)+
-  '</strong><small>'+phase+'</small></header><div class="club-lotto-turn-body"><div class="club-lotto-balls">'+clubLottoBalls(ticket,score,next)+'</div>'+
-  '<div class="club-lotto-turn-stats"><span><b'+(globalThis.window?.KCPlayerRows?.score?.(current,'lotto-turn')||'')+'>'+score+
-  '</b> Holz gesamt</span>'+goal+
-  '</div></div></section>';
+  '</strong><small>'+phase+'</small></header><div class="club-lotto-turn-body"><div class="club-lotto-turn-stats"><div class="club-lotto-score"><b'+
+  (globalThis.window?.KCPlayerRows?.score?.(current,'lotto-turn')||'')+'>'+score+'</b><span>Holz gesamt</span></div></div>'+
+  '<div class="club-lotto-ticket"><div class="club-lotto-balls">'+clubLottoBalls(ticket,score,next,true)+'</div><p class="club-lotto-gap-caption">Abstand zum Punktestand (Holz)</p>'+
+  (goal?'<p class="club-lotto-goal">'+goal+'</p>':'')+'</div></div></section>';
 }
 function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=null,playerColor,avatar,teamColor}={}){
  const g=window.KCClubGames,key=s.gameKey,current=g.current(key==='abschreibung'&&abschreibungFrame?.holding?abschreibungFrame.before:s),escape=clubGameEscape,money=clubGameMoney;

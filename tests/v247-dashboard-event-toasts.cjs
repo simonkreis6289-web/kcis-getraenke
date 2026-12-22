@@ -180,3 +180,18 @@ test('KC Theke uses the same gradient and shows all eleven positions automatical
   feed();assert.equal(popup(),null);
  }
 });
+
+test('KC Theke uses independent app and TV settings and does not replay a synchronized receipt',()=>{
+ const app=setup(),tv=setup(),evening='evening-1';
+ const root={currentEveningStartedAt:evening,stationEvents:[],dashboardSettings:{eventToasts:{station:false,stationSeconds:0,stationApp:true,stationAppSeconds:9}}};
+ const feed=()=>{app.tool.feedApp(root,'club',app.now);tv.tool.feed(root,'club',app.now);};
+ feed();
+ root.stationEvents.push({id:'station_live',evening,at:new Date(app.now).toISOString(),description:'Bier',items:[{name:'A',drink:'Bier',quantity:1,cents:200}]});
+ feed();const popup=app.document.getElementById('app-station-booking');
+ assert(popup);assert.equal(app.delay,9360);assert.equal(tv.booking,null);
+ feed();assert.equal(app.document.getElementById('app-station-booking'),popup);
+ app.advance();app.advance();assert.equal(app.document.getElementById('app-station-booking'),null);
+ root.dashboardSettings.eventToasts={station:true,stationSeconds:3,stationApp:false,stationAppSeconds:9};
+ root.stationEvents.push({...root.stationEvents[0],id:'station_second'});
+ feed();assert.equal(app.document.getElementById('app-station-booking'),null);assert(tv.booking);assert.equal(tv.delay,3360);
+});

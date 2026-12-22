@@ -1,6 +1,9 @@
-const CACHE_NAME = 'kcis-cache-v411';
+const CACHE_NAME = 'kcis-cache-v412';
 
 const ASSETS = [
+  './css/station-booking-toast.css?v=20261222-v412',
+  './js/dashboard-layout-app.js?v=20261222-v412',
+  './js/dashboard-layout.js?v=20261222-v412',
   './js/penalty-categories.js?v=20261218-v410',
   './js/penalty-statistics.js?v=20261218-v410',
   './js/shared-sync-core.js?v=20261218-v410',
@@ -16,7 +19,7 @@ const ASSETS = [
   './css/table-games.css?v=20261217-v403',
   './js/games/table-games-core.js?v=20261217-v403',
   './js/games/club-games-core.js?v=20261217-v403',
-  './js/games/club-games-view.js?v=20261217-v403',
+  './js/games/club-games-view.js?v=20261222-v412',
   './js/games/club-games-ui.js?v=20261217-v403',
   './js/game-rules.js?v=20261217-v403',
   './css/extra-games.css?v=20261217-v403',
@@ -50,8 +53,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261219-v411',
-  './js/dashboard-release.js?v=20261218-v410',
+  './js/main-release.js?v=20261222-v412',
+  './js/dashboard-release.js?v=20261222-v412',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',
@@ -65,9 +68,9 @@ const ASSETS = [
   './wurf-icon-192.png',
   './wurf-icon-512.png',
   './js/game-throw-keypad.js?v=20261216-v400',
-  './js/dashboard-event-toasts.js?v=20261216-v397',
+  './js/dashboard-event-toasts.js?v=20261222-v412',
   './css/game-inputs.css?v=20261216-v397',
-  './css/club-games.css?v=20261216-v397',
+  './css/club-games.css?v=20261222-v412',
   './js/wurf-station.js?v=20261217-v403',
   './js/wurf-core.js?v=20261218-v408',
   './js/wurf-link.js?v=20261216-v397',
