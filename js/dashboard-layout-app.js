@@ -191,25 +191,30 @@
   const eventDuration=element('label',undefined,'dashboard-popup-option');eventDuration.htmlFor='dashboard-event-toast-seconds';
   eventDuration.append(document.createTextNode('Diese Toasts anzeigen für '),duration('dashboard-event-toast-seconds',draft.eventToasts.seconds,0,30,v=>draft.eventToasts.seconds=v),document.createTextNode(' Sekunden · 0 = aus'));box.append(eventDuration);
   box.append(element('h3','KC Theke · Buchungen'));
-  const stationLabel=element('label',undefined,'dashboard-popup-option'),station=element('input');
-  station.type='checkbox';station.id='dashboard-event-toast-station';station.checked=draft.eventToasts.station;station.disabled=busy;
-  station.onchange=()=>{draft.eventToasts.station=station.checked;draw();};
-  stationLabel.append(station,document.createTextNode('Buchungen in App und Dashboard anzeigen'));
-  const stationDuration=element('label',undefined,'dashboard-popup-option');
-  stationDuration.htmlFor='dashboard-station-seconds';
-  stationDuration.append(document.createTextNode('Thekenbuchungen anzeigen für '),duration(stationDuration.htmlFor,draft.eventToasts.stationSeconds,0,30,v=>draft.eventToasts.stationSeconds=v),document.createTextNode(' Sekunden · 0 = aus'));
+  for(const [key,durationKey,title,checkboxId,durationId] of [
+   ['stationApp','stationAppSeconds','Hauptapp','app-event-toast-station','app-station-seconds'],
+   ['station','stationSeconds','TV-Dashboard','dashboard-event-toast-station','dashboard-station-seconds']
+  ]){
+   const label=element('label',undefined,'dashboard-popup-option'),checkbox=element('input');
+   checkbox.type='checkbox';checkbox.id=checkboxId;checkbox.checked=draft.eventToasts[key];checkbox.disabled=busy;
+   checkbox.onchange=()=>{draft.eventToasts[key]=checkbox.checked;draw();};
+   label.append(checkbox,document.createTextNode(title+' · Buchungen anzeigen'));
+   const time=element('label',undefined,'dashboard-popup-option');time.htmlFor=durationId;
+   time.append(document.createTextNode(title+' · Anzeigedauer '),duration(durationId,draft.eventToasts[durationKey],0,30,v=>draft.eventToasts[durationKey]=v),document.createTextNode(' Sekunden · 0 = aus'));
+   box.append(label,time);
+  }
   function stationColorPicker(id,title,value,onChange){
    const label=element('label',undefined,'dashboard-popup-option'),picker=element('input');
    picker.id=id;
    picker.type='color';
    picker.value=value;
-   picker.disabled=busy||!station.checked;
+   picker.disabled=busy||(!draft.eventToasts.station&&!draft.eventToasts.stationApp);
    picker.oninput=()=>onChange(picker.value);
    label.htmlFor=id;
    label.append(document.createTextNode(title),picker);
    return label;
   }
-  box.append(stationLabel,stationDuration,
+  box.append(
    stationColorPicker('dashboard-event-toast-color-station','Farbverlauf · Startfarbe',draft.eventToasts.colors.station,value=>draft.eventToasts.colors.station=value),
    stationColorPicker('dashboard-event-toast-color-station-end','Farbverlauf · Endfarbe',draft.eventToasts.stationGradientEnd,value=>draft.eventToasts.stationGradientEnd=value));
 

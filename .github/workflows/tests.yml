@@ -104,7 +104,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/v386-tablet-workspace.cjs tests/v387-header-seven-seating.cjs tests/v388-seven-price-preview.cjs tests/v389-tablet-refinements.cjs tests/v390-thrower-picker.cjs tests/v391-app-readability.cjs tests/v392-las-vegas.cjs tests/v393-header-settlement.cjs tests/v404-attendance-dialogs.cjs tests/v406-seasonal-edges.cjs tests/v408-ansagen-kranz.cjs tests/v409-game-dialogs.cjs tests/v411-statistics-buttons.cjs
+      - run: node --test tests/v386-tablet-workspace.cjs tests/v387-header-seven-seating.cjs tests/v388-seven-price-preview.cjs tests/v389-tablet-refinements.cjs tests/v390-thrower-picker.cjs tests/v391-app-readability.cjs tests/v392-las-vegas.cjs tests/v393-header-settlement.cjs tests/v404-attendance-dialogs.cjs tests/v406-seasonal-edges.cjs tests/v408-ansagen-kranz.cjs tests/v409-game-dialogs.cjs tests/v411-statistics-buttons.cjs tests/v412-lottokoenig-station.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -37,7 +37,7 @@
   return {seconds:seconds(value?.seconds,2,0,30),color:tickerColor(value?.color,'#ffd36a')};
  }
  function penaltyBookings(value){return {appSeconds:seconds(value?.appSeconds,5,0,60),tvSeconds:seconds(value?.tvSeconds,5,0,60)};}
- const defaults=()=>({carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
+ const defaults=()=>({carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
  function normalize(value){
   const out=defaults();if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
   for(const key of ['fines','drinks'])out.playerRowTint[key]=value?.playerRowTint?.[key]===true;
@@ -61,6 +61,9 @@
   out.milestoneToasts=window.KCEveningCounters?.milestoneSettings(value?.milestoneToasts)||{items:[],repeated:{enabled:false,text:"🥃 Schnapszahl!",color:"#f4c66a",seconds:4}};
   out.eventToasts={seconds:seconds(value?.eventToasts?.seconds,4,0,30),colors:eventToastColors()};
   out.eventToasts.stationSeconds=seconds(value?.eventToasts?.stationSeconds,out.eventToasts.seconds,0,30);
+  // A disabled TV notification must not suppress the local booking confirmation.
+  out.eventToasts.stationApp=value?.eventToasts?.stationApp!==false;
+  out.eventToasts.stationAppSeconds=seconds(value?.eventToasts?.stationAppSeconds,5,0,30);
   for(const key of Object.keys(out.eventToasts.colors))out.eventToasts.colors[key]=tickerColor(value?.eventToasts?.colors?.[key],out.eventToasts.colors[key]);
   out.eventToasts.stationGradientEnd=tickerColor(value?.eventToasts?.stationGradientEnd,out.eventToasts.colors.station);
   for(const key of ['arrival','departure','round','loser','teamLoss','station'])out.eventToasts[key]=value?.eventToasts?.[key]!==false;

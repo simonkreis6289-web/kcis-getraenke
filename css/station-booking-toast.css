@@ -12,7 +12,10 @@
 .station-booking-list b,.station-booking-list li span{display:block}
 .station-booking-list li strong,.station-booking-total strong{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(prefers-reduced-motion:reduce){.station-booking-card{transition:none}}
-.station-booking-viewport.station-booking-app{z-index:20002}
+/* The app confirmation remains visible above game-entry dialogs and never blocks taps. */
+.station-booking-viewport.station-booking-app{z-index:100002}
+.station-booking-app .station-booking-list{pointer-events:none}
+.station-booking-app .station-booking-card{box-shadow:0 6px 20px #13243d40}
 .station-booking-list .station-booking-same-name:not(:first-child) b{display:none}
 .station-booking-page{font-size:.8em;white-space:nowrap}
 .station-booking-page[hidden]{display:none}

@@ -84,7 +84,7 @@
   const footer=active.app?null:document.querySelector('main.dashboard .dashboard-footer');
   const footerTop=footer?.getBoundingClientRect().top;
   const bottom=footerTop>24?Math.min(screenHeight,footerTop):screenHeight;
-  const preferred=active.app?Math.min(460,Math.max(300,screenWidth*.36)):
+  const preferred=active.app?Math.min(500,Math.max(320,screenWidth*.42)):
    Math.max(screenWidth*.15,active.lines.length>=9?320:180);
   const width=Math.min(screenWidth-16,preferred),height=bottom-16;
   Object.assign(stationBox.style,{left:(screenWidth-width-8)+'px',top:'8px',width:width+'px',height:height+'px'});
@@ -213,12 +213,13 @@
  }
  function feedStation(root,now,app,firstSnapshot){
   const settings=root.dashboardSettings?.eventToasts||{};
-  const stationSeconds=Math.max(0,Math.min(30,Number(settings.stationSeconds??settings.seconds??4)||0));
+  const stationSeconds=Math.max(0,Math.min(30,Number(app?(settings.stationAppSeconds??5):(settings.stationSeconds??settings.seconds??4))||0));
+  const stationEnabled=app?settings.stationApp!==false:settings.station!==false;
   for(const row of Array.isArray(root.stationEvents)?root.stationEvents:[]){
    if(!row.id||row.evening!==root.currentEveningStartedAt||stationSeen.has(row.id))continue;
    stationSeen.add(row.id);
    const at=Date.parse(row.at||'');
-   if(!firstSnapshot&&settings.station!==false&&stationSeconds>0&&!document.hidden&&row.description&&Number.isFinite(at)&&now-at<=45000&&now-at>=-5000)
+   if(!firstSnapshot&&stationEnabled&&stationSeconds>0&&!document.hidden&&row.description&&Number.isFinite(at)&&now-at<=45000&&now-at>=-5000)
     stationQueue.push({row,root,app,seconds:stationSeconds});
   }
   showStation();
