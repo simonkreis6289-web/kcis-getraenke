@@ -1,3 +1,4 @@
+import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
 import {
@@ -28,9 +29,13 @@ const firebaseConfig = {
 };
 
 
-const app = initializeApp(firebaseConfig);
+const viewerPage=typeof document!=='undefined'&&document.documentElement?.hasAttribute?.('data-kc-viewer');
+const app = viewerPage?initializeApp(firebaseConfig,location.hash.includes('watch=')?'kc-guest':'kc-display'):initializeApp(firebaseConfig);
 const db = getFirestore(app);
-window.KCSharedClock?.configure(firebaseConfig);
+const displayStore=window.KCDisplayStore&&typeof getAuth==='function'?window.KCDisplayStore.create({
+ auth:getAuth(app),db,doc,collection,onSnapshot,runTransaction,setDoc,getDocFromServer,serverTimestamp,signInAnonymously
+}):null;
+window.KCSharedClock?.configure({...firebaseConfig,token:displayStore?.token});
 
 
 // ─────────────────────────────────────────────
@@ -195,15 +200,16 @@ async function runSharedTransaction(clubId,context,_db,handler){return sharedTra
 async function runSharedSet(clubId,context,ref,value,options){if(!sharedTransport)return setDoc(ref,value,options);return sharedTransport.transaction(clubId,context,async tx=>{await tx.get(ref);tx.set(ref,value,options);});}
 async function runSharedDelete(clubId,context,ref){if(!sharedTransport)return deleteDoc(ref);return sharedTransport.transaction(clubId,context,async tx=>{await tx.get(ref);tx.delete(ref);});}
 window.firestoreApi = {
+  displayStore,
 
   // ─────────────────────────────────────────────
   // GESAMTZUSTAND
   // ─────────────────────────────────────────────
 
-  async sendDashboardSignal(clubId,request){
+  async sendDashboardSignal(clubId,request,signalDb=db){
     if(!/^[a-zA-Z0-9_-]{1,80}$/.test(request.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(request.connectionId||'')||!['offer','answer'].includes(request.action)||request.description?.type!==request.action||typeof request.description.sdp!=='string'||request.description.sdp.length>60000)throw Error('Ungültige TV-Verbindung');
-    const target=doc(db,'clubs',clubId,'documents','dashboard_link_'+request.viewerId);
-    return runTransaction(db,async tx=>{
+    const target=doc(signalDb,'clubs',clubId,'documents','dashboard_link_'+request.viewerId);
+    return runTransaction(signalDb,async tx=>{
       const existing=await tx.get(target),old=existing.exists()?existing.data():{};
       if(request.action==='answer'&&(old.connectionId!==request.connectionId||old.answer||
         old.expiresAt<=(window.KCSharedClock?.now()??Date.now())))return false;
@@ -219,7 +225,7 @@ window.firestoreApi = {
       if(!snap.metadata?.fromCache)onData(snap.docs.filter(row=>row.id.startsWith('dashboard_link_')).map(row=>row.data()).filter(row=>row.offer&&!row.answer));
     },()=>{});
   },
-  subscribeDashboardAnswer(clubId,viewerId,onData,onError=()=>{}){return onSnapshot(doc(db,'clubs',clubId,'documents','dashboard_link_'+viewerId),snap=>onData(snap.exists()?snap.data():null),onError);},
+  subscribeDashboardAnswer(clubId,viewerId,onData,onError=()=>{},signalDb=db){return onSnapshot(doc(signalDb,'clubs',clubId,'documents','dashboard_link_'+viewerId),snap=>onData(snap.exists()?snap.data():null),onError);},
 
   async sendDashboardDiagnostic(clubId,request){
     if(!['presence','ping','pong'].includes(request.kind)||
@@ -1726,6 +1732,7 @@ subscribeToLiveLotterie(
 
 
   async loadClubList() {
+    if(displayStore)return displayStore.clubs();
     const snap = await getDocs(
       collection(db, "clubs")
     );

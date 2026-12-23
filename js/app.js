@@ -2836,7 +2836,8 @@ async function archiveEvent(snapshot) {
       status: 'closed',
       closedAt: new Date().toISOString(),
       club: ACTIVE_CLUB,
-      category: 'getraenke'
+      category: 'getraenke',
+      eveningStartedAt: currentEveningStartedAt||''
     });
   } catch (e) {
     console.error('Archivieren fehlgeschlagen:', e);
@@ -3784,6 +3785,11 @@ function updateStrafenLimitInput() {
                                     
 // ── RENDER ──
 function renderAll() {
+  // Many game renderers request the same complete setup grid. Render it once,
+  // after all boards have been updated, before returning to the input loop.
+  const setups=typeof renderCommonGameSetups==='function'?renderCommonGameSetups:null;
+  if(setups)setups.batchDepth=(setups.batchDepth||0)+1;
+  try {
   window.KCSeasonalOverlay?.feed('app',dashboardSettings?.seasonal,clubTermine,ACTIVE_CLUB);
   window.KCLogbookApp?.refresh();
   window.KCDashboardSettingsApp?.render();
@@ -3801,7 +3807,7 @@ applyGroupTheme();
   renderTannenbaum();
   renderAnwesenheit();
   renderSeatingOrder();
-  if(typeof renderCommonGameSetups==='function')renderCommonGameSetups();
+
   window.KCKranzUI?.render();
   if(typeof renderGamePropertyTabs==='function')renderGamePropertyTabs();
   renderGruppen();
@@ -3846,6 +3852,9 @@ applyGroupTheme();
   window.KCGameOverviewApp?.render();
   if(typeof renderGameFineSettings==='function')renderGameFineSettings();
   if(typeof kcRenderTermine==='function'&&!document.getElementById('tab-termine')?.classList.contains('hidden'))kcRenderTermine();
+  } finally {
+    if(setups&&!--setups.batchDepth)setups();
+  }
 }
 
 function updateStats() {

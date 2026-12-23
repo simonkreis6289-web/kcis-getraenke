@@ -5,9 +5,11 @@ const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/
 const {doc,getDocFromServer,setDoc,serverTimestamp,Timestamp,writeBatch,runTransaction}=require('firebase/firestore');
 
 test('Firestore enforces pairing, a single authorized device, protected totals, receipt transitions and the evening boundary',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async()=>{
- const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
+ const strict=process.env.KC_RULESET==='firebase/dashboard.rules';
+ const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:fs.readFileSync(process.env.KC_RULESET||'firestore.rules','utf8')}});
  try{
   await env.clearFirestore();
+  if(strict)await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'screenOperators','operator'),{clubs:['club']}));
   const operator=env.authenticatedContext('operator',{kcOperator:true}).firestore();
   const first=env.authenticatedContext('first').firestore(),second=env.authenticatedContext('second').firestore(),stranger=env.unauthenticatedContext().firestore();
   const ref=(db,...pieces)=>doc(db,'clubs','club',...pieces);
@@ -28,7 +30,8 @@ test('Firestore enforces pairing, a single authorized device, protected totals, 
   await env.withSecurityRulesDisabled(async context=>{
    await setDoc(state(context.firestore()),{syncProtocol:1,syncRevision:1,currentEveningStartedAt:evening,persons:[{name:'Alex',present:true,drinks:{beer:0}}]});
   });
-  await assertSucceeds(sync(stranger,2).batch.commit());
+  if(strict)await assertFails(sync(stranger,2).batch.commit());
+  await assertSucceeds(sync(strict?operator:stranger,2).batch.commit());
   await assertFails(setDoc(booking(first),draft('first',key)));
   await assertFails(setDoc(pair(first,code),challenge()));
   await assertFails(setDoc(pair(operator,code),challenge(-2500)));
@@ -47,8 +50,8 @@ test('Firestore enforces pairing, a single authorized device, protected totals, 
   await assertFails(getDocFromServer(control(second)));
   await assertFails(sync(stranger,3,{persons:[]}).batch.commit());
   await assertFails(sync(first,3,{persons:[]}).batch.commit());
-  await assertSucceeds(getDocFromServer(state(stranger)));
-  await assertSucceeds(setDoc(ref(stranger,'documents','dashboard_diagnostic_presence'),{
+  await (strict?assertFails:assertSucceeds)(getDocFromServer(state(stranger)));
+  await (strict?assertFails:assertSucceeds)(setDoc(ref(stranger,'documents','dashboard_diagnostic_presence'),{
    kind:'presence',id:'tv',webrtc:true,expiresAt:Date.now()+60000}));
   await assertFails(setDoc(ref(first,'documents','dashboard_diagnostic_presence'),{
    kind:'presence',id:'tv',webrtc:true,expiresAt:Date.now()+60000,persons:[]}));

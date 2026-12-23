@@ -1,7 +1,7 @@
 /* Anzeige direkt übertragen. Empfangene Ansichten werden niemals zurück in die Kasse geschrieben. */
 (()=>{
  const games=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','sichern','fuchsjagd','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'];
- const fields=['personalThrows','eveningCounters','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
+ const fields=['stationEvents','personalThrows','eveningCounters','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
  const uid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>('0'+n.toString(16)).slice(-2)).join(''),stamp=()=>window.KCSharedClock?.now()??Date.now();
  function lean(value){if(Array.isArray(value))return value.map(lean);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([k])=>!['undoStack','commands','receipts'].includes(k)).map(([k,v])=>[k,lean(v)]));return value;}
  function project(state){
@@ -75,7 +75,8 @@
   }catch{return 'unknown';}
  }
  function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,projectState=project,eager=false}){
-  const BC=wurf?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
+  const secure=!wurf&&!!api?.secure;
+  const BC=wurf||secure?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
   if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},close(){}};
   let closed=false,latest=null,bc=null,unsub=null,viewerUnsub=null,busy=false,nextOfferAt=0,viewerPeer=null,serial=0,version=0,attempts=0;
   let retryTimer=null;
@@ -96,6 +97,7 @@
   const diagnosticAvailable=!wurf&&!!(api?.subscribeDashboardDiagnostic&&api?.sendDashboardDiagnostic);
   const source=uid(),peers=new Map(),acks=new Map(),assembling=new Map();let viewerId=(wurf?'wurf_':'')+uid();
   try{if(role==='viewer'&&window.sessionStorage){const key=(wurf?'kcis_wurf_peer_':'kcis_tv_peer_')+club,saved=window.sessionStorage.getItem(key);if(/^[a-zA-Z0-9_-]{1,80}$/.test(saved||''))viewerId=saved;else window.sessionStorage.setItem(key,viewerId);}}catch{}
+  if(secure&&api.viewerId)viewerId=api.viewerId;
   function viewerDirect(now=Date.now()){
    return viewerPeer?.local===true&&viewerPeer.dc?.readyState==='open'&&
     viewerPeer.heard>0&&now-viewerPeer.heard<10000&&lastViaPeer;
@@ -114,7 +116,8 @@
    const direct=acknowledged?.peer?.local===true||role==='viewer'&&viewerDirect(now);
    if(directCheck&&direct)settleDirectCheck('direct');
    const mode=direct?'direct':cloud?'firebase':now-created<12000?'connecting':'disconnected';
-   try{onStatus({mode,direct,peers:acks.size,webrtc:typeof PC==='function',
+   const devices=Array.from(acks).filter(([,v])=>v.peer?.local&&v.peer.dc?.readyState==='open').map(([key])=>key);
+   try{onStatus({mode,direct,...(secure?{devices}:{}),peers:acks.size,webrtc:typeof PC==='function',
     tvWebrtc:acknowledged?.webrtc??(cloud?presence.webrtc:undefined),
     route:acknowledged?(acknowledged.peer?acknowledged.peer.route||'unknown':'browser'):null});}catch{}
   }
@@ -133,6 +136,7 @@
     for(const [name,key] of frame.avatarKeys)if(typeof persons.get(name)==='string')peer.avatars.set(key,persons.get(name));
     while(peer.avatars.size>64)peer.avatars.delete(peer.avatars.keys().next().value);
    }
+   if(secure&&peer)peer.lastFrame=frame;
    lastViaPeer=!!peer;
    onFrame(frame,via);
    const ack={kind:'ack',club,viewerId,source:frame.source,sequence:frame.sequence,version:frame.version,webrtc:typeof PC==='function'};
@@ -212,6 +216,7 @@
    void Promise.resolve().then(()=>api.sendDashboardDiagnostic(club,{kind:'presence',id:viewerId,webrtc:typeof PC==='function'})).catch(()=>{}).finally(()=>presenceBusy=false);
   }
   function send(peer,frame){
+   if(secure&&!api.allowed(peer.viewerId))return;
    if(!peer.local||!peer.hello||peer.dc?.readyState!=='open')return;
    if(peer.dc.bufferedAmount>262144){peer.pending=frame;return;}
    peer.pending=null;
@@ -237,7 +242,7 @@
     data=JSON.stringify({...frame,state:{...frame.state,persons},useConfirmedAvatars:true});
     outgoing={...frame,state:{...frame.state,persons}};
    }
-   if(data.length>2097152)return;const n=Math.ceil(data.length/8000),id=source+'_'+(++serial);
+   if(data.length>2097152){if(secure)drop(peer,'frame-too-large');return;}const n=Math.ceil(data.length/8000),id=source+'_'+(++serial);
    peer.sentVersion=frame.version;
    const refs=new Set((outgoing.avatarRefs||[]).map(ref=>ref.name));
    peer.sentAvatars=new Map((outgoing.state.persons||[]).map(person=>[person.name,refs.has(person.name)?peer.avatars?.get(person.name):person.avatarData]).filter(([,data])=>typeof data==='string'));
@@ -246,6 +251,11 @@
   function input(raw,peer){
    if(typeof raw!=='string'||raw.length>50000)return;let msg;try{msg=JSON.parse(raw);}catch{return;}
    if(peerMessage(msg,peer))return;
+   if(secure&&role==='viewer'&&msg.kind==='confirmed'&&peer.lastFrame?.version===msg.previous){
+    received({...peer.lastFrame,version:msg.version,confirmed:true,revision:msg.revision,
+      operations:msg.operations,clock:msg.clock,baseRevision:msg.revision,content:{}},'peer',peer);
+    return;
+   }
    if(wurf&&peer.local&&msg.kind==='wurf'&&msg.club===club&&(role==='viewer'||peer.hello)){
     onMessage?.(msg.data,data=>channelSend(peer,{kind:'wurf',club,data}),()=>peer.local&&peer.dc?.readyState==='open');
     return;
@@ -318,10 +328,10 @@
    finally{clearTimeout(timeout);}
   }
   async function answer(row){
-   if(closed||typeof PC!=='function'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.connectionId||'')||!Number.isFinite(row.expiresAt)||row.expiresAt<stamp()||row.offer?.type!=='offer'||row.viewerId.startsWith('wurf_')!==wurf||peers.get(row.viewerId)?.id===row.connectionId)return;
+   if(closed||secure&&!api.allowed(row.viewerId)||typeof PC!=='function'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.connectionId||'')||!Number.isFinite(row.expiresAt)||row.expiresAt<stamp()||row.offer?.type!=='offer'||row.viewerId.startsWith('wurf_')!==wurf||peers.get(row.viewerId)?.id===row.connectionId)return;
    const remote=lanDescription(row.offer);
    if(!remote)return;
-   const previous=peers.get(row.viewerId);if(previous)drop(previous);if(peers.size>=4)return;
+   const previous=peers.get(row.viewerId);if(previous)drop(previous);if(peers.size>=(secure?12:4))return;
    let peer;try{peer=makePeer();}catch{return;}
    Object.assign(peer,{id:row.connectionId,viewerId:row.viewerId,remoteLan:true});peers.set(row.viewerId,peer);
    peer.pc.ondatachannel=e=>{if(e.channel.label==='kcis-display'&&!peer.dc)attach(peer,e.channel);else e.channel.close();};
@@ -359,7 +369,7 @@
   }
   try{if(BC){bc=new BC('kcis_dashboard_'+club);bc.onmessage=e=>{const msg=e.data;if(msg?.club!==club)return;if(role==='publisher'&&msg.kind==='hello'&&latest)post({kind:'frame',club,frame:latest});else if(role==='viewer'&&msg.kind==='frame'&&!viewerPeer?.local)received(msg.frame,'local');else peerMessage(msg,undefined);};}}catch{}
   if(PC&&api?.sendDashboardSignal){try{
-   if(role==='publisher')unsub=api.subscribeDashboardOffers(club,rows=>{for(const row of rows)void answer(row);});
+   if(role==='publisher')unsub=api.subscribeDashboardOffers(club,rows=>{for(const row of rows)void answer(row);},()=>{if(secure)for(const peer of [...peers.values()])drop(peer);});
    else viewerUnsub=api.subscribeDashboardAnswer(club,viewerId,async row=>{
     const peer=viewerPeer;
     if(closed||!peer||row?.connectionId!==peer.id||!row.answer||peer.answering||peer.pc.remoteDescription)return;
@@ -419,14 +429,24 @@
    if(!viewerPeer){nextOfferAt=0;refresh();}
   }
   function visible(){if(window.document?.visibilityState==='visible')resume();}
+  function networkChanged(){
+   // Bandwidth changes alone need not interrupt a healthy local path.
+   if(secure){
+    for(const peer of [...peers.values(),...(viewerPeer?[viewerPeer]:[])]){
+     if(!peer.local||Date.now()-peer.heard>3500)drop(peer,'network-change');
+     else void verifyRoute(peer);
+    }
+   }
+   resume();
+  }
   const network=window.navigator?.connection;
-  window.addEventListener?.('online',resume);network?.addEventListener?.('change',resume);
+  window.addEventListener?.('online',resume);network?.addEventListener?.('change',networkChanged);
   if(eager)window.document?.addEventListener?.('visibilitychange',visible);
   const interval=setInterval(()=>{
    if(closed)return;
    const now=Date.now();
    for(const peer of [...peers.values(),...(viewerPeer?[viewerPeer]:[])]){
-    if(now-(peer.heard||peer.created)>12000){drop(peer,'attempt-timeout');continue;}
+    if(now-(peer.heard||peer.created)>(secure&&peer.local?6500:12000)){drop(peer,'attempt-timeout');continue;}
     if(peer.dc?.readyState==='open'&&now-(peer.checkedAt||0)>(peer.local?10000:1000))void verifyRoute(peer);
     if(!peer.local)continue;
     if(role==='viewer'&&peer.sequence===undefined)hello(peer);
@@ -441,12 +461,27 @@
   refresh();
   return {
    test,refresh,checkDirect,
+   revoke(id){const peer=peers.get(id);if(peer)drop(peer);},
+   async testPeer(id){const peer=peers.get(id);if(probe||!peer?.local||peer.dc?.readyState!=='open')return null;return measure('direct',peer,()=>{});},
    sendMessage(data){
     if(!wurf||role!=='viewer'||!viewerDirect())return false;
     try{viewerPeer.dc.send(JSON.stringify({kind:'wurf',club,data}));return true;}catch{return false;}
    },
-   publish(state,sequence,baseEvening='',content={},basis={}){if(closed||role!=='publisher'||!Number.isSafeInteger(sequence)||sequence<0)return;latest={v:1,club,source,version:++version,sequence,baseEvening:String(baseEvening||''),...basis,clock:window.KCSharedClock?.captureTablet?.()||{time:stamp()},state:projectState(state),content:lean(content)};post({kind:'frame',club,frame:latest});for(const peer of peers.values())send(peer,latest);},
-   close(){if(closed)return;closed=true;settleDirectCheck('unavailable');clearTimeout(retryTimer);clearInterval(interval);window.removeEventListener?.('online',resume);network?.removeEventListener?.('change',resume);window.document?.removeEventListener?.('visibilitychange',visible);if(probe)settleProbe(probe.id,null);try{bc?.close();unsub?.();viewerUnsub?.();for(const off of diagnosticOff)off?.();}catch{}for(const peer of peers.values())closePeer(peer);if(viewerPeer)closePeer(viewerPeer);peers.clear();assembling.clear();acks.clear();}
+   publish(state,sequence,baseEvening='',content={},basis={}){
+    if(closed||role!=='publisher'||!Number.isSafeInteger(sequence)||sequence<0)return;
+    const previous=latest;
+    latest={v:1,club,source,version:++version,sequence,baseEvening:String(baseEvening||''),...basis,
+      clock:window.KCSharedClock?.captureTablet?.()||{time:stamp()},state:projectState(state),content:lean(content)};
+    post({kind:'frame',club,frame:latest});
+    const receipt=secure&&latest.confirmed&&previous?.sequence===sequence&&!previous.conflict&&
+      !Object.keys(previous.content).length&&!Object.keys(latest.content).length&&JSON.stringify(previous.state)===JSON.stringify(latest.state);
+    for(const peer of peers.values()){
+     if(receipt&&api.allowed(peer.viewerId)&&peer.local&&peer.version===previous.version&&!peer.pending){
+      channelSend(peer,{kind:'confirmed',previous:previous.version,version,revision:latest.revision,operations:latest.operations,clock:latest.clock});
+     }else send(peer,latest);
+    }
+   },
+   close(){if(closed)return;closed=true;settleDirectCheck('unavailable');clearTimeout(retryTimer);clearInterval(interval);window.removeEventListener?.('online',resume);network?.removeEventListener?.('change',networkChanged);window.document?.removeEventListener?.('visibilitychange',visible);if(probe)settleProbe(probe.id,null);try{bc?.close();unsub?.();viewerUnsub?.();for(const off of diagnosticOff)off?.();}catch{}for(const peer of peers.values())closePeer(peer);if(viewerPeer)closePeer(viewerPeer);peers.clear();assembling.clear();acks.clear();}
   };
  }
  window.KCDashboardLink=Object.freeze({create,project,reconcile,valid,lanDescription});

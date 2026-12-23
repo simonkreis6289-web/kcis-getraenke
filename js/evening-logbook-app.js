@@ -1,7 +1,7 @@
 /* Read-only evening journal. Confirmed pages and the tablet's durable pending pages share IDs. */
 (()=>{
  const M=window.KCEveningLogbook,esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=n=>(n/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),icons={drink:'🍺',penalty:'🚨',throw:'🎳',game:'🏁',correction:'↩',finance:'💶',attendance:'👥',evening:'📒',settings:'⚙',person:'👤',system:'ℹ'};
+ const money=n=>(n/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'}),icons={dashboard:'📺',drink:'🍺',penalty:'🚨',throw:'🎳',game:'🏁',correction:'↩',finance:'💶',attendance:'👥',evening:'📒',settings:'⚙',person:'👤',system:'ℹ'};
  let open=false,club='',currentEvening='',selected='',pages=[],books=[],offPages=null,offBooks=null,epoch=0,visible=100,error='';
  const $=id=>document.getElementById(id),active=()=>typeof ACTIVE_CLUB==='undefined'?'':ACTIVE_CLUB;
  function pending(){return window.KCTabletSync?.logbookDocuments?.()||[];}
