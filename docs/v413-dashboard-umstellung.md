@@ -1,6 +1,6 @@
 # V413 · Zwischenbericht zur Dashboard-Umstellung
 
-**Stand 23.12.2026 · Entwicklungsbranch, keine Produktionsfreigabe.** Bitte aktuell keine Regeln veröffentlichen. Die veröffentlichten Regeln und die tatsächlichen Authentifizierungseinstellungen liegen zum Vergleich noch nicht vor. Die folgenden Dateien sind vollständige Entwürfe. Der produktive Stand kann abweichen.
+**Stand 23.12.2026 · Entwicklungsbranch, keine Produktionsfreigabe.** Bitte aktuell keine Regeln veröffentlichen. Der bereitgestellte Text der bisherigen Regeln stimmt bis auf den abschließenden Zeilenumbruch mit der gesicherten V412-Fassung überein. Offen sind die Authentifizierungseinstellungen, die Clubzuordnungen und der letzte Abgleich mit der veröffentlichten Fassung unmittelbar vor einer möglichen Änderung.
 
 ## Ausgangspunkt und Sicherung
 
@@ -98,7 +98,13 @@ Es wurden ausschließlich lokale Testdaten, In-Memory-Datenbanken und das isolie
 | Tablet und Abschluss | Der Test mit der Buchungslogik bestätigt die lokale Vorschau vor dem Upload, die Speicherung eines Getränks und die Sperre erst nach beiden Archivierungen. Weitere Modelltests prüfen beide Reihenfolgen, getrennte Abende und den Zeitraum über Mitternacht. |
 | Kompatibilität | Zwei unmittelbar aufeinanderfolgende TV-Builds erzeugten identische Dateien. Die Browserprüfung ohne WebRTC lief über Firebase. Die Tests der bestehenden Stationen prüfen insbesondere getrennte QR-Rechte, Buchungsbefehle und die Wurf-Signalisierung. |
 
-Der vollständige Lauf wurde durch gezielte Nachläufe ergänzt. Ein einzelner vollständig grüner CI-Lauf des finalen Commits steht aus. Die Regelsatz-Matrix prüft die betreffenden Datenbankoperationen, nicht jede Bildschirmkombination zweier vollständiger App-Versionen. Insbesondere fehlen die veröffentlichten Regeln als verbindliche Vergleichsbasis.
+Der vollständige Lauf wurde durch gezielte Nachläufe ergänzt. Ein einzelner vollständig grüner CI-Lauf des finalen Commits steht aus. Die Regelsatz-Matrix prüft die betreffenden Datenbankoperationen, nicht jede Bildschirmkombination zweier vollständiger App-Versionen. Die veröffentlichte Regelversion wurde nicht direkt aus der Konsole ausgelesen.
+
+### Nachtrag zum Abgleich der bisherigen Regeln
+
+Mit dem unveränderten Quellcode und den fünf ursprünglichen Firestore-Tests aus V412 wurden zwei getrennte Durchläufe im lokalen Demo-Projekt durchgeführt. Der übermittelte Regeltext bestand 5 von 5 Tests, der Übergangsentwurf ebenfalls 5 von 5. Die Tests umfassen KC Theke, Tablet-Speicherung, Dashboard-Signalisierung, Logbuch und KC Wurf. Diese Ergebnisse beziehen sich auf die bisherigen Funktionen. Beide Regelsätze erlauben weiterhin öffentliche Lesezugriffe. Der Übergangsentwurf allein sichert keine Zuschaueransicht ab.
+
+Für die erste Kopplung über eine installierte Web-App die bestehende Dashboard-Verknüpfung verwenden und später immer mit demselben Browserprofil öffnen. Ein isoliertes Profil und ein gewöhnlicher Browser-Tab können getrennte Geräteidentitäten besitzen.
 
 ### Reproduzierbarkeit
 
