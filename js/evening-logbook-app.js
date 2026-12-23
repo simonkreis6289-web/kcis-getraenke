@@ -16,7 +16,7 @@
  }
  function render(){
   if(!open||!$('logbook-entries'))return;
-  const local=pending(),catalog=new Set([currentEvening,...books.map(b=>b.eveningStartedAt),...local.filter(d=>d.value.kind==='evening-logbook').map(d=>d.value.eveningStartedAt)].filter(Boolean));
+  const local=pending(),catalog=new Set([currentEvening,...(window.KCDisplayAdmin?['Geräte vor dem ersten Abend']:[]),...books.map(b=>b.eveningStartedAt),...local.filter(d=>d.value.kind==='evening-logbook').map(d=>d.value.eveningStartedAt)].filter(Boolean));
   const select=$('logbook-evening');select.innerHTML=[...catalog].sort().reverse().map(s=>'<option value="'+esc(s)+'">'+esc(label(s))+(s===currentEvening?' · aktuell':'')+'</option>').join('');select.value=selected;
   const confirmed=M.flatten(pages),known=new Set(confirmed.map(e=>e.id)),waiting=M.flatten(local.filter(d=>d.value.kind==='evening-log-page'&&d.value.logbookEvening===selected).map(d=>d.value)).filter(e=>!known.has(e.id)).map(e=>({...e,pending:true}));
   const all=M.flatten([{entries:[...confirmed,...waiting]}]),kind=$('logbook-kind').value,term=$('logbook-search').value.trim().toLocaleLowerCase('de');
@@ -33,9 +33,9 @@
  function refresh(){
   if(!open)return;
   const target=active()?getClubFirestoreId(active()):'',evening=typeof currentEveningStartedAt==='undefined'?'':currentEveningStartedAt||'';
-  if(target!==club){offBooks?.();offPages?.();club=target;books=[];pages=[];currentEvening=evening;selected=evening;error='';
+  if(target!==club){offBooks?.();offPages?.();club=target;books=[];pages=[];currentEvening=evening;selected=evening||(window.KCDisplayAdmin?'Geräte vor dem ersten Abend':'');error='';
    if(target&&window.firestoreApi?.subscribeEveningLogbooks){const watch=target;offBooks=firestoreApi.subscribeEveningLogbooks(target,value=>{if(open&&club===watch){books=value;render();}},()=>{});}listen();
-  }else if(currentEvening!==evening){currentEvening=evening;selected=evening;listen();}else render();
+  }else if(currentEvening!==evening){currentEvening=evening;selected=evening||(window.KCDisplayAdmin?'Geräte vor dem ersten Abend':'');listen();}else render();
  }
  function show(){open=true;refresh();}
  function hide(){open=false;epoch++;offPages?.();offBooks?.();offPages=null;offBooks=null;club='';pages=[];books=[];}

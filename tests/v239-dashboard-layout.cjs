@@ -102,7 +102,9 @@ test('Dashboard settings, club documents and general settings have separate navi
  assert(d.getElementById('tab-info').classList.contains('hidden'));
  assert(d.getElementById('tab-dashboard').contains(d.getElementById('kc-dashboard-link')));
  const sections=[...d.querySelectorAll('#dashboard-layout-settings [data-dashboard-section]')];
- assert.deepEqual(sections.map(x=>x.dataset.dashboardSection),['layout','games','player-rows','ticker','notifications','milestones','football','seasonal','connection']);
+ assert.deepEqual(sections.map(x=>x.dataset.dashboardSection),['layout','games','player-rows','ticker','notifications','milestones','football','seasonal','connection','devices','audience']);
+ assert.equal(d.getElementById('dashboard-settings-tab-devices').textContent,'Vereinsdashboards');
+ assert.equal(d.getElementById('dashboard-settings-tab-audience').textContent,'Externe Zuschauer');
  assert.equal(d.querySelector('#dashboard-settings-tab-milestones').textContent,'Meilenstein-Toasts');
  const games=d.getElementById('dashboard-settings-tab-games');
  games.onclick();
@@ -265,7 +267,7 @@ test('the dense hurdle board fits the available width and height as one block',(
 
 test('dashboard indicator stays blue on a direct link independently of Firebase confirmation',()=>{
  const f=ui(),src=read('dashboard.html');
- vm.runInContext("const $=id=>document.getElementById(id);let tvDirect=true;"+src.slice(src.indexOf('function status('),src.indexOf('let lastReceived=')),f);
+ vm.runInContext("const $=id=>document.getElementById(id);let tvDirect=true,access=null;"+src.slice(src.indexOf('function status('),src.indexOf('let lastReceived=')),f);
  f.status('Cloudbestätigung ausstehend');
  const dot=f.document.getElementById('indicator');
  assert(dot.classList.contains('direct'));

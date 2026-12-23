@@ -334,7 +334,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/dashboard-access.js?v=20261223-v413"></script>
 <script src="js/dashboard-viewer.js?v=20261223-v413"></script>
 <script type="module">
-import './js/firebase.js';
+import './js/firebase.js?v=20261223-v413';
 const api=window.firestoreApi;
 const tresorPlayback=window.KCTresorPlayback?.create();
 document.addEventListener('visibilitychange',()=>paintGame());
@@ -519,7 +519,7 @@ function acceptDirect(frame,via='peer'){
 let state=null, clubId='', unsub=null, liveUnsub=null, seatingUnsub=null, seatingLive=null, gameUnsubs=[], livePersons={};
 let liveGames={};
 let channels={state:false,persons:false,games:false};
-function channelStatus(){const bits=[`Abend: ${channels.state?"✓":"–"}`,`Personen: ${channels.persons?"✓":"–"}`,`Spiele: ${channels.games?"✓":"–"}`];$("club-name").textContent=`${clubId} · ${bits.join(" · ")}`;}
+function channelStatus(){if(access?.guest){$('club-name').textContent='Live-Dashboard';return;}const bits=[`Abend: ${channels.state?"✓":"–"}`,`Personen: ${channels.persons?"✓":"–"}`,`Spiele: ${channels.games?"✓":"–"}`];$("club-name").textContent=`${clubId} · ${bits.join(" · ")}`;}
 const games=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','fuchsjagd','sichern','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'];
 const gameNames={platteputzen:'🍽️ Platte putzen',kuhstall:'🐄 Kühe melken',ansagen:'🎯 Ansagen',abschreibung:'📉 Abschreibung',lottokoenig:'🍀 Lottokönig',tageskurs:'💶 Tageskurs',swingerclub:'🤝 Swinger Club',hektik:'🎳 Nur keine Hektik',boesesieben:'7️⃣ Böse Sieben',lasvegas:'🎰 Las Vegas',boerse:'📈 Kegel-Börse',viergewinnt:'🔴 Vier gewinnt',tresor:'🔐 Der Tresor',duell:'🃏 Mannschafts-Duell',bergundtal:'🏔️ Berg und Tal',ballermann:'🏖️ Ballermann 6',lattenzaun:'🪵 Lattenzaun',guterschnitt:'✂️ Der gute Schnitt',parteienspiel:'⚖️ Parteienspiel',dreieuro:'💶 3-Euro-Spiel',ebbeflut:'🌊 Ebbe und Flut',hochsprung:'🏅 Hochsprung',poker:'🃏 Poker',pfaelzer:'🎯 Pfälzerspiel',tausend:'🔢 1000 in 9 Würfen',siebener:'🎲 7er-Spiel',hindernis:'🏃 Hindernislauf',tannenbaum:'Tannenbaum',darts:'Darts',lotterie:'Lotterie',tiberius:'Tiberius',mensch:'Mensch ärgere dich nicht',plusminus:'+ − × ÷',haushoch:'🔢 Hohe Hausnummer',haustief:'🔽 Tiefe Hausnummer',fuchsjagd:'🦊 Fuchsjagd',sichern:'🔒 Sichern',tor:'⚽ Tor',sechstage:'🏁 Sechs-Tage-Rennen',blackjack:'🃏 17 + 4 / Blackjack',gluecksspirale:'🌀 Glücksspirale'};
 const gamePicker=$('game-select');
@@ -1129,7 +1129,12 @@ function fitHausBoard(board){
  const avatarSize=Math.max(10,Math.min(32,h*.75,nameWidth*.24));
  for(const [key,value] of Object.entries({name:nameSize,status:statusSize,total:totalSize,digit:digitSize,avatar:avatarSize}))board.style.setProperty('--haus-'+key+'-size',Math.floor(value)+'px');
  for(const name of board.querySelectorAll('.haus-player strong')){name.style.fontSize='';let size=nameSize;const available=Math.max(1,name.closest('.haus-score-row').clientHeight-6);for(let i=0;i<8&&(name.scrollHeight>available||name.scrollWidth>name.clientWidth+1);i++){size*=.9;name.style.fontSize=Math.max(7,size)+'px';}}
- for(const value of board.querySelectorAll('.haus-total strong')){value.style.fontSize='';let size=totalSize;for(let i=0;i<8&&value.scrollWidth>value.clientWidth+1;i++){size*=.9;value.style.fontSize=Math.max(7,size)+'px';}}
+ for(const value of board.querySelectorAll('.haus-total strong')){value.style.fontSize='';let size=totalSize;const cell=value.parentElement;
+  for(let i=0;i<8&&(value.scrollWidth>value.clientWidth+1||cell.scrollHeight>cell.clientHeight+1);i++){
+   size=Math.floor(size)-Math.max(1,cell.scrollHeight-cell.clientHeight,Math.ceil((value.scrollWidth-value.clientWidth)*size/Math.max(1,value.scrollWidth)));
+   value.style.fontSize=Math.max(7,size)+'px';
+  }
+ }
 }
 function fitClassicScoreTable(area,board){
  const padding=getComputedStyle(area),px=v=>Number.parseFloat(v)||0;
@@ -1529,10 +1534,10 @@ async function pollState(epoch,refresh=false){
 function connect(id,name,permission=null){
  unsubscribe();access=permission;
  tvLinkCheck.hidden=!!access?.guest;
- if(access?.guest){$('game-select').hidden=true;$('game-select').value='auto';}
+ if(access?.guest){document.body.classList.add('kc-guest');$('game-select').hidden=true;$('game-select').value='auto';}
  lastRootReceived=0;const epoch=connectionEpoch;clubId=id;channelStatus();
  if(!access)try{localStorage.setItem('kc_dashboard_club',JSON.stringify({id,name:name||id}));}catch{}
- $('dashboard-club-title').textContent='🎳 '+(name||id);$('club-name').textContent=name+' · '+id;status('Verbinde direkt mit dem Tablet …',false,true);connectStarted=Date.now();
+ $('dashboard-club-title').textContent='🎳 '+(name||id);$('club-name').textContent=name+' · '+id;status(access?.guest?'Lade Zuschaueransicht …':'Verbinde direkt mit dem Tablet …',false,true);connectStarted=Date.now();
 
  function retryRoot(){
   if(rootReconnectTimer!==null||epoch!==connectionEpoch||access&&tvDirect)return;

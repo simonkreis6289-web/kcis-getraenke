@@ -27,3 +27,16 @@
 @keyframes kc-display-wait{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.kc-access-wait:after{animation:none}}
 @media(max-width:720px){.kc-access-grid{grid-template-columns:minmax(0,1fr)}}
+
+.kc-guest main.dashboard{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
+.kc-guest main.dashboard .stage{grid-column:1/-1!important}
+.kc-guest .dashboard .side,.kc-guest .dashboard-footer,.kc-guest #game-select{display:none!important}
+@media(max-width:600px){
+ .kc-guest main.dashboard .dashboard-header{grid-template-columns:minmax(0,1fr) auto;min-height:72px;padding:8px;gap:6px}
+ .kc-guest .dashboard-header .header-tools{width:auto;grid-column:2}
+ .kc-guest .dashboard-header .club,.kc-guest .dashboard-header .clock{font-size:18px;overflow-wrap:anywhere}
+}
+#shared-sync-status .shared-sync-viewers{flex:none;white-space:nowrap;font-size:.85rem;font-weight:700}
+#shared-sync-status .shared-sync-viewers:empty{display:none}
+.kc-access-code{font-size:26px;font-size:clamp(21px,5vw,41px)}
+.kc-access-gate section{padding:24px;padding:clamp(20px,4vw,36px)}

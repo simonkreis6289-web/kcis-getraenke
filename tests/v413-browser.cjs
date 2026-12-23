@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs');
 const {chromium}=require('playwright'),{buildSync}=require('esbuild');
 const read=f=>fs.readFileSync(f,'utf8');
-const env=process.env.FIRESTORE_EMULATOR_HOST,exe=process.env.CHROMIUM_PATH;
+const authHost=process.env.FIREBASE_AUTH_EMULATOR_HOST,env=process.env.FIRESTORE_EMULATOR_HOST,exe=process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/google-chrome')?'/usr/bin/google-chrome':null);
 const {initializeTestEnvironment}=require('@firebase/rules-unit-testing');
 const {doc,setDoc}=require('firebase/firestore');
 const model={};new Function('window',read('js/dashboard-access.js'))(model);
@@ -21,12 +21,15 @@ test('two successful closures, in either order, are required. No closure on expo
 test('guest projection includes one game without profiles, financial data, private documents or hidden code',()=>{
  const privateData='PRIVATE';
  const view=M.publicView({persons:[{present:true,name:'Player',paid:privateData,birthDate:privateData},{present:false,name:privateData}],
-  dashboardActiveGame:'tresor',tresorState:{scores:{A:3},teams:[{code:[privateData]}],undoStack:[privateData]},pokerState:{deck:privateData},
+  dashboardActiveGame:'tresor',tresorState:{startCodes:[privateData],history:[{target:privateData}],scores:{A:3},teams:[{code:[privateData]}],undoStack:[privateData]},pokerState:{deck:privateData},
   cashStandingOrders:privateData,stationEvents:privateData,penaltyStatsLog:privateData,clubCalendarData:privateData,dashboardClubContent:{open:true,kind:'notes'}});
  assert(!JSON.stringify(view).includes(privateData));assert.equal(view.tresorState.scores.A,3);assert.equal(view.persons.length,1);
+ const vault=M.publicView({dashboardActiveGame:'tresor',tresorState:{config:{unknownDigits:[{position:1},{position:3}]},teams:[{progress:1,code:[5,4,8]}]}});
+ assert.deepEqual(vault.tresorState.teams[0].code,[5,4,null]);
 });
 test('real Chromium and local Firestore: tablet queue, two anonymous screens, full dashboard, guest, refresh and revoke',
- {skip:!env||!exe,timeout:180000},async()=>{
+ {skip:!env||!authHost||!exe,timeout:210000},async()=>{
+ assert.match(authHost,/^127\.0\.0\.1:\d+$/);
  assert.match(env,/^127\.0\.0\.1:\d+$/);
  const projectId='demo-kcis-station',club='testclub',evening=new Date(Date.now()-120000).toISOString();
  const root={syncProtocol:1,syncInitialized:true,syncRevision:1,tabletSequence:1,currentEveningStartedAt:evening,
@@ -34,20 +37,30 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
  const lab=await initializeTestEnvironment({projectId,firestore:{rules:read('firebase/dashboard.rules')}});
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-features=WebRtcHideLocalIpsWithMdns']});
  const errors=[];
+ const {initializeApp,deleteApp}=require('firebase-admin/app'),{getAuth}=require('firebase-admin/auth');
+ const adminApp=initializeApp({projectId},'local-operator');
+ const email='operator@example.invalid',password=crypto.randomUUID();
  try{
+  await getAuth(adminApp).createUser({uid:'tablet',email,password});
+  await getAuth(adminApp).setCustomUserClaims('tablet',{kcOperator:true});
   await lab.clearFirestore();
   await lab.withSecurityRulesDisabled(async ctx=>{
    const db=ctx.firestore();await setDoc(doc(db,'screenOperators','tablet'),{clubs:[club]});
+   await setDoc(doc(db,'clubs',club),{name:'Testclub'});
    await setDoc(doc(db,'clubs',club,'state','current'),root);
   });
   const sdk=buildSync({bundle:true,format:'iife',write:false,stdin:{resolveDir:process.cwd(),contents:`
    import {initializeApp} from 'firebase/app';
    import * as sdk from 'firebase/firestore';
-   const db=sdk.getFirestore(initializeApp({projectId:'demo-kcis-station'}));
-   const u=window.testId;
-   sdk.connectFirestoreEmulator(db,'127.0.0.1',${Number(env.split(':')[1])},{mockUserToken:{sub:u,user_id:u,kcOperator:u==='tablet',firebase:{sign_in_provider:u==='tablet'?'password':'anonymous'}}});
+   import {getAuth,connectAuthEmulator,signInAnonymously,signInWithEmailAndPassword} from 'firebase/auth';
+   const app=initializeApp({projectId:'demo-kcis-station',apiKey:'demo',appId:'test'},window.testId==='tablet'?'[DEFAULT]':location.hash.includes('watch=')?'kc-guest':'kc-display');
+   const auth=getAuth(app);
+   connectAuthEmulator(auth,'http://${authHost}',{disableWarnings:true});
+   const db=sdk.getFirestore(app);
+   window.login=(email,password)=>signInWithEmailAndPassword(auth,email,password);
+   sdk.connectFirestoreEmulator(db,'127.0.0.1',${Number(env.split(':')[1])});
    window.install=()=>{
-    const store=KCDisplayStore.create({...sdk,db,auth:{authStateReady:()=>Promise.resolve(),currentUser:{isAnonymous:true,uid:u}}});
+    const store=KCDisplayStore.create({...sdk,db,auth,signInAnonymously});
     window.liveCount=0;window.store=store;window.firestoreApi={displayStore:store,
      subscribeToClubState(c,next,fail){window.liveCount++;const off=sdk.onSnapshot(sdk.doc(db,'clubs',c,'state','current'),{includeMetadataChanges:true},s=>next(s.data(),s.metadata),fail);return ()=>{off();window.liveCount--;};},
      loadClubState:async c=>(await sdk.getDocFromServer(sdk.doc(db,'clubs',c,'state','current'))).data()
@@ -61,7 +74,7 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
    await p.addInitScript(id=>{window.testId=id;if(id==='tv')window.RTCPeerConnection=window.webkitRTCPeerConnection=undefined;},uid);
    await p.route('**/*',route=>{
     const url=new URL(route.request().url()),path=url.pathname.slice(1);
-    if(url.host===env)return route.continue();
+    if(url.host===env||url.host===authHost)return route.continue();
     if(url.hostname!=='127.0.0.1')return route.abort();
     if(path==='test.html')return route.fulfill({contentType:'text/html',body:'<meta charset="utf-8"><link rel="stylesheet" href="css/dashboard-access.css"><div id="devices"></div><div id="guests"></div><div class="modal" id="critical"><input id="draft" value="75"></div><script src="js/dashboard-access.js"></script><script src="js/dashboard-link.js"></script><script src="js/dashboard-admin.js"></script><script src="js/firebase.js"></script>'});
     if(['js/firebase.js','tv-compat/firebase.js'].includes(path))return route.fulfill({contentType:'text/javascript',body:sdk});
@@ -72,6 +85,9 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
    return p;
   }
   const tablet=await page('tablet','test.html');
+  assert.deepEqual(await tablet.evaluate(async({email,password})=>{
+   await window.login(email,password);return store.clubs();
+  },{email,password}),[{id:club,name:'Testclub'}]);
   await tablet.evaluate(root=>{
    const s=window.s={club:'testclub',root};
    window.ACTIVE_CLUB='Testclub';window.showToast=text=>window.feedback=text;
@@ -90,9 +106,12 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
   await tablet.locator('#critical').evaluate(n=>n.hidden=true);
   await tablet.locator('.kc-access-modal .yes').click();
   await viewer.locator('.kc-access-gate').waitFor({state:'hidden'});
+  const firstGuest=await viewer.evaluate(()=>store.identity());
   await viewer.reload();await viewer.locator('.kc-access-gate').waitFor({state:'hidden'});
+  assert.equal(firstGuest,await viewer.evaluate(()=>store.identity()));
   const forwarded=await page('forwarded',link.split('/').pop(),420);
-  await forwarded.locator('.kc-access input').fill('Marius');await forwarded.getByText('Zugang anfragen').click();
+  await forwarded.locator('.kc-access input').fill('Marius');
+  assert.notEqual(firstGuest,await forwarded.evaluate(()=>store.identity()));await forwarded.getByText('Zugang anfragen').click();
   await tablet.locator('.kc-access-modal .no').click();await forwarded.getByText(/abgelehnt/).waitFor();
   assert.equal(await forwarded.evaluate(()=>liveCount),0);
   const screens=[];
@@ -109,22 +128,34 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
   assert.equal(await screens[0].evaluate(()=>liveCount),1);
   await screens[0].reload();await screens[0].locator('.kc-access-gate').waitFor({state:'hidden'});
   assert.equal(await tablet.evaluate(()=>s.display.screens.length),2);
-  const local=await tablet.waitForFunction(()=>s.display.modeFor('laptop')==='direct',null,{timeout:12000}).then(()=>true,()=>false);
+  const laptop=await screens[1].evaluate(()=>store.identity());
+  const local=await tablet.waitForFunction(id=>s.display.modeFor(id)==='direct',laptop,{timeout:12000}).then(()=>true,()=>false);
   console.log('Laptop WebRTC (local runner)',local,'root listeners',await screens[1].evaluate(()=>liveCount));
   if(local){
    assert.equal(await screens[1].evaluate(()=>liveCount),0);
-   const result=await tablet.evaluate(()=>s.display.test(()=>{},'laptop'));
+   const result=await tablet.evaluate(id=>s.display.test(()=>{},id),laptop);
    assert.equal(result.via,'webrtc');
-   await tablet.evaluate(()=>s.link.revoke('laptop'));
-   await tablet.waitForFunction(()=>s.display.modeFor('laptop')==='direct');
+   await tablet.evaluate(id=>s.link.revoke(id),laptop);
+   await tablet.waitForFunction(id=>s.display.modeFor(id)==='direct',laptop);
   }else assert.equal(await screens[1].evaluate(()=>liveCount),1);
   assert(await tablet.evaluate(()=>document.documentElement.scrollWidth<=1033));
   await tablet.getByRole('button',{name:'Entfernen',exact:true}).click();
   await viewer.getByText(/Zuschauerzugang wurde beendet/).waitFor();
-  await tablet.evaluate(()=>store.change('testclub',s.display.evening,'laptop','revoke'));
+  await tablet.evaluate(id=>store.change('testclub',s.display.evening,id,'revoke'),laptop);
   await screens[1].getByText(/Gerätefreigabe wurde entzogen/).waitFor();
+  assert.equal(await screens[0].evaluate(()=>liveCount),1);
+  // A new link closes a still-pending window and clears the operator's queue.
+  await tablet.evaluate(()=>store.control('testclub','Testclub',s.display.evening,'rotate',s.display.gate.key));
+  await tablet.waitForFunction(old=>document.querySelector('#guests input')?.value!==old,link);
+  const next=await tablet.locator('#guests input').inputValue();
+  const waiting=await page('waiting',next.split('/').pop(),390);
+  await waiting.locator('.kc-access input').fill('Nora');await waiting.getByText('Zugang anfragen').click();
+  await tablet.waitForFunction(()=>s.display.waiting.length===1);
+  await tablet.evaluate(()=>store.control('testclub','Testclub',s.display.evening,'disable',s.display.gate.key));
+  await waiting.getByText(/nicht mehr gültig/).waitFor();
+  await tablet.waitForFunction(()=>s.display.waiting.length===0);
   assert.equal(await screens[0].evaluate(()=>liveCount),1);
   assert.deepEqual(errors,[]);
  }catch(e){console.error(errors);for(const context of browser.contexts())for(const p of context.pages())console.error(await p.evaluate(()=>[window.testId,window.feedback,document.querySelector('.kc-access-gate')?.innerText,document.querySelector('#guests')?.innerText?.slice(0,140)]).catch(()=>null));throw e;}
- finally{await browser.close();await lab.cleanup();}
+ finally{await browser.close();await lab.cleanup();await deleteApp(adminApp);}
 });

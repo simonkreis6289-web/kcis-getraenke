@@ -34,14 +34,14 @@
     }
     const button=document.getElementById('dashboard-connection-test');
     if(!button)return;
-    button.disabled=!current?.link?.test||connectionMeasurement?.running===true;
+    button.disabled=!(current?.display||current?.link)?.test||connectionMeasurement?.running===true;
     const result=document.getElementById('dashboard-connection-result');
     const message=connectionMeasurement?.message||'Noch nicht gemessen.';
     if(result&&result.textContent!==message)result.textContent=message;
   }
   async function testConnection(){
     const session=current;
-    if(!session?.link?.test||connectionMeasurement?.running)return;
+    if(!(session?.display||session?.link)?.test||connectionMeasurement?.running)return;
     const measurement={running:true,message:'Warte auf Antwort vom TV …'};connectionMeasurement=measurement;status();
     const steps={
       'direct-wait':'Warte auf die Antwort über den direkten Kanal …',
@@ -73,7 +73,9 @@
     const label=tv+' · '+cloud;
     const indicator=el.querySelector('summary');
     indicator.title=label;
-    el.querySelector('.shared-sync-caption').textContent=tv;
+    el.querySelector('.shared-sync-caption').textContent=current?.display?.transport||tv;
+    const counts=el.querySelector('.shared-sync-viewers');
+    if(counts)counts.textContent=current?.display?.counts||'';
     const cloudStatus=el.querySelector('.shared-sync-cloud');
     if(cloudStatus)cloudStatus.textContent=cloud;
     indicator.setAttribute('aria-label',label);
@@ -205,6 +207,13 @@
           ctx={method:'commitTabletBatch',opId:batch.opId,eveningStartedAt:batch.expectedEvening??s.cloudEvening??'',base:{},sideOperations:[],metaBase:{}};
           const confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));
           if(confirmed?.sequence!==batch.sequence)throw Error('Firebase hat diese Übertragung nicht bestätigt.');
+          // A replayed command receipt has no state. Read the authoritative document
+          // before retiring the outbox entry, never mark a local preview as confirmed.
+          if(s.display&&!s.pending&&!ctx.confirmedState){
+            const saved=await cloudRequest(raw.readTabletDocument(s.club,'clubs/'+s.club+'/state/current'));
+            if(saved?.tabletSequence!==batch.sequence||saved.syncOperation!==batch.opId)throw C.conflict(['Tablet-Warteschlange']);
+            ctx.confirmedState=saved;
+          }
           const previousConfirmedAt=s.lastConfirmedAt;s.inflight=null;s.lastConfirmedAt=Date.now();
           try{store(s);}catch(error){s.inflight=batch;s.lastConfirmedAt=previousConfirmedAt;throw error;}
           s.cloudSequence=batch.sequence;

@@ -23,15 +23,36 @@
   const result=pick(root,['syncProtocol','syncRevision','tabletSequence','tabletClock','currentEveningStartedAt',
    'dashboardActiveGame','dashboardGameOverview','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart',
    'teamCountdownDuration','teamCountdownRemainingBefore','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds']);
+  if(root.dashboardGameOverview)result.dashboardGameOverview=pick(root.dashboardGameOverview,['revision','open','selectedGame','selectedAt']);
+  if(root.tabletClock)result.tabletClock=pick(root.tabletClock,['time','sequence','serverAt','serverTime']);
   result.persons=(root.persons||[]).filter(p=>p.present&&!p.inactive&&!p.isDrinksOnly)
     .map(p=>({...pick(p,['name','playerColor','present','left','tisch']),drinks:{},strafen:{}}));
   result.DRINKS=[];result.STRAFEN=[];result.prices={};result.strafPrices={};
-  const key=root.dashboardActiveGame,game=root[key+'State'];
+  const keys=(window.KCGameOverview?.catalog||[]).map(g=>g.key);
+  const current=s=>s&&(!s.eveningStartedAt||s.eveningStartedAt===root.currentEveningStartedAt);
+  const activity=k=>{
+   const s=root[k+'State'],last=s?.history?.at(-1);
+   return Date.parse(s?.lastActionAt||last?.at||last?.createdAt||'')||0;
+  };
+  const running=keys.filter(k=>{
+   const s=root[k+'State'];
+   return current(s)&&!s.finished&&(s.active||k==='tannenbaum'&&s.history?.length);
+  }).sort((a,b)=>activity(b)-activity(a)||(Date.parse(root[b+'State'].startedAt)||0)-(Date.parse(root[a+'State'].startedAt)||0));
+  let key=root.dashboardActiveGame;
+  if((keys.length&&!keys.includes(key))||!current(root[key+'State']))key=running[0];
+  if(running.length&&root.dashboardGameOverview?.selectedGame!==key&&activity(key)&&activity(running[0])>activity(key))key=running[0];
+  result.dashboardActiveGame=key||null;
+  const game=root[key+'State'];
   if(typeof key==='string'&&/^[a-z]+$/.test(key)&&game&&!root.dashboardGameOverview?.open){
    // Exclude undo snapshots, private draws, future combinations and financial records recursively.
-   result[key+'State']=JSON.parse(JSON.stringify(game,(field,value)=>{
-    if(['undoStack','undo','commands','receipts','snapshot','before','after','previous','backup','ledger','charges','penalties','fines','fine','gameFine','avatarData','birthday','email','phone','address','notes','payments','deck','secret','solution','targetCode'].includes(field))return undefined;
-    if(field==='code'&&key==='tresor'&&Array.isArray(value))return value.map(()=>null);
+   result[key+'State']=JSON.parse(JSON.stringify(game,function(field,value){
+    if(['undoStack','undo','commands','receipts','snapshot','before','after','previous','backup','ledger','charges','penalties','fines','fine','gameFine','avatarData','birthday','birthDate','paid','drinks','strafen','bankAccount','iban','privateNotes','email','phone','address','notes','payments','deck','secret','solution','targetCode'].includes(field))return undefined;
+    if(key==='tresor'&&['target','startCodes','codes'].includes(field))return undefined;
+    if(key==='tresor'&&field==='id'&&value===game.id)return 'tresor-'+root.currentEveningStartedAt+'-'+(game.startedAt||'');
+    if(field==='code'&&key==='tresor'&&Array.isArray(value)){
+     const slots=game.config?.unknownDigits;
+     return value.map((digit,i)=>i<Number(this.progress||0)||Array.isArray(slots)&&!slots.some(slot=>slot.position===i+1)?digit:null);
+    }
     return value;
    }));
   }
@@ -63,8 +84,8 @@
    return (await get(doc(db,'screenOperators',user.uid)))?.clubs||[];
   }
   function audit(tx,c,evening,text,id=random(16),at=now()){
-   if(!evening)return;
-   const safe=text.replace(/https?:\/\/\S+|[a-f0-9]{12,}/gi,'…');
+   if(!evening)evening='Geräte vor dem ersten Abend';
+   const safe=text.replace(/https?:\/\/\S+|[a-f0-9]{4}[ -]?[a-f0-9]{4}[ -]?[a-f0-9]{4,}/gi,'…');
    const entry={id:'screen_'+id,schema:1,occurredAt:new Date(at).toISOString(),source:'Dashboard',eveningStartedAt:evening,
     operation:'dashboard',sequence:0,lines:[{kind:'dashboard',text:safe.slice(0,200)}]};
    tx.set(ref(c,'documents','screenlog_'+id),{kind:'evening-log-page',schema:1,logbookEvening:evening,entries:[entry]});

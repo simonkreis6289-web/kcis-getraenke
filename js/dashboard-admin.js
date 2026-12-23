@@ -160,8 +160,9 @@
    const direct=a.screens.filter(d=>a.modeFor(d.uid)==='direct'),cloud=a.screens.filter(d=>a.modeFor(d.uid)==='firebase');
    a.mode=direct.length?'direct':cloud.length?'firebase':'disconnected';
    const count=direct.length+cloud.length;
-   a.label=(count>1?direct.length+' direkt · '+cloud.length+' Firebase':direct.length?direct[0].name+' direkt verbunden':cloud.length?cloud[0].name+' über Firebase':'Kein Dashboard verbunden')+
-    (a.online.length?' · 👀 '+a.online.length:'')+(a.waiting.length?' · 🔔 '+a.waiting.length:'');
+   a.transport=(count>1?direct.length+' direkt · '+cloud.length+' Firebase':direct.length?direct[0].name+' direkt verbunden':cloud.length?cloud[0].name+' über Firebase':'Kein Dashboard verbunden');
+   a.counts=(a.online.length?' · 👀 '+a.online.length:'')+(a.waiting.length?' · 🔔 '+a.waiting.length:'');
+   a.label=a.transport+a.counts;
    const key=a.label+'|'+a.evening+'|'+Math.floor(now()/60000)+'|'+a.away.length+'|'+!!valid;
    if(force||lastDraw!==key){lastDraw=key;status();draw();}
    if(valid&&approved.length)void send();
@@ -169,7 +170,7 @@
   }
   async function send(){
    const g=a.gate,data=confirmed;
-   if(!g||!data||g.evening!==data.currentEveningStartedAt||!data.syncRevision||data.dashboardClosed===g.evening||inProgress||now()<sendAfter)return;
+   if(closed||!a.ready||!g||!data||g.evening!==data.currentEveningStartedAt||!data.syncRevision||data.dashboardClosed===g.evening||inProgress||now()<sendAfter)return;
    const id=g.key+':'+data.syncRevision;
    if(lastSent===id)return;
    inProgress=true;
@@ -213,7 +214,7 @@
    offs.push(store.watchScreens(c,guard(rows=>{
     a.ready=true;a.error='';
     const old=a.screens;a.screens=rows.filter(r=>r.active);
-    for(const d of old)if(!allowed(d.uid))s.link?.revoke(d.uid);
+    for(const d of old)if(!allowed(d.uid))s.link?.revoke?.(d.uid);
     if(!s.link){
      s.link=window.KCDashboardLink.create({role:'publisher',club:c,api:store.signalling('',allowed),eager:true,getBase:()=>s.root,
       onStatus:guard(v=>{s.linkStatus=v;refresh();})});publish();

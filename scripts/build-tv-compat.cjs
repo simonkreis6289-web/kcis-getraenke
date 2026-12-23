@@ -13,7 +13,7 @@ const scripts=[];
 const html=read('dashboard.html').replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/g,(_,attrs,body)=>{
   const source=/\bsrc="([^"?]+)/.exec(attrs);
   if(source)scripts.push({file:source[1],code:read(source[1])});
-  else if(/type="module"/.test(attrs))scripts.push({file:'dashboard-inline.js',code:'(function(){\n'+body.replace(/^[ \t]*import ['"]\.\/js\/firebase\.js['"];?\s*/m,'')+'\n})();'});
+  else if(/type="module"/.test(attrs))scripts.push({file:'dashboard-inline.js',code:'(function(){\n'+body.replace(/^[ \t]*import ['"]\.\/js\/firebase\.js(?:\?[^'"]*)?['"];?\s*/m,'')+'\n})();'});
   return '';
 });
 const tag=read('js/dashboard-release.js').match(/version: '([^']+)'/)[1];
