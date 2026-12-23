@@ -1,6 +1,7 @@
 const CACHE_NAME = 'kcis-cache-v413';
 
 const ASSETS = [
+  './js/penalty-booking-toasts.js?v=20261223-v413',
   './js/games/start-setup.js?v=20261223-v413',
   './js/tablet-sync.js?v=20261223-v413',
   './js/shared-clock.js?v=20261223-v413',

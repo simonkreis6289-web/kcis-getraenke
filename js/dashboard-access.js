@@ -46,7 +46,7 @@
   if(typeof key==='string'&&/^[a-z]+$/.test(key)&&game&&!root.dashboardGameOverview?.open){
    // Exclude undo snapshots, private draws, future combinations and financial records recursively.
    result[key+'State']=JSON.parse(JSON.stringify(game,function(field,value){
-    if(['undoStack','undo','commands','receipts','snapshot','before','after','previous','backup','ledger','charges','penalties','fines','fine','gameFine','avatarData','birthday','birthDate','paid','drinks','strafen','bankAccount','iban','privateNotes','email','phone','address','notes','payments','deck','secret','solution','targetCode'].includes(field))return undefined;
+    if(['undoStack','undo','commands','receipts','snapshot','before','after','previous','backup','ledger','charges','penalties','fines','fine','gameFine','fineSettings','finishPenalties','finishFees','bookingId','penaltyStatsLog','personalThrows','memberSince','memberRole','stationEvents','individualGameLedger','cashStandingOrders','avatarData','birthday','birthDate','paid','drinks','strafen','bankAccount','iban','privateNotes','email','phone','address','notes','payments','deck','secret','solution','targetCode'].includes(field))return undefined;
     if(key==='tresor'&&['target','startCodes','codes'].includes(field))return undefined;
     if(key==='tresor'&&field==='id'&&value===game.id)return 'tresor-'+root.currentEveningStartedAt+'-'+(game.startedAt||'');
     if(field==='code'&&key==='tresor'&&Array.isArray(value)){

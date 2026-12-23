@@ -318,3 +318,14 @@ test('V413 authorized device keeps its identity on a different LAN, hotspot and 
   assert.deepEqual(p.statuses.at(-1).devices,[]);assert.equal(p.frames.length,count);
  }finally{p.close();}
 });
+test('a late receipt after LAN loss does not replay the preview or regress its score',()=>{
+ const d=display(),access={guest:false,transport:{secure:true},device:'Laptop',ready(){},onMode(){}};
+ d.c.window.dashboardTest.connect('club','Club',access);d.receive(copy(d.base));
+ const link=d.options(),shot={...root(),tabletSequence:1,menschState:{...root().menschState,scores:{A:9,B:0}}};
+ link.onFrame(frame(d.module.project(shot)),'peer');link.onStatus({direct:true});
+ const paints=d.c.paints;
+ link.onStatus({direct:false});d.receive(copy(d.base));assert.equal(d.run('state.menschState.scores.A'),9);
+ d.receive({...shot,syncRevision:2,syncOperation:'save_1'});
+ assert.equal(d.c.paints,paints);assert.equal(d.run('confirmedState.syncRevision'),2);
+ d.c.window.dashboardTest.unsubscribe();
+});

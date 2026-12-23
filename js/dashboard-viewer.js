@@ -39,7 +39,11 @@
    running=true;
    const access={guest,device,transport:guest?null:store.signalling(uid),
     onMode:direct=>{const next=direct?'direct':'firebase';if(mode!==next){mode=next;touch(true);}},
-    denied:()=>{if(!guest)lost();},
+    denied:()=>{
+     if(!guest)return lost();
+     // Let the invite or request listener supply the more specific closure message first.
+     setTimeout(()=>{if(!closed)finish('Der Zuschauerzugang wurde beendet.',now()>=expiry);},1500);
+    },
     ready:()=>{if(!closed){cover.hidden=true;touch();}}
    };
    if(guest){

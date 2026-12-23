@@ -127,7 +127,7 @@
   const a=active={store,club:c,clubName,ready:false,screens:[],contacts:[],rows:[],gate:null,waiting:[],online:[],ended:[],away:[],
    label:'Kein Dashboard verbunden',mode:'disconnected',evening:'',close,confirm,authorize,test,
    modeFor(uid){
-    if(s.linkStatus?.devices?.includes(uid))return 'direct';
+    if(!s.directConflict&&s.linkStatus?.devices?.includes(uid))return 'direct';
     const contact=a.contacts.find(x=>x.uid===uid);
     return contact?.mode==='firebase'&&stamp(contact.at)>=stamp(a.screens.find(d=>d.uid===uid)?.paired)&&now()-stamp(contact.at)<65000?'firebase':'disconnected';
    }};

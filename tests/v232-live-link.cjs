@@ -358,3 +358,31 @@ test('a TV check reports whether it is missing the club state or waiting for the
  assert.equal(await checking,'timeout');
  viewer.close();
 });
+test('V413 tablet previews locally, confirms once, then closes the audience only after both archive operations',async()=>{
+ const db=database({[rootPath]:initial()}),a=makeApp(db),confirmed=[],frames=[];
+ a.c.KCDisplayAdmin={...a.c.KCDisplayAdmin,start(_,s){
+  s.link={publish(data,seq,base,content,info){frames.push({seq,info,beer:data.persons[0].drinks.beer});},close(){}};
+  return {confirm(value){confirmed.push(copy(value));},close(){}};
+ }};
+ await a.select();
+ const initialRevision=db.root().syncRevision;
+ assert.equal(confirmed.at(-1).syncRevision,initialRevision);
+ await a.c.changeDrink('A','beer',1);
+ assert.equal(frames.at(-1).beer,1);
+ assert.equal(frames.at(-1).info.confirmed,false);
+ assert.equal(confirmed.at(-1).persons[0].drinks.beer,0);
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().persons[0].drinks.beer,1);
+ assert.equal(confirmed.at(-1).persons[0].drinks.beer,1);
+ assert.equal(confirmed.at(-1).syncRevision,db.root().syncRevision);
+ assert.equal(frames.at(-1).info.confirmed,true);
+ await a.c.archiveEvent({date:evening});
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().dashboardClosures.getraenke,true);
+ assert(!db.root().dashboardClosed);
+ await a.c.archiveStrafenEvent({date:evening,laneCostCents:0},{club:'Club',archiveId:'strafen_abend_test',startedAt:evening,revision:null});
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().dashboardClosed,evening);
+ assert.equal(confirmed.at(-1).dashboardClosed,evening);
+ assert.equal(db.root().persons[0].drinks.beer,1);
+});

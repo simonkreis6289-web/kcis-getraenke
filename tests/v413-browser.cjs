@@ -21,7 +21,7 @@ test('two successful closures, in either order, are required. No closure on expo
 test('guest projection includes one game without profiles, financial data, private documents or hidden code',()=>{
  const privateData='PRIVATE';
  const view=M.publicView({persons:[{present:true,name:'Player',paid:privateData,birthDate:privateData},{present:false,name:privateData}],
-  dashboardActiveGame:'tresor',tresorState:{startCodes:[privateData],history:[{target:privateData}],scores:{A:3},teams:[{code:[privateData]}],undoStack:[privateData]},pokerState:{deck:privateData},
+  dashboardActiveGame:'tresor',tresorState:{finishPenalties:[privateData],startCodes:[privateData],history:[{target:privateData}],scores:{A:3},teams:[{code:[privateData]}],undoStack:[privateData]},pokerState:{deck:privateData},
   cashStandingOrders:privateData,stationEvents:privateData,penaltyStatsLog:privateData,clubCalendarData:privateData,dashboardClubContent:{open:true,kind:'notes'}});
  assert(!JSON.stringify(view).includes(privateData));assert.equal(view.tresorState.scores.A,3);assert.equal(view.persons.length,1);
  const vault=M.publicView({dashboardActiveGame:'tresor',tresorState:{config:{unknownDigits:[{position:1},{position:3}]},teams:[{progress:1,code:[5,4,8]}]}});

@@ -323,7 +323,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/game-fine-policy.js?v=20261216-v397"></script>
 <script src="js/penalty-categories.js?v=20261218-v410"></script>
 <link rel="stylesheet" href="css/station-booking-toast.css?v=20261223-v413">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261216-v397"></script>
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261223-v413"></script>
 <script src="js/dashboard-layout-tv.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/dashboard-light.css?v=20261216-v397">
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
@@ -337,7 +337,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 import './js/firebase.js?v=20261223-v413';
 const api=window.firestoreApi;
 const tresorPlayback=window.KCTresorPlayback?.create();
-document.addEventListener('visibilitychange',()=>paintGame());
+document.addEventListener('visibilitychange',()=>{if(document.getElementById('game-body'))paintGame();});
 
 const DASH_VERSION=window.KCRelease?"V"+window.KCRelease.version.split("-").pop():"";
 const DASH_RELEASE=window.KCRelease?.updated||"";
@@ -352,6 +352,7 @@ button.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFu
 document.addEventListener('fullscreenchange',fullLabel); fullLabel();
 const clockTick=()=>{const clock=$('clock');if(clock)clock.textContent=new Date().toLocaleTimeString('de-DE');};setInterval(clockTick,1000);clockTick();
 function status(msg,ok=false,pending=false){
+ if(!$('connection')||!$('indicator'))return;
  if(access?.device)msg=msg.replace(/^TV über Firebase/,access.device+' über Firebase');
  if(tvDirect&&!msg.startsWith('Tablet direkt'))msg='Tablet direkt · '+msg;
  $('connection').textContent=msg;$('connection').title=msg;
@@ -471,19 +472,34 @@ tvLinkCheck.onclick=async()=>{
   result!=='direct'&&cloud?'Anzeige läuft über Firebase weiter.':''].filter(Boolean).join('\n'));
 };
 
+function sameBoard(previous,next,sequence){
+ if(!previous||Number(previous.tabletSequence)!==sequence)return false;
+ if(Object.keys(previous.directClubDocuments||{}).length||Object.keys(next.directClubDocuments||{}).length)return false;
+ const equal=(a,b)=>{
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+ };
+ return equal(window.KCDashboardLink.project(previous),window.KCDashboardLink.project(next));
+}
 function acceptConfirmed(data){
- window.KCPenaltyBookingToasts?.observe(data,clubId);
+ const previous=state,hadPreview=!!directFrame;
  confirmedState=data;
  state=window.KCDashboardLink?.reconcile(data,directFrame,{preferDirect:tvDirect})||data;
  if(state===data)directFrame=null;
  if(directConflict&&Number(data?.tabletSequence||0)>=(lastDirect?.sequence||0))directConflict=false;
  dashboardLink?.refresh?.();
  if(access&&directFrame&&state!==data)return false;
+ window.KCPenaltyBookingToasts?.observe(data,clubId);
+ if(access&&hadPreview&&state===data&&sameBoard(previous,data,data.tabletSequence))return false;
  return !(tvDirect&&directFrame&&state!==data);
 }
 function acceptDirect(frame,via='peer'){
  if(access&&frame.conflict){
   acceptedDirect=false;directConflict=true;directFrame=null;
+  window.KCPenaltyBookingToasts?.reset?.();
+  if(confirmedState)window.KCPenaltyBookingToasts?.observe(confirmedState,clubId);
   if(confirmedState&&state!==confirmedState){state=confirmedState;paint();}
   return;
  }
@@ -499,15 +515,14 @@ function acceptDirect(frame,via='peer'){
   if(!frame.conflict||frame.sequence<=Number(confirmedState.tabletSequence||0)||directFrame&&directFrame.source!==frame.source)return;
   directFrame=null;directConflict=true;state=confirmedState;
  }else{
-  const repeat=access&&state&&Number(state.tabletSequence)===frame.sequence&&
-    JSON.stringify(window.KCDashboardLink.project(state))===JSON.stringify(window.KCDashboardLink.project(next));
+  const repeat=access&&sameBoard(state,next,frame.sequence);
   directConflict=false;directFrame=frame;state=next;
   if(access){
    acceptedDirect=true;state.tabletSequence=frame.sequence;
    if(frame.confirmed){
     state.syncRevision=frame.revision;confirmedState=state;directFrame=null;
    }
-   window.KCPenaltyBookingToasts?.observe(state,clubId);
+   window.KCPenaltyBookingToasts?.observeDirect?.(state,clubId);
    if(repeat){received('local');return;}
   }
  }
@@ -1129,7 +1144,10 @@ function fitHausBoard(board){
  const avatarSize=Math.max(10,Math.min(32,h*.75,nameWidth*.24));
  for(const [key,value] of Object.entries({name:nameSize,status:statusSize,total:totalSize,digit:digitSize,avatar:avatarSize}))board.style.setProperty('--haus-'+key+'-size',Math.floor(value)+'px');
  for(const name of board.querySelectorAll('.haus-player strong')){name.style.fontSize='';let size=nameSize;const available=Math.max(1,name.closest('.haus-score-row').clientHeight-6);for(let i=0;i<8&&(name.scrollHeight>available||name.scrollWidth>name.clientWidth+1);i++){size*=.9;name.style.fontSize=Math.max(7,size)+'px';}}
- for(const value of board.querySelectorAll('.haus-total strong')){value.style.fontSize='';let size=totalSize;const cell=value.parentElement;
+ for(const value of board.querySelectorAll('.haus-total strong')){
+  const cell=value.parentElement;
+  cell.style.paddingBottom=h>40?'3px':'';
+  value.style.fontSize='';let size=totalSize;
   for(let i=0;i<8&&(value.scrollWidth>value.clientWidth+1||cell.scrollHeight>cell.clientHeight+1);i++){
    size=Math.floor(size)-Math.max(1,cell.scrollHeight-cell.clientHeight,Math.ceil((value.scrollWidth-value.clientWidth)*size/Math.max(1,value.scrollWidth)));
    value.style.fontSize=Math.max(7,size)+'px';
@@ -1559,7 +1577,7 @@ function connect(id,name,permission=null){
    if(!data){if(tvDirect)return;state=null;window.KCSeasonalOverlay?.feed('tv',null,[],clubId);paintGame();window.KCCashDashboard?.reset();window.KCClubContentDashboard?.reset();KCGameRules.renderDashboard(null);status('Live verbunden · Noch kein aktueller Kegelabend',true);received('live');return}
    const oldOverviewRevision=Number(state?.dashboardGameOverview?.revision)||0;const repaint=acceptConfirmed(data);if(repaint)window.KCSharedClock?.followTablet?.(state?.tabletClock);if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}received('live');if(repaint)try{paint()}catch(e){fail('Anzeige-Fehler',e)}
   },e=>{if(epoch===connectionEpoch&&gen===cloudGeneration){
-    if(access&&e.code==='permission-denied'&&!access.guest){access.denied();return;}
+    if(access&&e.code==='permission-denied'){access.denied();return;}
     firstSnapshot=false;if(!tvDirect)fail('Live-Verbindung fehlgeschlagen',e);retryRoot();}});
   }catch(e){if(!tvDirect)fail('Live-Listener konnte nicht starten',e);retryRoot();}
  }

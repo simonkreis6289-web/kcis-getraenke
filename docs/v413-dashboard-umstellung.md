@@ -80,3 +80,37 @@ Es sind keine neuen Cloud Functions, Server, TURN-Dienste, zusätzlichen Datenba
 3. Nur die genehmigten Konfigurationsänderungen zurücknehmen. Zuvor vorhandene Clubzuordnungen exakt wiederherstellen. Anonyme Anmeldung nur dann in den früheren Zustand versetzen, wenn dies mit KC Wurf und KC Theke geprüft ist. Keine anonymen Gerätebenutzer oder Clubdaten löschen.
 4. Bei einer später notwendigen Code-Rückkehr vom dann aktuellen main einen eigenen Wiederherstellungsbranch erstellen. Den betreffenden Merge mit einem neuen Revert-Commit zurücknehmen. Die gesicherte V412-Fassung als Vergleich verwenden, spätere unabhängige Änderungen erhalten und mit neuer Cachekennung testen. Nach erfolgreichem PR und CI veröffentlichen. Kein Force-Push, kein Zurücksetzen der Git-Historie und kein Einspielen einer älteren Buchungsdatenbank.
 5. Kontrollieren, dass die Spielleitung wieder anmelden kann, die Warteschlange stimmt und Archive, Mitglieder, Statistiken und Buchungen vollständig sind. Das Code-Backup stellt keine fehlenden Datenbankdokumente wieder her.
+
+## Testprotokoll des Entwicklungsstands
+
+Es wurden ausschließlich lokale Testdaten, In-Memory-Datenbanken und das isolierte Demo-Projekt `demo-kcis-station` eingesetzt. Keine produktive Buchung, kein Mitglied, kein Archiv und keine Statistik wurden im Rahmen dieser Arbeiten geändert, gelöscht oder zurückgesetzt. Ein Abgleich des produktiven Datenbestands wurde nicht durchgeführt.
+
+| Prüfung | Beobachtung |
+| --- | --- |
+| Vollständiger lokaler Durchlauf | 1.444 Testfälle, davon 1.423 sofort bestanden, 11 zunächst fehlgeschlagen, 10 an den Emulator gebunden. Die Änderungen und gezielten Nachläufe sind unten aufgeschlüsselt. |
+| Sieben Spieltests | Beim Versionswechsel des Firebase-Imports verwendeten laufende Tests noch die alte Erkennung des Imports. Mit aktualisierter Testumgebung bestanden Hausnummer tief, Sichern, Fuchsjagd, Tor, Lattenzaun, Blackjack und die Hausnummer-Reihenfolge. |
+| Zwei Dashboard-Tests | Die Navigation prüft nun auch beide neuen Bereiche. Die isolierte Statusanzeige hat den Zugriffskontext erhalten. Beide Prüfungen bestanden. |
+| Hausnummer im Browser | In der Summenspalte war die Schrift bei sieben Spielern vertikal abgeschnitten. Die Höhenanpassung wurde korrigiert. Die Prüfung mit 7 und 16 Spielern bestand anschließend. |
+| Strafbuchungen | Der frühere Test verlangte ausschließlich bestätigte Meldungen. Die neue autorisierte Vorschau nutzt eine eigene Eingangsprüfung. Sie wurde vor der Quittung sichtbar und nach Bestätigung nicht wiederholt. |
+| Firestore und Authentication | 18 bestandene Prüfungen über drei Teilaufrufe einschließlich der 10 im Gesamtlauf übersprungenen Emulatorfälle. Darin enthalten sind Wiederholungen für mehrere Regelsätze. Die Testzahlen dürfen nicht einfach addiert werden. |
+| Browser | Chromium mit lokaler Authentifizierung, tatsächlichem SDK und Testdaten. Testanmeldung der Spielleitung, anonyme Geräte, Gastzugang, Weiterleitung mit gleichem Namen, Ablehnung, Neuladen, Warteschlange während eines offenen Eingabefensters, Kopplung von Laptop und TV, Widerruf, Linkwechsel und Abschaltung. Die Spielleitungsoberfläche wurde für diesen Ablauf in einer isolierten Testseite geladen. Die beiden Dashboard-Seiten wurden mit einem lokal eingebundenen Emulatorzugang geprüft. |
+| Direkte Übertragung | 14 direkte Verbindungs- und Umschalttests einschließlich schneller Buchungen, geänderter privater Adressen, unterbrochener Verbindung, Wiederaufbau, fehlendem Internet, Widerruf und verspäteter Bestätigung. Im separaten WebRTC-Test liefen zwei echte Datenkanäle über Loopback mit 30 weiteren Aktualisierungen pro Gerät, anschließend Widerruf eines Geräts. |
+| Tablet und Abschluss | Der Test mit der Buchungslogik bestätigt die lokale Vorschau vor dem Upload, die Speicherung eines Getränks und die Sperre erst nach beiden Archivierungen. Weitere Modelltests prüfen beide Reihenfolgen, getrennte Abende und den Zeitraum über Mitternacht. |
+| Kompatibilität | Zwei unmittelbar aufeinanderfolgende TV-Builds erzeugten identische Dateien. Die Browserprüfung ohne WebRTC lief über Firebase. Die Tests der bestehenden Stationen prüfen insbesondere getrennte QR-Rechte, Buchungsbefehle und die Wurf-Signalisierung. |
+
+Der vollständige Lauf wurde durch gezielte Nachläufe ergänzt. Ein einzelner vollständig grüner CI-Lauf des finalen Commits steht aus. Die Regelsatz-Matrix prüft die betreffenden Datenbankoperationen, nicht jede Bildschirmkombination zweier vollständiger App-Versionen. Insbesondere fehlen die veröffentlichten Regeln als verbindliche Vergleichsbasis.
+
+### Reproduzierbarkeit
+
+1. Auf dem Entwicklungsbranch mit `npm ci` die Abhängigkeiten installieren. Chromium, Java und eine lokale Firebase-Emulatorumgebung bereitstellen. Für Browserprüfungen `CHROMIUM_PATH` auf die ausführbare Browserdatei und `PLAYWRIGHT_MODULE` auf `playwright` setzen.
+2. `npm run build:tv` ausführen und die erzeugten Dateien mit dem Branch vergleichen. `node --test --test-concurrency=5 tests/*.cjs` führt die Testsuite aus. Die Datenbanktests benötigen zusätzlich Schritt 3.
+3. `npm run test:station-rules` startet Firestore und Authentication mit dem Demo-Projekt und führt die Regel- und Browserprüfungen aus. Für den Browsertest muss Chromium verfügbar sein. Keine produktiven Zugangsdaten setzen.
+4. Für den optionalen Loopback-Test kann `werift@0.29.4` in einem separaten Testverzeichnis installiert werden. `NODE_PATH` auf dessen `node_modules` setzen und `KC_RTC_LOOPBACK=1 node --test tests/v413-loopback.cjs` ausführen. Die Freigabe von 127.0.0.1 gilt nur in einer privaten Kopie des Codes im Testprozess. Sie ist im Anwendungsbundle ausgeschlossen. Der Test verwendet lokale Signalisierung. Der Chromium-Runner selbst hatte keine WLAN-Schnittstelle und nutzte den Firebase-Ersatzweg.
+
+### Noch ausstehende Praxisprüfung
+
+- Lenovo-Tablet im Tablet-Modus bei 1033 dp und 100 Prozent, reale Touch-Bedienung und kritische Wurfdialoge. Ein simuliertes Browserfenster ersetzt diese Prüfung nicht.
+- Laptop und Samsung-Browser separat und gemeinsam, HDMI, vollständiger Browser- und Geräteneustart, Erhalt der Identität nach PWA-Update, tatsächlicher TV-Speicher und alte Browser-Engine.
+- Heim-WLAN, Kegelbahn mit anderem Router und IP-Bereich, Wechsel im laufenden Spiel, Mobil-Hotspot, gesperrte Gerätekommunikation, Ausfall und Rückkehr des Internets. Dabei einen unbestätigten Vorgang, Widerruf, Wiederverbindung, Laufzeit und Animationen kontrollieren.
+- Echte Smartphones mit KC Wurf und KC Theke sowie ein externer Browser über Mobilfunk mit isolierten Daten. Anzeige der freigegebenen Felder je Spiel vor der Freigabe abschließend prüfen. Keinen Test mit echten Buchungen durchführen.
+- Reale Abrechnung, produktive Authentifizierung, vorhandene Clubzuordnungen und der abschließende Vergleich mit den gesicherten produktiven Regeln.
