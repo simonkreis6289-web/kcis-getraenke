@@ -26,8 +26,8 @@
   const data=window.KCClubContent.value(kind,value);
   pager.update(kind==='notes'?data.items:kind==='penalties'&&window.KCPenaltyTable?data.table:data.text);
  }
- function update(state,clubId){
-  updateNotesAlert(state,clubId);
+ function update(state,clubId,guest=false){
+  if(!guest)updateNotesAlert(state,clubId);
   const view=state?.dashboardClubContent,box=overlay();if(!box)return;
   if(!view?.open||!['notes','statutes','penalties'].includes(view.kind)){if(club)resetOverlay();else{box.hidden=true;inert();}return;}
   const changed=club!==clubId||kind!==view.kind||session!==view.session;
@@ -36,7 +36,8 @@
    document.getElementById('club-content-dashboard-help').textContent=kind==='notes'?'Offene: Hoch → Normal → Niedrig · Erledigte ausgegraut am Ende · Zuletzt abgehakt zuerst':'In der App unter Info → '+(kind==='penalties'?'Strafentabelle':'Satzung')+' bearbeiten und schließen';
    const reader=document.getElementById('club-content-dashboard-reader');reader.querySelector('[data-content-body]').setAttribute('aria-label',kind==='notes'?'Notizen':kind==='penalties'?'Strafentabelle':'Satzung');pager=window.KCContentPager.create(reader,{notes:kind==='notes',penalties:kind==='penalties'&&!!window.KCPenaltyTable,penaltyDashboard:kind==='penalties'});const token=epoch;
    document.getElementById('club-content-dashboard-status').textContent='Wird geladen …';
-   if(window.firestoreApi?.subscribeClubContent)off=window.firestoreApi.subscribeClubContent(club,kind,value=>{if(token!==epoch)return;current=value;if(directStamp&&(Number(value?.revision)||0)<(Number(JSON.parse(directStamp)?.revision)||0))return;directStamp='';document.getElementById('club-content-dashboard-status').textContent='';renderContent(current);},()=>{if(token===epoch)document.getElementById('club-content-dashboard-status').textContent='Verbindung unterbrochen · Letzter geladener Stand';});
+   if(guest)document.getElementById('club-content-dashboard-status').textContent='';
+   else if(window.firestoreApi?.subscribeClubContent)off=window.firestoreApi.subscribeClubContent(club,kind,value=>{if(token!==epoch)return;current=value;if(directStamp&&(Number(value?.revision)||0)<(Number(JSON.parse(directStamp)?.revision)||0))return;directStamp='';document.getElementById('club-content-dashboard-status').textContent='';renderContent(current);},()=>{if(token===epoch)document.getElementById('club-content-dashboard-status').textContent='Verbindung unterbrochen · Letzter geladener Stand';});
    else document.getElementById('club-content-dashboard-status').textContent='Bitte das Dashboard aktualisieren.';
   }
   const content=state.directClubDocuments,local=content&&Object.prototype.hasOwnProperty.call(content,kind);
@@ -47,7 +48,7 @@
   if(nextStamp!==directStamp){
    directStamp=nextStamp;
    renderContent(local?content[kind]:current);
-   document.getElementById('club-content-dashboard-status').textContent=local?'Vom Tablet · Cloudbestätigung ausstehend':'';
+   document.getElementById('club-content-dashboard-status').textContent=local&&!guest?'Vom Tablet · Cloudbestätigung ausstehend':'';
   }
   box.hidden=false;if(Number(view.turn)!==turn){turn=Number(view.turn)||0;pager?.turn(view.delta===-1?-1:1);}inert();
  }

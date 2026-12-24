@@ -1,14 +1,15 @@
-const CACHE_NAME = 'kcis-cache-v413';
+const CACHE_NAME = 'kcis-cache-v414';
 
 const ASSETS = [
+  './js/cash-dashboard.js?v=20261224-v414',
   './js/penalty-booking-toasts.js?v=20261223-v413',
   './js/games/start-setup.js?v=20261223-v413',
   './js/tablet-sync.js?v=20261223-v413',
   './js/shared-clock.js?v=20261223-v413',
   './js/firebase.js',
-  './css/dashboard-access.css?v=20261223-v413',
-  './js/dashboard-access.js?v=20261223-v413',
-  './js/dashboard-admin.js?v=20261223-v413',
+  './css/dashboard-access.css?v=20261224-v414',
+  './js/dashboard-access.js?v=20261224-v414',
+  './js/dashboard-admin.js?v=20261224-v414',
   './js/dashboard-viewer.js?v=20261223-v413',
   './css/station-booking-toast.css?v=20261223-v413',
   './js/dashboard-layout-app.js?v=20261223-v413',
@@ -62,8 +63,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261223-v413',
-  './js/dashboard-release.js?v=20261223-v413',
+  './js/main-release.js?v=20261224-v414',
+  './js/dashboard-release.js?v=20261224-v414',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

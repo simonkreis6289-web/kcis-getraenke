@@ -18,7 +18,7 @@ test('two successful closures, in either order, are required. No closure on expo
  const late=Date.parse('2026-12-23T21:15:00+01:00');
  assert.equal(new Date(late+M.lifetime).toISOString(),'2026-12-24T08:15:00.000Z');
 });
-test('guest projection includes one game without profiles, financial data, private documents or hidden code',()=>{
+test('guest projection includes one game without profiles, archive records, private documents or hidden code',()=>{
  const privateData='PRIVATE';
  const view=M.publicView({persons:[{present:true,name:'Player',paid:privateData,birthDate:privateData},{present:false,name:privateData}],
   dashboardActiveGame:'tresor',tresorState:{finishPenalties:[privateData],startCodes:[privateData],history:[{target:privateData}],scores:{A:3},teams:[{code:[privateData]}],undoStack:[privateData]},pokerState:{deck:privateData},
@@ -27,13 +27,24 @@ test('guest projection includes one game without profiles, financial data, priva
  const vault=M.publicView({dashboardActiveGame:'tresor',tresorState:{config:{unknownDigits:[{position:1},{position:3}]},teams:[{progress:1,code:[5,4,8]}]}});
  assert.deepEqual(vault.tresorState.teams[0].code,[5,4,null]);
 });
+test('approved viewers share dashboard settings, payments, tables and live events without internal records',()=>{
+ const at=new Date().toISOString();
+ const view=M.publicView({currentEveningStartedAt:at,persons:[{present:true,name:'A',paid:3,strafTotal:7,drinks:{bier:2},strafen:{gosse:3},rounds:[{total:5,notes:'PRIVATE'}],email:'PRIVATE'},
+ {left:true,isDrinksOnly:true,name:'B',paid:1},{present:false,name:'PRIVATE'}],DRINKS:[{key:'bier'}],prices:{bier:2,secret:'PRIVATE'},STRAFEN:[{key:'gosse'}],strafPrices:{gosse:1},
+ dashboardSettings:{carouselSeconds:9,panels:{seating:{enabled:true}},tickerMessages:[{text:'Willkommen',enabled:true},{text:'PRIVATE',enabled:false}]},
+ stationEvents:[{id:'one',evening:at,at,description:'Bier',token:'PRIVATE'}],dashboardClubContent:{open:false,kind:'notes'},directClubDocuments:{notes:'PRIVATE'},cashBookSettings:{secret:'PRIVATE'}});
+ assert.equal(view.persons.length,2);assert.equal(view.persons[0].paid,3);assert.equal(view.persons[0].strafTotal,7);
+ assert.equal(view.persons[0].drinks.bier,2);assert.equal(view.persons[0].strafen.gosse,3);assert.equal(view.prices.bier,2);
+ assert.equal(view.dashboardSettings.carouselSeconds,9);assert.equal(view.dashboardSettings.tickerMessages[0].text,'Willkommen');
+ assert.equal(view.stationEvents[0].description,'Bier');assert(!JSON.stringify(view).includes('PRIVATE'));
+});
 test('real Chromium and local Firestore: tablet queue, two anonymous screens, full dashboard, guest, refresh and revoke',
  {skip:!env||!authHost||!exe,timeout:210000},async()=>{
  assert.match(authHost,/^127\.0\.0\.1:\d+$/);
  assert.match(env,/^127\.0\.0\.1:\d+$/);
  const projectId='demo-kcis-station',club='testclub',evening=new Date(Date.now()-120000).toISOString();
  const root={syncProtocol:1,syncInitialized:true,syncRevision:1,tabletSequence:1,currentEveningStartedAt:evening,
-  persons:[{name:'Alex',present:true,drinks:{beer:1},strafen:{},paid:0}],DRINKS:[{key:'beer',label:'Bier'}],STRAFEN:[],prices:{beer:2},strafPrices:{},dashboardGameOverview:{open:true,revision:1}};
+  persons:[{name:'Alex',present:true,drinks:{beer:1},strafen:{},paid:1,strafTotal:3}],dashboardSettings:{tickerMessages:[{id:'hello',text:'Unser Testabend',enabled:true}],tableWidth:{left:21,right:19}},DRINKS:[{key:'beer',label:'Bier'}],STRAFEN:[],prices:{beer:2},strafPrices:{},dashboardGameOverview:{open:true,revision:1}};
  const lab=await initializeTestEnvironment({projectId,firestore:{rules:read('firebase/dashboard.rules')}});
  const browser=await chromium.launch({executablePath:exe,headless:true,args:['--no-sandbox','--disable-features=WebRtcHideLocalIpsWithMdns']});
  const errors=[];
@@ -108,6 +119,17 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
   await tablet.locator('#critical').evaluate(n=>n.hidden=true);
   await tablet.locator('.kc-access-modal .yes').click();
   await viewer.locator('.kc-access-gate').waitFor({state:'hidden'});
+  for(const size of [{width:390,height:690},{width:1366,height:768}]){
+   await viewer.setViewportSize(size);
+   for(const selector of ['.side.left','.side.right','#dashboard-ticker','#drinks','#fines','#gutters','#dashboard-seating'])
+    await viewer.locator(selector).waitFor({state:'visible',timeout:6000});
+   assert.match(await viewer.locator('#drinks-total').textContent(),/2,00/);
+   assert.match(await viewer.locator('#drinks-paid-total').textContent(),/1,00/);
+   assert.match(await viewer.locator('#fines-total').textContent(),/3,00/);
+   assert.match(await viewer.locator('#dashboard-ticker').textContent(),/Unser Testabend/);
+   assert.match(await viewer.locator('main.dashboard').evaluate(n=>n.style.gridTemplateColumns),/21%.*19%/);
+   assert.equal(await viewer.locator('#tv-link-check').isVisible(),false);
+  }
   const firstGuest=await viewer.evaluate(()=>store.identity());
   await viewer.reload();await viewer.locator('.kc-access-gate').waitFor({state:'hidden'});
   assert.equal(firstGuest,await viewer.evaluate(()=>store.identity()));

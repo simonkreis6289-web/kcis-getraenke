@@ -19,15 +19,59 @@
   return state;
  }
  // Only the active board and participants. No profile, cash book, member list, documents or booking journal.
+ // Only the presentation model crosses the spectator boundary. Never send the club root.
+ const rows=v=>Array.isArray(v)?v:[];
+ const recent=e=>{const t=Date.parse(e?.createdAt||e?.at||e?.date);return Number.isFinite(t)&&Math.abs(now()-t)<60000;};
+ const counts=(values,catalog)=>Object.fromEntries(catalog.filter(x=>Number.isFinite(Number(values?.[x.key]))).map(x=>[x.key,Number(values[x.key])]));
+ function presentation(root,result){
+  const settings=window.KCDashboardLayout?.normalize?.(root.dashboardSettings)||root.dashboardSettings||{};
+  result.dashboardSettings=pick(settings,['panels','tableWidth','tableHeight','transitionSeconds','carouselSeconds','playerRows','playerRowTint','abschreibungPause','lottoAnimations','menschPopup','tickerMessages','tickerEnabled','tickerColors','tickerFontSize','tickerStreams','football','popupSeconds','eventToasts','penaltyBookings','seasonal']);
+  result.dashboardSettings.tickerMessages=rows(settings.tickerMessages).filter(x=>x.enabled!==false).map(x=>pick(x,['id','text','enabled','color']));
+  const upcoming=window.KCDashboardLayout?.upcoming?.(root);
+  if(upcoming&&settings.tickerEnabled!==false&&settings.tickerStreams?.club?.enabled!==false){
+   const event=e=>e?pick(e,['type','date','endDate','time','note']):null;
+   result.displayTicker={kegeln:event(upcoming.kegeln),tour:event(upcoming.tour),birthdays:rows(upcoming.birthdays).map(e=>pick(e,['date','note','personName']))};
+  }
+  result.clubTermine=rows(root.clubCalendarData?.clubTermine||root.clubTermine).filter(e=>e.type==='kegeln').map(e=>pick(e,['type','date','time']));
+  for(const field of ['DRINKS','STRAFEN'])result[field]=rows(root[field]).map(x=>pick(x,['key','label','icon','emoji']));
+  result.prices=counts(root.prices,result.DRINKS);
+  result.strafPrices=counts(root.strafPrices,result.STRAFEN);
+  result.persons=rows(root.persons).filter(p=>(p.present||p.left)&&!p.inactive).map(p=>{
+   const person=pick(p,['name','gameAlias','playerColor','present','left','isGuest','isDrinksOnly','tisch','team','boughtThrows','roundExtra','teamExtra','strafTotal']);
+   if(Number.isFinite(p.paid))person.paid=p.paid;
+   if(typeof p.avatarData==='string'&&/^data:image\/(?:png|jpeg|webp|gif);base64,/i.test(p.avatarData))person.avatarData=p.avatarData;
+   person.drinks=counts(p.drinks,result.DRINKS);person.strafen=counts(p.strafen,result.STRAFEN);
+   if(Array.isArray(p.rounds))person.rounds=p.rounds.map(r=>pick(r,['id','createdAt','reason','total']));
+   return person;
+  });
+  Object.assign(result,pick(root,['seatingOrder','groupSettings','eveningCounters','dashboardRules','dashboardDraw','dashboardRandomDraw','bahnPreisProStunde','TANNENBAUM_BASE','STRAFEN_LIMIT','hausnummerSettings','gameOptions','extraGameSettings']));
+  const stats=root.personalThrows;
+  if(stats){
+   const metrics=['name','throws','pins','nines','wreaths','gutters','throughs'];
+   result.personalThrows={...pick(stats,['schema','partial']),rows:rows(stats.rows).map(row=>pick(row,metrics)),unassigned:stats.unassigned?.length?[true]:[]};
+   if(stats.throughs)result.personalThrows.throughs=pick(stats.throughs,['schema','counts','total']);
+  }
+  for(const name of ['dashboardRules','dashboardDraw','dashboardRandomDraw','groupSettings','gameOptions','extraGameSettings']){
+   if(result[name])result[name]=JSON.parse(JSON.stringify(result[name],(k,v)=>['commands','receipts','undoStack','privateNotes','email','phone','iban','bankAccount','birthDate','birthday'].includes(k)?undefined:v));
+  }
+  result.wurfSettings=pick(root.wurfSettings,['maxBuys']);
+  result.dashboardAnnouncement=pick(root.dashboardAnnouncement,['id','at','text']);
+  result.penaltyStatsLog=rows(root.penaltyStatsLog).filter(recent).map(e=>pick(e,['id','createdAt','eveningStartedAt','type','thrower','name','personName']));
+  result.eveningMilestones={events:rows(root.eveningMilestones?.events).filter(e=>Math.abs(now()-e.at)<60000).map(e=>pick(e,['id','at','value','pins','category','detail','name','text','color','gradient','seconds']))};
+  result.stationEvents=rows(root.stationEvents).filter(e=>e.evening===root.currentEveningStartedAt&&recent(e)).map(e=>({
+   ...pick(e,['id','evening','at','kind','detail','description']),items:rows(e.items).map(i=>pick(i,['name','quantity','drink','cents']))
+  }));
+  result.strafenHistory=rows(root.strafenHistory).filter(recent).map(e=>({
+   ...pick(e,['id','date','createdAt','type','teamName','loser','spieltyp','members']),assigned:rows(e.assigned).map(i=>pick(i,['name','rank']))
+  }));
+ }
  function publicView(root){
   const result=pick(root,['syncProtocol','syncRevision','tabletSequence','tabletClock','currentEveningStartedAt',
    'dashboardActiveGame','dashboardGameOverview','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart',
    'teamCountdownDuration','teamCountdownRemainingBefore','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds']);
   if(root.dashboardGameOverview)result.dashboardGameOverview=pick(root.dashboardGameOverview,['revision','open','selectedGame','selectedAt']);
   if(root.tabletClock)result.tabletClock=pick(root.tabletClock,['time','sequence','serverAt','serverTime']);
-  result.persons=(root.persons||[]).filter(p=>p.present&&!p.inactive&&!p.isDrinksOnly)
-    .map(p=>({...pick(p,['name','playerColor','present','left','tisch']),drinks:{},strafen:{}}));
-  result.DRINKS=[];result.STRAFEN=[];result.prices={};result.strafPrices={};
+  presentation(root,result);
   const keys=(window.KCGameOverview?.catalog||[]).map(g=>g.key);
   const current=s=>s&&(!s.eveningStartedAt||s.eveningStartedAt===root.currentEveningStartedAt);
   const activity=k=>{
@@ -196,7 +240,30 @@
    watchRequest:(c,k,u,...args)=>watch(request(c,k,u),...args),
    ask:(c,k,u,name)=>setDoc(request(c,k,u),{name,status:'waiting',asked:serverTimestamp()}),
    touch:(c,k,u)=>setDoc(request(c,k,u),{at:serverTimestamp()},{merge:true}),
-   publish:(c,g,data)=>setDoc(feed(c,g.key),{revision:data.syncRevision,json:JSON.stringify(publicView(data))}),
+   async publish(c,g,data,extra={}){
+    const view=publicView(data);
+    const v=data.dashboardClubContent;
+    if(v?.open&&['notes','statutes','penalties'].includes(v.kind)){
+     const content=extra.content;
+     if(content){
+      view.dashboardClubContent=pick(v,['open','kind','session','turn','delta']);
+      const doc=window.KCClubContent.value(v.kind,content);
+      if(v.kind==='notes')doc.items=doc.items.map(item=>pick(item,['id','text','priority','createdAt','completedAt','done','dueDate']));
+      view.directClubDocuments={[v.kind]:doc};
+     }
+    }
+    if(!extra.failed&&data.dashboardCashView?.open&&window.KCCashDashboard?.report){
+     const entries=extra.entries||[];
+     view.dashboardReport=window.KCCashDashboard.report(data,entries);
+    }
+    view.displayRevision=extra.revision||'414';
+    let json=JSON.stringify(view);
+    if(new Blob([json]).size>1000000){
+     for(const person of view.persons)delete person.avatarData;
+     json=JSON.stringify(view);
+    }
+    return setDoc(feed(c,g.key),{revision:data.syncRevision,json});
+   },
    watchFeed:(c,k,next,error)=>watch(feed(c,k),row=>{if(row)next(JSON.parse(row.json));},error),
    loadFeed:async(c,k)=>{const row=await get(feed(c,k));return row?JSON.parse(row.json):null;}
   };

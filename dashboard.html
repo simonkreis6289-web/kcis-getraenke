@@ -240,7 +240,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/penalty-table.css?v=20261216-v397">
 <link rel="stylesheet" href="css/evening-counters.css?v=20261216-v397">
 <link rel="stylesheet" href="css/seasonal.css?v=20261218-v407">
-<link rel="stylesheet" href="css/dashboard-access.css?v=20261223-v413">
+<link rel="stylesheet" href="css/dashboard-access.css?v=20261224-v414">
 </head>
 <body>
 <section id="club-content-dashboard" role="dialog" aria-modal="true" aria-labelledby="club-content-dashboard-title" hidden><div><h2 id="club-content-dashboard-title">Clubunterlagen</h2><p id="club-content-dashboard-help"></p></div><p id="club-content-dashboard-status" class="club-content-status" role="status"></p><div id="club-content-dashboard-reader" class="club-content-reader"><div data-content-body class="club-content-page-body" role="region" aria-label="Satzung"></div><div data-content-measure class="club-content-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Seiten"><button type="button" data-content-prev>← Zurück</button><span data-content-page aria-live="polite">Seite 1 von 1</span><button type="button" data-content-next>Weiter →</button></nav></div></section>
@@ -308,9 +308,9 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/cash-book.js?v=20261216-v397"></script>
 <script src="js/payment-visibility.js?v=20261216-v397"></script><script src="js/cash-overview.js?v=20261216-v397"></script>
 <script src="js/penalty-table.js?v=20261216-v397"></script>
-<script src="js/club-content.js?v=20261216-v397"></script><script src="js/club-content-pager.js?v=20261216-v397"></script><script src="js/club-content-dashboard.js?v=20261216-v397"></script>
+<script src="js/club-content.js?v=20261216-v397"></script><script src="js/club-content-pager.js?v=20261216-v397"></script><script src="js/club-content-dashboard.js?v=20261224-v414"></script>
 <script src="js/penalty-statistics.js?v=20261218-v410"></script><script src="js/activity-reports.js?v=20261216-v397"></script><script src="js/period-statistics.js?v=20261216-v397"></script>
-<script src="js/cash-dashboard.js?v=20261216-v397"></script>
+<script src="js/cash-dashboard.js?v=20261224-v414"></script>
 <link rel="stylesheet" href="css/game-overview.css?v=20261216-v397"><script src="js/game-overview.js?v=20261216-v397"></script><script src="js/dashboard-carousel.js?v=20261216-v397"></script>
 <script src="js/table-alignment.js?v=20261216-v397"></script>
 <script src="js/shared-sync-core.js?v=20261218-v410"></script>
@@ -324,14 +324,14 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/penalty-categories.js?v=20261218-v410"></script>
 <link rel="stylesheet" href="css/station-booking-toast.css?v=20261223-v413">
 <link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261223-v413"></script>
-<script src="js/dashboard-layout-tv.js?v=20261216-v397"></script>
+<script src="js/dashboard-layout-tv.js?v=20261224-v414"></script>
 <link rel="stylesheet" href="css/dashboard-light.css?v=20261216-v397">
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261223-v413"></script>
-<script src="js/dashboard-access.js?v=20261223-v413"></script>
+<script src="js/dashboard-release.js?v=20261224-v414"></script>
+<script src="js/dashboard-access.js?v=20261224-v414"></script>
 <script src="js/dashboard-viewer.js?v=20261223-v413"></script>
 <script type="module">
 import './js/firebase.js?v=20261223-v413';
@@ -719,7 +719,7 @@ function paintDashboardExtras(){
 }
 setInterval(()=>{if(state)paintDashboardExtras()},60);
 setInterval(()=>{if(state)renderNextClubEvents()},60000);
-function paint(){window.KCSeasonalOverlay?.feed('tv',state?.dashboardSettings?.seasonal,state?.clubCalendarData?.clubTermine||state?.clubTermine,clubId);window.KCEveningCounterView?.paint(state?.eveningCounters);window.KCPlayerRows?.configure?.(state?.dashboardSettings);window.KCDashboardLayoutTV?.apply(state?.dashboardSettings);KCGameRules.renderDashboard(state?.dashboardRules);if(!access?.guest){window.KCCashDashboard?.update(state,clubId);window.KCClubContentDashboard?.update(state,clubId);}if(!state)return;window.KCDashboardSounds?.feed(state,clubId);window.KCDashboardLayoutTV?.feed(state,clubId);renderNextClubEvents();
+function paint(){window.KCSeasonalOverlay?.feed('tv',state?.dashboardSettings?.seasonal,state?.clubCalendarData?.clubTermine||state?.clubTermine,clubId);window.KCEveningCounterView?.paint(state?.eveningCounters);window.KCPlayerRows?.configure?.(state?.dashboardSettings);window.KCDashboardLayoutTV?.apply(state?.dashboardSettings);KCGameRules.renderDashboard(state?.dashboardRules);if(access?.guest)window.KCCashDashboard?.showReport(state?.dashboardReport);else window.KCCashDashboard?.update(state,clubId);window.KCClubContentDashboard?.update(state,clubId,!!access?.guest);if(!state)return;window.KCDashboardSounds?.feed(state,clubId);window.KCDashboardLayoutTV?.feed(state,clubId);renderNextClubEvents();
  paintDashboardExtras();
  // Nur die vom aktuellen Kegelabend gespeicherten Teilnehmer zulassen.
  // Live-Personen dürfen vorhandene Teilnehmer aktualisieren, aber keine
@@ -1546,7 +1546,7 @@ async function pollState(epoch,refresh=false){
   const data=await Promise.race([access?.guest?access.load():api.loadClubState(clubId),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Firestore antwortet nicht innerhalb von 9 Sekunden')),9000))]);
   if(generation!==cloudGeneration||epoch!==connectionEpoch||firstSnapshot&&!refresh)return;
   if(state?.syncProtocol&&Number(data?.syncRevision||0)<Number(state.syncRevision||0))return;
-  if(data){if(data.syncProtocol){stopLegacyChannels();channels.persons=true;channels.games=true;}const unchanged=data.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision);const oldOverviewRevision=Number(state?.dashboardGameOverview?.revision)||0;lastRootReceived=Date.now();const repaint=acceptConfirmed(data);if(repaint)window.KCSharedClock?.followTablet?.(state?.tabletClock);if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}channels.state=true;channelStatus();received('poll');if(!unchanged&&repaint)paint()}else if(!tvDirect)status('Verbunden, aber kein aktueller Kegelabend gespeichert');
+  if(data){if(data.syncProtocol){stopLegacyChannels();channels.persons=true;channels.games=true;}const unchanged=data.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision)&&(!access?.guest||data.displayRevision===confirmedState?.displayRevision);const oldOverviewRevision=Number(state?.dashboardGameOverview?.revision)||0;lastRootReceived=Date.now();const repaint=acceptConfirmed(data);if(repaint)window.KCSharedClock?.followTablet?.(state?.tabletClock);if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}channels.state=true;channelStatus();received('poll');if(!unchanged&&repaint)paint()}else if(!tvDirect)status('Verbunden, aber kein aktueller Kegelabend gespeichert');
  }catch(e){if(epoch===connectionEpoch&&!firstSnapshot)fail('Firestore-Leseversuch fehlgeschlagen',e)}finally{fallbackBusy=false}
 }
 function connect(id,name,permission=null){
@@ -1570,7 +1570,7 @@ function connect(id,name,permission=null){
    if(epoch!==connectionEpoch||gen!==cloudGeneration)return;
    if(metadata.fromCache||metadata.pending){if(!tvDirect)status('Gerätestand · Serverbestätigung ausstehend',false,true);return;}
    if(confirmedState?.syncProtocol&&Number(data?.syncRevision||0)<Number(confirmedState.syncRevision||0))return;
-   const unchanged=data?.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision);
+   const unchanged=data?.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision)&&(!access?.guest||data.displayRevision===confirmedState?.displayRevision);
    if(data?.syncProtocol){stopLegacyChannels();channels.persons=true;channels.games=true;}
    rootReconnectAttempts=0;firstSnapshot=true;lastRootReceived=Date.now();channels.state=!!data;channelStatus();
    if(unchanged){received('live');return;}

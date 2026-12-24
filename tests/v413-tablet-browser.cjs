@@ -95,6 +95,32 @@ test('V413 full tablet starts with existing operator, switches between two clubs
   await tablet.locator('.kc-access-modal .yes').click();
   await guest.locator('.kc-access-gate').waitFor({state:'hidden'});
   assert.match(await guest.locator('#dashboard-club-title').textContent(),/Testclub A/);
+  // The tablet publishes one projection per confirmed update. Neither guest nor laptop reloads.
+  async function confirmed(syncRevision,changes){
+   await lab.withSecurityRulesDisabled(async ctx=>{
+    const db=ctx.firestore();
+    await setDoc(doc(db,'clubs','testclub-a','state','current'),{syncRevision,syncOperation:'sync_simulated_'+syncRevision,tabletSequence:syncRevision,...changes},{merge:true});
+   });
+  }
+  await confirmed(101,{dashboardSettings:{tableWidth:{left:24,right:20},tickerMessages:[{id:'one',enabled:true,text:'Alle sehen das'}]}});
+  for(const screen of [guest,laptop]){
+   await screen.waitForFunction(()=>document.querySelector('#dashboard-ticker').textContent.includes('Alle sehen das'));
+   assert.match(await screen.locator('main.dashboard').evaluate(n=>n.style.gridTemplateColumns),/24%.*20%/);
+  }
+  async function statute(text){
+   await lab.withSecurityRulesDisabled(async ctx=>setDoc(doc(ctx.firestore(),'clubs','testclub-a','documents','statutes'),{revision:2,text}));
+  }
+  await statute('Unser Testdokument');
+  await confirmed(102,{dashboardClubContent:{open:true,kind:'statutes',turn:0,session:'only-visible'}});
+  await guest.locator('#club-content-dashboard').getByText(/Unser Testdokument/).first().waitFor();
+  await statute('Neue Fassung');
+  await guest.locator('#club-content-dashboard').getByText(/Neue Fassung/).first().waitFor();
+  await confirmed(103,{dashboardClubContent:{open:false},dashboardCashView:{open:true,mode:'summary'}});
+  await guest.locator('#cash-dashboard-overlay').waitFor();
+  await laptop.waitForFunction(()=>document.querySelector('#cash-dashboard-scroll table'));
+  assert.equal(await guest.locator('#cash-dashboard-scroll').innerText(),await laptop.locator('#cash-dashboard-scroll').innerText());
+  await confirmed(104,{dashboardCashView:{open:false}});
+  await guest.locator('#cash-dashboard-overlay').waitFor({state:'hidden'});
   await tablet.getByRole('button',{name:'Entfernen',exact:true}).click();
   await guest.getByText(/Zuschauerzugang wurde beendet/).waitFor();
   await tablet.evaluate(()=>goToClubSelection());

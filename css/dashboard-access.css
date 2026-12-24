@@ -28,9 +28,18 @@
 @media(prefers-reduced-motion:reduce){.kc-access-wait:after{animation:none}}
 @media(max-width:720px){.kc-access-grid{grid-template-columns:minmax(0,1fr)}}
 
-.kc-guest main.dashboard{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto minmax(0,1fr)!important}
-.kc-guest main.dashboard .stage{grid-column:1/-1!important}
-.kc-guest .dashboard .side,.kc-guest .dashboard-footer,.kc-guest #game-select{display:none!important}
+.kc-guest #game-select,.kc-guest #tv-link-check{display:none!important}
+@media(max-width:850px){
+ body.kc-guest{overflow:auto;height:auto}
+ .kc-guest main.dashboard{height:auto;min-height:100vh;grid-template-columns:100%!important;grid-template-rows:auto minmax(410px,65vh) auto auto auto!important;overflow:visible}
+ .kc-guest main.dashboard>*{grid-column:1!important;min-width:0}
+ .kc-guest main.dashboard .stage{grid-row:2}
+ .kc-guest main.dashboard .side.left{grid-row:3}
+ .kc-guest main.dashboard .side.right{grid-row:4}
+ .kc-guest main.dashboard .side:not([hidden]){height:640px}
+ .kc-guest main.dashboard .side.dashboard-side-full{height:340px}
+ .kc-guest main.dashboard .dashboard-footer{grid-row:5;flex-wrap:wrap}
+}
 @media(max-width:600px){
  .kc-guest main.dashboard .dashboard-header{grid-template-columns:minmax(0,1fr) auto;min-height:72px;padding:8px;gap:6px}
  .kc-guest .dashboard-header .header-tools{width:auto;grid-column:2}
