@@ -1,6 +1,6 @@
 # V413 · Zwischenbericht zur Dashboard-Umstellung
 
-**Stand 23.12.2026 · Entwicklungsbranch, keine Produktionsfreigabe.** Bitte aktuell keine Regeln veröffentlichen. Der bereitgestellte Text der bisherigen Regeln stimmt bis auf den abschließenden Zeilenumbruch mit der gesicherten V412-Fassung überein. Offen sind die Authentifizierungseinstellungen, die Clubzuordnungen und der letzte Abgleich mit der veröffentlichten Fassung unmittelbar vor einer möglichen Änderung.
+**Stand 24.12.2026 · Entwicklungsbranch, keine Produktionsfreigabe.** Bitte aktuell keine Regeln veröffentlichen. Der bereitgestellte Text der bisherigen Regeln stimmt bis auf den abschließenden Zeilenumbruch mit der gesicherten V412-Fassung überein. Die Anmeldeverfahren E-Mail/Passwort und Anonym sind laut Konsole aktiviert. Die Zuordnung beider Clubs ist angelegt. Vor der Umstellung die vollständige Dokument-ID lokal mit der UID der Spielleitung vergleichen und die veröffentlichten Regeln erneut abgleichen.
 
 ## Ausgangspunkt und Sicherung
 
@@ -105,6 +105,20 @@ Der vollständige Lauf wurde durch gezielte Nachläufe ergänzt. Ein einzelner v
 Mit dem unveränderten Quellcode und den fünf ursprünglichen Firestore-Tests aus V412 wurden zwei getrennte Durchläufe im lokalen Demo-Projekt durchgeführt. Der übermittelte Regeltext bestand 5 von 5 Tests, der Übergangsentwurf ebenfalls 5 von 5. Die Tests umfassen KC Theke, Tablet-Speicherung, Dashboard-Signalisierung, Logbuch und KC Wurf. Diese Ergebnisse beziehen sich auf die bisherigen Funktionen. Beide Regelsätze erlauben weiterhin öffentliche Lesezugriffe. Der Übergangsentwurf allein sichert keine Zuschaueransicht ab.
 
 Für die erste Kopplung über eine installierte Web-App die bestehende Dashboard-Verknüpfung verwenden und später immer mit demselben Browserprofil öffnen. Ein isoliertes Profil und ein gewöhnlicher Browser-Tab können getrennte Geräteidentitäten besitzen.
+
+### Nachtrag vom 24.12.2026 zur Freigabeprüfung
+
+Der erneute Lauf von `npm run test:station-rules` bestand 19 von 19 Prüfungen (13 + 3 + 3), ohne übersprungene Tests. Der zusätzliche Browsertest `tests/v413-tablet-browser.cjs` startet die vollständige Hauptapp in Chromium bei 1033 × 720 mit lokalen Emulatoren für Authentication und Firestore. Von drei künstlichen Clubs wurden nur die beiden zugewiesenen angezeigt. Ein Laptop wurde für Club A gekoppelt. Eine Zuschaueranfrage wurde zugelassen und der Zugriff anschließend entzogen. Beim Wechsel zu Club B fehlte der Laptop wie vorgesehen in der Geräteliste. Bei der Rückkehr zu A war die Kopplung erhalten. Die geprüfte Geräteansicht hatte keinen horizontalen Überlauf. Der Service Worker war in diesem Test deaktiviert.
+
+Ein separater lokaler Browservergleich mit künstlichen Daten ergab für die normale Dashboard-Adresse folgende Ergebnisse.
+
+| Regeln | Dashboard V412 | Dashboard V413 |
+| --- | --- | --- |
+| Übermittelte bisherige Regeln | Daten sichtbar | Zugang gesperrt |
+| Übergangsentwurf | Daten sichtbar | Zugang gesperrt |
+| Zielregeln | Zugriff verweigert | Kopplung angeboten |
+
+Deshalb den Übergangsentwurf überspringen. Erst nach Freigabe in einer gemeinsamen Betriebspause beider Clubs direkt auf die Zielregeln wechseln. Die bereits erledigten Schritte zur Anmeldung und Zuordnung nur kontrollieren. Für den produktiven Abgleich ausschließlich lesende Prüfungen verwenden. Keine automatische Synchronisierung einer Testinstallation mit dem echten Projekt zulassen. Bei Abweichungen vor dem Merge den Rückweg nutzen. Die Emulatorergebnisse ersetzen weder die Prüfung der veröffentlichten Regeln noch reale Gerätetests.
 
 ### Reproduzierbarkeit
 
