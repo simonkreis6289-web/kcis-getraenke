@@ -70,6 +70,8 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
    if(window.KCDisplayStore)install();`}}).outputFiles[0].text;
   async function page(uid,url,w=1033){
    const p=await browser.newPage({viewport:{width:w,height:690}});
+   // The intercepted test page needs loopback access to the two local emulators in Chrome.
+   await p.context().grantPermissions(['local-network-access'],{origin:'http://127.0.0.1:8137'});
    p.setDefaultTimeout(30000);p.on('pageerror',err=>errors.push([uid,err.message,err.stack?.slice(0,350)]));
    await p.addInitScript(id=>{window.testId=id;if(id==='tv')window.RTCPeerConnection=window.webkitRTCPeerConnection=undefined;},uid);
    await p.route('**/*',route=>{

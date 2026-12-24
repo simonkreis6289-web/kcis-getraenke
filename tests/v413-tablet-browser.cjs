@@ -45,6 +45,8 @@ test('V413 full tablet starts with existing operator, switches between two clubs
    }`}}).outputFiles[0].text;
   async function open(path){
    const page=await browser.newPage({viewport:{width:1033,height:720},serviceWorkers:'block'});
+   // The intercepted test page needs loopback access to the two local emulators in Chrome.
+   await page.context().grantPermissions(['local-network-access'],{origin:'http://127.0.0.1:8137'});
    page.setDefaultTimeout(18000);
    page.on('pageerror',err=>errors.push(err.message));
    page.on('console',m=>{if(m.type()==='error'&&!m.text().includes('Failed to load resource'))console.log(m.text().slice(0,170));});
