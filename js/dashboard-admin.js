@@ -91,6 +91,7 @@
   }
   if(!a.screens.length)grid.append(node('p','Dashboard-Adresse auf Laptop oder TV öffnen und dort einen Kopplungscode anfordern.'));
   const g=a.gate,box=guestsPanel;
+  box.append(node('p','Freigegebene Zuschauer sehen das Vereinsdashboard einschließlich Beträgen, Zahlungen und eingeblendeten Clubunterlagen.'));
   if(a.error&&g)box.append(node('p',a.error,'revoked'));
   if(!g||g.evening!==a.evening||g.closed||g.endsAt<=now()){
    box.append(node('p',a.error||(!a.evening?'Noch kein Abend gestartet.':g?.closed||g?.endsAt<=now()?'Der Kegelabend ist beendet.':'Warte auf den bestätigten Abend …')));return;
@@ -131,13 +132,39 @@
     const contact=a.contacts.find(x=>x.uid===uid);
     return contact?.mode==='firebase'&&stamp(contact.at)>=stamp(a.screens.find(d=>d.uid===uid)?.paired)&&now()-stamp(contact.at)<65000?'firebase':'disconnected';
    }};
+  // Share one tablet subscription while an explicitly opened overlay has an audience.
+  let extraKey='',extraOff=null,extra={},extraGeneration=0;
+  function watchExtra(data){
+   const v=data?.dashboardClubContent,report=data?.dashboardCashView;
+   const kind=v?.open&&['notes','statutes','penalties'].includes(v.kind)?v.kind:
+    report?.open&&report.mode!=='summary'?'report':'';
+   if(kind===extraKey)return;
+   extraGeneration++;extraOff?.();extraOff=null;extraKey=kind;extra={};
+   if(!kind)return;
+   const generation=extraGeneration;
+   extra.loading=true;
+   const update=value=>{
+    if(closed||generation!==extraGeneration)return;
+    extra={revision:random(8),[kind==='report'?'entries':'content']:value};
+    refresh();
+   };
+   const fail=()=>{
+    if(closed||generation!==extraGeneration)return;
+    extra={revision:random(8),failed:true};
+    a.error='Zuschaueransicht der Unterlage nicht verfügbar';draw();refresh();
+   };
+   try{
+    extraOff=kind==='report'?window.firestoreApi.subscribeCashBookEntries(c,update,fail):
+     window.firestoreApi.subscribeClubContent(c,kind,update,fail);
+   }catch{fail();}
+  }
   function close(){
    if(closed)return;
    closed=true;clearInterval(timer);stop();
    if(active===a){active=null;draw();}
   }
   function stop(){
-   epoch++;a.ready=false;for(const off of offs)off();offs=[];requestsOff?.();requestsOff=null;
+   watchExtra(null);epoch++;a.ready=false;for(const off of offs)off();offs=[];requestsOff?.();requestsOff=null;
    s.link?.close();s.link=null;s.linkStatus=null;
    a.screens=[];a.contacts=[];a.gate=null;a.rows=[];lastSent=lastCheck='';seen.clear();
    if(active===a)closeDialog();
@@ -165,16 +192,17 @@
    a.label=a.transport+a.counts;
    const key=a.label+'|'+a.evening+'|'+Math.floor(now()/60000)+'|'+a.away.length+'|'+!!valid;
    if(force||lastDraw!==key){lastDraw=key;status();draw();}
-   if(valid&&approved.length)void send();
+   watchExtra(valid&&approved.length?confirmed:null);
+   if(valid&&approved.length&&!extra.loading)void send();
    askNext(a);
   }
   async function send(){
    const g=a.gate,data=confirmed;
    if(closed||!a.ready||!g||!data||g.evening!==data.currentEveningStartedAt||!data.syncRevision||data.dashboardClosed===g.evening||inProgress||now()<sendAfter)return;
-   const id=g.key+':'+data.syncRevision;
+   const id=g.key+':'+data.syncRevision+':'+(extra.revision||'');
    if(lastSent===id)return;
    inProgress=true;
-   try{await store.publish(c,g,data);lastSent=id;if(a.error){a.error='';draw();}}
+   try{await store.publish(c,g,data,extra);lastSent=id;if(a.error&&!extra.failed){a.error='';draw();}}
    catch(e){if(!closed&&data===confirmed&&a.gate===g){sendAfter=now()+15000;a.error='Zuschaueransicht ausstehend';draw();}}
    finally{inProgress=false;if(data!==confirmed&&!closed)refresh();}
   }
