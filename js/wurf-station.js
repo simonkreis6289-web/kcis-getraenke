@@ -1,4 +1,4 @@
-import {stationClient,validClub,validCode} from './station-client.js?v=20261209-v370';
+import {stationClient,validClub,validCode} from './station-client.js?v=20261223-v413';
 
 const $=id=>document.getElementById('wurf-'+id);
 const clubKey='kc-wurf-club',pendingKey='kc-wurf-lan-pending';
@@ -255,7 +255,7 @@ export async function startWurfStation(){
     localStorage.setItem(clubKey,club);heartbeat();
     const generation=linkGeneration;
     link=window.KCWurfLink?.create({
-     role:'viewer',club,control,api:window.firestoreApi,
+     role:'viewer',club,control,api:client.signalApi?.(window.firestoreApi)||window.firestoreApi,
      onStatus(status){
       if(generation!==linkGeneration||direct===status.direct)return;
       direct=status.direct;

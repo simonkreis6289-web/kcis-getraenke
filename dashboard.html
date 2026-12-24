@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-kc-viewer>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -240,6 +240,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/penalty-table.css?v=20261216-v397">
 <link rel="stylesheet" href="css/evening-counters.css?v=20261216-v397">
 <link rel="stylesheet" href="css/seasonal.css?v=20261218-v407">
+<link rel="stylesheet" href="css/dashboard-access.css?v=20261223-v413">
 </head>
 <body>
 <section id="club-content-dashboard" role="dialog" aria-modal="true" aria-labelledby="club-content-dashboard-title" hidden><div><h2 id="club-content-dashboard-title">Clubunterlagen</h2><p id="club-content-dashboard-help"></p></div><p id="club-content-dashboard-status" class="club-content-status" role="status"></p><div id="club-content-dashboard-reader" class="club-content-reader"><div data-content-body class="club-content-page-body" role="region" aria-label="Satzung"></div><div data-content-measure class="club-content-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Seiten"><button type="button" data-content-prev>← Zurück</button><span data-content-page aria-live="polite">Seite 1 von 1</span><button type="button" data-content-next>Weiter →</button></nav></div></section>
@@ -271,7 +272,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/individual-games.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-mensch.css?v=20261216-v397">
 <link rel="stylesheet" href="css/game-rules.css?v=20261216-v397">
-<script src="js/shared-clock.js?v=20261216-v397"></script>
+<script src="js/shared-clock.js?v=20261223-v413"></script>
 <script src="js/game-stopwatch.js?v=20261216-v397"></script>
 <script src="js/games/plusminus-score.js?v=20261216-v397"></script>
 <script src="js/evening-counters.js?v=20261218-v410"></script>
@@ -280,15 +281,15 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/seasonal-art.js?v=20261217-v406"></script>
 <script src="js/seasonal-weather.js?v=20261218-v407"></script>
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
-<script src="js/dashboard-layout.js?v=20261222-v412"></script>
-<script src="js/dashboard-link.js?v=20261216-v397"></script>
+<script src="js/dashboard-layout.js?v=20261223-v413"></script>
+<script src="js/dashboard-link.js?v=20261223-v413"></script>
 <script src="js/kranz-policy.js?v=20261218-v408"></script>
 <script src="js/player-colors.js?v=20261216-v397"></script>
 <script src="js/player-names.js?v=20261216-v397"></script>
 <script src="js/game-player-rows.js?v=20261216-v397"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261222-v412">
+<link rel="stylesheet" href="css/club-games.css?v=20261223-v413">
 <link rel="stylesheet" href="css/player-charts.css?v=20261216-v397">
-<script src="js/games/club-games-core.js?v=20261217-v403"></script><script src="js/games/club-games-view.js?v=20261222-v412"></script>
+<script src="js/games/club-games-core.js?v=20261217-v403"></script><script src="js/games/club-games-view.js?v=20261223-v413"></script>
 <link rel="stylesheet" href="css/expansion-games.css?v=20261218-v408"><link rel="stylesheet" href="css/stock-chart.css?v=20261216-v397">
 <script src="js/games/additional-core.js?v=20261218-v408"></script>
 <script src="js/games/additional-view.js?v=20261216-v397"></script>
@@ -317,24 +318,26 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/dashboard-toast-stack.js?v=20261216-v397"></script>
 <script src="js/football-live.js?v=20261216-v397"></script>
 <script src="js/game-results.js?v=20261216-v397"></script>
-<script src="js/dashboard-event-toasts.js?v=20261222-v412"></script>
+<script src="js/dashboard-event-toasts.js?v=20261223-v413"></script>
 <script src="js/dashboard-lotto-animations.js?v=20261216-v397"></script>
 <script src="js/game-fine-policy.js?v=20261216-v397"></script>
 <script src="js/penalty-categories.js?v=20261218-v410"></script>
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261222-v412">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261216-v397"></script>
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261223-v413">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261223-v413"></script>
 <script src="js/dashboard-layout-tv.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/dashboard-light.css?v=20261216-v397">
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261222-v412"></script>
+<script src="js/dashboard-release.js?v=20261223-v413"></script>
+<script src="js/dashboard-access.js?v=20261223-v413"></script>
+<script src="js/dashboard-viewer.js?v=20261223-v413"></script>
 <script type="module">
-import './js/firebase.js';
+import './js/firebase.js?v=20261223-v413';
 const api=window.firestoreApi;
 const tresorPlayback=window.KCTresorPlayback?.create();
-document.addEventListener('visibilitychange',()=>paintGame());
+document.addEventListener('visibilitychange',()=>{if(document.getElementById('game-body'))paintGame();});
 
 const DASH_VERSION=window.KCRelease?"V"+window.KCRelease.version.split("-").pop():"";
 const DASH_RELEASE=window.KCRelease?.updated||"";
@@ -347,8 +350,10 @@ const button=$('fullscreen-btn');
 function fullLabel(){const label=document.fullscreenElement?'Vollbild verlassen':'Vollbild aktivieren';button.textContent=document.fullscreenElement?'Zurück':'Vollbild';button.setAttribute('aria-label',label);button.title=label;}
 button.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){console.error(e)}};
 document.addEventListener('fullscreenchange',fullLabel); fullLabel();
-setInterval(()=>$('clock').textContent=new Date().toLocaleTimeString('de-DE'),1000);$('clock').textContent=new Date().toLocaleTimeString('de-DE');
+const clockTick=()=>{const clock=$('clock');if(clock)clock.textContent=new Date().toLocaleTimeString('de-DE');};setInterval(clockTick,1000);clockTick();
 function status(msg,ok=false,pending=false){
+ if(!$('connection')||!$('indicator'))return;
+ if(access?.device)msg=msg.replace(/^TV über Firebase/,access.device+' über Firebase');
  if(tvDirect&&!msg.startsWith('Tablet direkt'))msg='Tablet direkt · '+msg;
  $('connection').textContent=msg;$('connection').title=msg;
  const indicator=$('indicator');
@@ -358,6 +363,7 @@ function status(msg,ok=false,pending=false){
 let lastReceived=0, firstSnapshot=false, connectStarted=0, fallbackBusy=false, fallbackTimer=null, connectionEpoch=0;
 let rootReconnectTimer=null,rootReconnectAttempts=0;
 function received(kind){
+ if(state)access?.ready();
  lastReceived=Date.now();$('sync-time').textContent='Letzte Daten: '+new Date(lastReceived).toLocaleString('de-DE');
  const pending=!!directFrame&&(!confirmedState||directFrame.sequence>Number(confirmedState.tabletSequence||0));
  if(tvDirect)status(directConflict?'Tablet direkt · Firebase-Stand · Buchung ausstehend':pending?'Tablet direkt · Cloudbestätigung ausstehend':'Tablet direkt verbunden',!pending&&!directConflict);
@@ -406,6 +412,7 @@ function fitGutterText(){
 if(typeof ResizeObserver==='function')new ResizeObserver(fitGutterText).observe($('gutters'));
 window.addEventListener('resize',fitGutterText);
 function fitDashboardNames(){for(const label of document.querySelectorAll('.listrow .name,.tv-seat .seat-name,#dashboard-panel-personal .kc-personal-name')){if(label.closest('#gutters'))continue;label.style.fontSize='';let size=parseFloat(getComputedStyle(label).fontSize)||14;for(let i=0;i<18&&(label.scrollWidth>label.clientWidth+1||label.scrollHeight>(label.closest('.listrow')?.clientHeight||10000))&&size>6;i++){size*=.92;label.style.fontSize=size+'px';}}}
+let access=null,acceptedDirect=false,cloudGeneration=0;
 let confirmedState=null,directFrame=null,lastDirect=null,dashboardLink=null,tvDirect=false,directConflict=false;
 const tvLinkCheck=$('tv-link-check'),tvLinkFeedback=$('tv-link-feedback');
 let tvLinkFeedbackTimer;
@@ -465,17 +472,37 @@ tvLinkCheck.onclick=async()=>{
   result!=='direct'&&cloud?'Anzeige läuft über Firebase weiter.':''].filter(Boolean).join('\n'));
 };
 
+function sameBoard(previous,next,sequence){
+ if(!previous||Number(previous.tabletSequence)!==sequence)return false;
+ if(Object.keys(previous.directClubDocuments||{}).length||Object.keys(next.directClubDocuments||{}).length)return false;
+ const equal=(a,b)=>{
+  if(a===b)return true;
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&equal(a[k],b[k]));
+ };
+ return equal(window.KCDashboardLink.project(previous),window.KCDashboardLink.project(next));
+}
 function acceptConfirmed(data){
- window.KCPenaltyBookingToasts?.observe(data,clubId);
+ const previous=state,hadPreview=!!directFrame;
  confirmedState=data;
  state=window.KCDashboardLink?.reconcile(data,directFrame,{preferDirect:tvDirect})||data;
  if(state===data)directFrame=null;
  if(directConflict&&Number(data?.tabletSequence||0)>=(lastDirect?.sequence||0))directConflict=false;
  dashboardLink?.refresh?.();
- // Keep Firestore warm for fallback; a receipt must not replay the direct view.
+ if(access&&directFrame&&state!==data)return false;
+ window.KCPenaltyBookingToasts?.observe(data,clubId);
+ if(access&&hadPreview&&state===data&&sameBoard(previous,data,data.tabletSequence))return false;
  return !(tvDirect&&directFrame&&state!==data);
 }
 function acceptDirect(frame,via='peer'){
+ if(access&&frame.conflict){
+  acceptedDirect=false;directConflict=true;directFrame=null;
+  window.KCPenaltyBookingToasts?.reset?.();
+  if(confirmedState)window.KCPenaltyBookingToasts?.observe(confirmedState,clubId);
+  if(confirmedState&&state!==confirmedState){state=confirmedState;paint();}
+  return;
+ }
  if(lastDirect?.source===frame.source&&
     (frame.sequence<lastDirect.sequence||frame.sequence===lastDirect.sequence&&
      (frame.version||0)<=(lastDirect.version||0)))return;
@@ -487,7 +514,18 @@ function acceptDirect(frame,via='peer'){
  if(next===confirmedState){
   if(!frame.conflict||frame.sequence<=Number(confirmedState.tabletSequence||0)||directFrame&&directFrame.source!==frame.source)return;
   directFrame=null;directConflict=true;state=confirmedState;
- }else{directConflict=false;directFrame=frame;state=next;}
+ }else{
+  const repeat=access&&sameBoard(state,next,frame.sequence);
+  directConflict=false;directFrame=frame;state=next;
+  if(access){
+   acceptedDirect=true;state.tabletSequence=frame.sequence;
+   if(frame.confirmed){
+    state.syncRevision=frame.revision;confirmedState=state;directFrame=null;
+   }
+   window.KCPenaltyBookingToasts?.observeDirect?.(state,clubId);
+   if(repeat){received('local');return;}
+  }
+ }
  if(state?.syncProtocol){stopLegacyChannels();channels.state=true;channels.persons=true;channels.games=true;channelStatus();}
  if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}
  window.KCSharedClock?.followTablet?.(state?.tabletClock);
@@ -496,7 +534,7 @@ function acceptDirect(frame,via='peer'){
 let state=null, clubId='', unsub=null, liveUnsub=null, seatingUnsub=null, seatingLive=null, gameUnsubs=[], livePersons={};
 let liveGames={};
 let channels={state:false,persons:false,games:false};
-function channelStatus(){const bits=[`Abend: ${channels.state?"✓":"–"}`,`Personen: ${channels.persons?"✓":"–"}`,`Spiele: ${channels.games?"✓":"–"}`];$("club-name").textContent=`${clubId} · ${bits.join(" · ")}`;}
+function channelStatus(){if(access?.guest){$('club-name').textContent='Live-Dashboard';return;}const bits=[`Abend: ${channels.state?"✓":"–"}`,`Personen: ${channels.persons?"✓":"–"}`,`Spiele: ${channels.games?"✓":"–"}`];$("club-name").textContent=`${clubId} · ${bits.join(" · ")}`;}
 const games=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','fuchsjagd','sichern','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'];
 const gameNames={platteputzen:'🍽️ Platte putzen',kuhstall:'🐄 Kühe melken',ansagen:'🎯 Ansagen',abschreibung:'📉 Abschreibung',lottokoenig:'🍀 Lottokönig',tageskurs:'💶 Tageskurs',swingerclub:'🤝 Swinger Club',hektik:'🎳 Nur keine Hektik',boesesieben:'7️⃣ Böse Sieben',lasvegas:'🎰 Las Vegas',boerse:'📈 Kegel-Börse',viergewinnt:'🔴 Vier gewinnt',tresor:'🔐 Der Tresor',duell:'🃏 Mannschafts-Duell',bergundtal:'🏔️ Berg und Tal',ballermann:'🏖️ Ballermann 6',lattenzaun:'🪵 Lattenzaun',guterschnitt:'✂️ Der gute Schnitt',parteienspiel:'⚖️ Parteienspiel',dreieuro:'💶 3-Euro-Spiel',ebbeflut:'🌊 Ebbe und Flut',hochsprung:'🏅 Hochsprung',poker:'🃏 Poker',pfaelzer:'🎯 Pfälzerspiel',tausend:'🔢 1000 in 9 Würfen',siebener:'🎲 7er-Spiel',hindernis:'🏃 Hindernislauf',tannenbaum:'Tannenbaum',darts:'Darts',lotterie:'Lotterie',tiberius:'Tiberius',mensch:'Mensch ärgere dich nicht',plusminus:'+ − × ÷',haushoch:'🔢 Hohe Hausnummer',haustief:'🔽 Tiefe Hausnummer',fuchsjagd:'🦊 Fuchsjagd',sichern:'🔒 Sichern',tor:'⚽ Tor',sechstage:'🏁 Sechs-Tage-Rennen',blackjack:'🃏 17 + 4 / Blackjack',gluecksspirale:'🌀 Glücksspirale'};
 const gamePicker=$('game-select');
@@ -681,7 +719,7 @@ function paintDashboardExtras(){
 }
 setInterval(()=>{if(state)paintDashboardExtras()},60);
 setInterval(()=>{if(state)renderNextClubEvents()},60000);
-function paint(){window.KCSeasonalOverlay?.feed('tv',state?.dashboardSettings?.seasonal,state?.clubCalendarData?.clubTermine||state?.clubTermine,clubId);window.KCEveningCounterView?.paint(state?.eveningCounters);window.KCPlayerRows?.configure?.(state?.dashboardSettings);window.KCDashboardLayoutTV?.apply(state?.dashboardSettings);KCGameRules.renderDashboard(state?.dashboardRules);window.KCCashDashboard?.update(state,clubId);window.KCClubContentDashboard?.update(state,clubId);if(!state)return;window.KCDashboardSounds?.feed(state,clubId);window.KCDashboardLayoutTV?.feed(state,clubId);renderNextClubEvents();
+function paint(){window.KCSeasonalOverlay?.feed('tv',state?.dashboardSettings?.seasonal,state?.clubCalendarData?.clubTermine||state?.clubTermine,clubId);window.KCEveningCounterView?.paint(state?.eveningCounters);window.KCPlayerRows?.configure?.(state?.dashboardSettings);window.KCDashboardLayoutTV?.apply(state?.dashboardSettings);KCGameRules.renderDashboard(state?.dashboardRules);if(!access?.guest){window.KCCashDashboard?.update(state,clubId);window.KCClubContentDashboard?.update(state,clubId);}if(!state)return;window.KCDashboardSounds?.feed(state,clubId);window.KCDashboardLayoutTV?.feed(state,clubId);renderNextClubEvents();
  paintDashboardExtras();
  // Nur die vom aktuellen Kegelabend gespeicherten Teilnehmer zulassen.
  // Live-Personen dürfen vorhandene Teilnehmer aktualisieren, aber keine
@@ -1106,7 +1144,15 @@ function fitHausBoard(board){
  const avatarSize=Math.max(10,Math.min(32,h*.75,nameWidth*.24));
  for(const [key,value] of Object.entries({name:nameSize,status:statusSize,total:totalSize,digit:digitSize,avatar:avatarSize}))board.style.setProperty('--haus-'+key+'-size',Math.floor(value)+'px');
  for(const name of board.querySelectorAll('.haus-player strong')){name.style.fontSize='';let size=nameSize;const available=Math.max(1,name.closest('.haus-score-row').clientHeight-6);for(let i=0;i<8&&(name.scrollHeight>available||name.scrollWidth>name.clientWidth+1);i++){size*=.9;name.style.fontSize=Math.max(7,size)+'px';}}
- for(const value of board.querySelectorAll('.haus-total strong')){value.style.fontSize='';let size=totalSize;for(let i=0;i<8&&value.scrollWidth>value.clientWidth+1;i++){size*=.9;value.style.fontSize=Math.max(7,size)+'px';}}
+ for(const value of board.querySelectorAll('.haus-total strong')){
+  const cell=value.parentElement;
+  cell.style.paddingBottom=h>40?'3px':'';
+  value.style.fontSize='';let size=totalSize;
+  for(let i=0;i<8&&(value.scrollWidth>value.clientWidth+1||cell.scrollHeight>cell.clientHeight+1);i++){
+   size=Math.floor(size)-Math.max(1,cell.scrollHeight-cell.clientHeight,Math.ceil((value.scrollWidth-value.clientWidth)*size/Math.max(1,value.scrollWidth)));
+   value.style.fontSize=Math.max(7,size)+'px';
+  }
+ }
 }
 function fitClassicScoreTable(area,board){
  const padding=getComputedStyle(area),px=v=>Number.parseFloat(v)||0;
@@ -1476,6 +1522,7 @@ function stopLegacyChannels(){
 }
 window.KCPenaltyBookingToasts?.configure({surface:'dashboard',avatar:dashboardSeatAvatar});
 function unsubscribe(){
+ access=null;acceptedDirect=false;cloudGeneration++;
  window.KCSeasonalOverlay?.feed('tv',null,[],'');
  window.KCSixDaysTV?.update(null);window.KCSpiralTV?.update(null);window.KCSwingerTV?.update(null);
  window.KCPenaltyBookingToasts?.reset();
@@ -1492,29 +1539,35 @@ function unsubscribe(){
 }
 let lastRootReceived=0, dashboardSelectionSeen='', lastGamePaint='';
 async function pollState(epoch,refresh=false){
+ if(access&&tvDirect)return;const generation=cloudGeneration;
  if(epoch!==connectionEpoch||fallbackBusy||!clubId||firstSnapshot&&!refresh)return;
  fallbackBusy=true;
  try{
-  const data=await Promise.race([api.loadClubState(clubId),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Firestore antwortet nicht innerhalb von 9 Sekunden')),9000))]);
-  if(epoch!==connectionEpoch||firstSnapshot&&!refresh)return;
+  const data=await Promise.race([access?.guest?access.load():api.loadClubState(clubId),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Firestore antwortet nicht innerhalb von 9 Sekunden')),9000))]);
+  if(generation!==cloudGeneration||epoch!==connectionEpoch||firstSnapshot&&!refresh)return;
   if(state?.syncProtocol&&Number(data?.syncRevision||0)<Number(state.syncRevision||0))return;
   if(data){if(data.syncProtocol){stopLegacyChannels();channels.persons=true;channels.games=true;}const unchanged=data.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision);const oldOverviewRevision=Number(state?.dashboardGameOverview?.revision)||0;lastRootReceived=Date.now();const repaint=acceptConfirmed(data);if(repaint)window.KCSharedClock?.followTablet?.(state?.tabletClock);if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}channels.state=true;channelStatus();received('poll');if(!unchanged&&repaint)paint()}else if(!tvDirect)status('Verbunden, aber kein aktueller Kegelabend gespeichert');
  }catch(e){if(epoch===connectionEpoch&&!firstSnapshot)fail('Firestore-Leseversuch fehlgeschlagen',e)}finally{fallbackBusy=false}
 }
-function connect(id,name){
- unsubscribe();lastRootReceived=0;const epoch=connectionEpoch;clubId=id;channelStatus();
- try{localStorage.setItem('kc_dashboard_club',JSON.stringify({id,name:name||id}));}catch{}
- $('dashboard-club-title').textContent='🎳 '+(name||id);$('club-name').textContent=name+' · '+id;status('Verbinde direkt mit dem Tablet …',false,true);connectStarted=Date.now();
+function connect(id,name,permission=null){
+ unsubscribe();access=permission;
+ tvLinkCheck.hidden=!!access?.guest;
+ if(access?.guest){document.body.classList.add('kc-guest');$('game-select').hidden=true;$('game-select').value='auto';}
+ lastRootReceived=0;const epoch=connectionEpoch;clubId=id;channelStatus();
+ if(!access)try{localStorage.setItem('kc_dashboard_club',JSON.stringify({id,name:name||id}));}catch{}
+ $('dashboard-club-title').textContent='🎳 '+(name||id);$('club-name').textContent=name+' · '+id;status(access?.guest?'Lade Zuschaueransicht …':'Verbinde direkt mit dem Tablet …',false,true);connectStarted=Date.now();
 
  function retryRoot(){
-  if(rootReconnectTimer!==null||epoch!==connectionEpoch)return;
+  if(rootReconnectTimer!==null||epoch!==connectionEpoch||access&&tvDirect)return;
   const delay=Math.min(60000,1200*Math.pow(2,Math.min(rootReconnectAttempts++,6)));
   rootReconnectTimer=setTimeout(()=>{rootReconnectTimer=null;if(epoch!==connectionEpoch)return;if(navigator.onLine)attachRoot();else retryRoot();},delay);
  }
  function attachRoot(){
-  if(epoch!==connectionEpoch)return;
-  try{unsub?.();unsub=api.subscribeToClubState(id,(data,metadata={})=>{
-   if(epoch!==connectionEpoch)return;
+  if(epoch!==connectionEpoch||access&&tvDirect)return;
+  const gen=++cloudGeneration;
+  const listen=access?.guest?access.listen:(next,error)=>api.subscribeToClubState(id,next,error);
+  try{unsub?.();unsub=listen((data,metadata={})=>{
+   if(epoch!==connectionEpoch||gen!==cloudGeneration)return;
    if(metadata.fromCache||metadata.pending){if(!tvDirect)status('Gerätestand · Serverbestätigung ausstehend',false,true);return;}
    if(confirmedState?.syncProtocol&&Number(data?.syncRevision||0)<Number(confirmedState.syncRevision||0))return;
    const unchanged=data?.syncProtocol&&Number(data.syncRevision)>0&&Number(data.syncRevision)===Number(confirmedState?.syncRevision);
@@ -1523,11 +1576,13 @@ function connect(id,name){
    if(unchanged){received('live');return;}
    if(!data){if(tvDirect)return;state=null;window.KCSeasonalOverlay?.feed('tv',null,[],clubId);paintGame();window.KCCashDashboard?.reset();window.KCClubContentDashboard?.reset();KCGameRules.renderDashboard(null);status('Live verbunden · Noch kein aktueller Kegelabend',true);received('live');return}
    const oldOverviewRevision=Number(state?.dashboardGameOverview?.revision)||0;const repaint=acceptConfirmed(data);if(repaint)window.KCSharedClock?.followTablet?.(state?.tabletClock);if(Number(state?.dashboardGameOverview?.revision)>oldOverviewRevision){$('game-select').value='auto';localStorage.setItem('kc_dashboard_game','auto');}received('live');if(repaint)try{paint()}catch(e){fail('Anzeige-Fehler',e)}
-  },e=>{if(epoch===connectionEpoch){firstSnapshot=false;if(!tvDirect)fail('Live-Verbindung fehlgeschlagen',e);retryRoot();}});
+  },e=>{if(epoch===connectionEpoch&&gen===cloudGeneration){
+    if(access&&e.code==='permission-denied'){access.denied();return;}
+    firstSnapshot=false;if(!tvDirect)fail('Live-Verbindung fehlgeschlagen',e);retryRoot();}});
   }catch(e){if(!tvDirect)fail('Live-Listener konnte nicht starten',e);retryRoot();}
  }
  attachRoot();
- if(!state?.syncProtocol){
+ if(!access&&!state?.syncProtocol){
  try {
   seatingUnsub=api.subscribeToSeatingLive(id,data=>{
    if(epoch!==connectionEpoch||state?.syncProtocol)return;
@@ -1547,9 +1602,23 @@ function connect(id,name){
   if(firstSnapshot)received('live');try{paint()}catch(e){fail('Personenanzeige',e)}
  },e=>console.warn('Live-Personen',e))}catch(e){console.warn(e)}
  }
- dashboardLink=window.KCDashboardLink?.create({role:'viewer',club:id,api,eager:true,getBase:()=>confirmedState,onFrame:(frame,via)=>{if(epoch===connectionEpoch)acceptDirect(frame,via);},onStatus:link=>{
-  if(epoch!==connectionEpoch||tvDirect===link.direct)return;
-  tvDirect=link.direct;
+ if(!access?.guest)dashboardLink=window.KCDashboardLink?.create({role:'viewer',club:id,api:access?.transport||api,eager:true,getBase:()=>confirmedState,onFrame:(frame,via)=>{if(epoch===connectionEpoch)acceptDirect(frame,via);},onStatus:link=>{
+  if(epoch!==connectionEpoch)return;
+  const direct=link.direct&&(!access||acceptedDirect);
+  if(tvDirect===direct)return;
+  tvDirect=direct;
+  if(access){
+   access.onMode(tvDirect);
+   if(tvDirect){
+    cloudGeneration++;unsub?.();unsub=null;
+    clearTimeout(rootReconnectTimer);rootReconnectTimer=null;received('local');
+   }else{
+    acceptedDirect=false;lastDirect=null;firstSnapshot=false;connectStarted=Date.now();
+    status('Direktverbindung unterbrochen · Firebase wird geprüft',false,true);
+    attachRoot();
+   }
+   return;
+  }
   if(tvDirect)received('local');
   else{
    lastDirect=null;directFrame=null;
@@ -1562,28 +1631,16 @@ function connect(id,name){
  fallbackTimer=setInterval(()=>{
   if(epoch!==connectionEpoch)return;
   if(!navigator.onLine){status(tvDirect?'Tablet direkt · Firebase offline':'Keine Internetverbindung');return}
-  if(firstSnapshot&&lastRootReceived&&Date.now()-lastRootReceived>30000){void pollState(epoch,true);}
+  if(access&&tvDirect)return;
+  if(!access&&firstSnapshot&&lastRootReceived&&Date.now()-lastRootReceived>30000){void pollState(epoch,true);}
   if(!firstSnapshot&&Date.now()-connectStarted>10000){
    status('Live-Verbindung ausstehend · Ersatzabfrage läuft …',false,true);void pollState(epoch);
   }
  },5000);
 }
 async function bootstrap(){
- if(!api){status('Firebase-Modul nicht geladen · js/firebase.js prüfen');return}
- const preferred=qs.get('club');
- let saved;
- try{saved=JSON.parse(localStorage.getItem('kc_dashboard_club')||'null');}catch{}
- // The last verified club (or an explicit ID) needs no cloud directory lookup.
- if(saved&&typeof saved.id==='string'&&saved.id&&!saved.id.includes('/')&&(!preferred||preferred===saved.id||preferred===saved.name)){
-  connect(saved.id,saved.name||saved.id);return;
- }
- if(preferred&&/^[a-zA-Z0-9_-]{1,80}$/.test(preferred)){connect(preferred,preferred);return;}
- status('Suche Kegelclub in Firestore …',false,true);
- try{
-  const all=await Promise.race([api.loadClubList(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Clubliste antwortet nicht innerhalb von 12 Sekunden')),12000))]);
-  const found=(preferred?all.find(x=>x.id===preferred||x.name===preferred):null)||all.find(x=>/invaliden|schwadron/i.test(x.name||x.id))||all[0];
-  if(found)connect(found.id,found.name||found.id);else status('Keine Clubs in Firestore gefunden');
- }catch(e){fail('Clubliste nicht lesbar',e)}
+ if(!window.KCDisplayViewer||!api?.displayStore){status('Geräteprüfung fehlt · Bitte Dashboard neu laden');return;}
+ await window.KCDisplayViewer.start(api,connect,()=>{unsubscribe();clubId='';});
 }
 window.addEventListener('online',()=>{if(clubId)void pollState(connectionEpoch,true);});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&clubId)void pollState(connectionEpoch,true);});

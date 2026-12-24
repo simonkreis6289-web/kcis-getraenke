@@ -4,7 +4,7 @@ const evening='2026-12-09T19:00:00Z',tick=()=>new Promise(resolve=>setImmediate(
 async function settle(){for(let i=0;i<20;i++)await tick();}
 
 // Intervals are deliberately never fired: opening a channel must be event driven.
-function peers({holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
+function peers({secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
  const pcs=new Map(),intervals=new Set(),messages=[],signals=[],statuses=[],frames=[];
  let id=0,offers,answers,record,releaseRoute,holdAcks=false;const pendingAcks=[];
  class Channel{
@@ -43,9 +43,12 @@ function peers({holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'
   }
   close(){this.connectionState='closed';this.channel?.close();}
  }
- const window={RTCPeerConnection:Peer,navigator:{onLine:true}};
+ const network=new EventTarget();
+ const window={RTCPeerConnection:Peer,navigator:{onLine:true,connection:network}};
+ let allowed=true;
  new Function('window','crypto','setInterval','clearInterval',read('js/dashboard-link.js'))(window,require('node:crypto').webcrypto,fn=>{intervals.add(fn);return fn;},fn=>intervals.delete(fn));
  const api={
+  secure,viewerId:'device',allowed:uid=>allowed&&uid==='device',
   subscribeDashboardOffers(_,fn){offers=fn;return ()=>{};},
   subscribeDashboardAnswer(_,id,fn){answers=fn;return ()=>{};},
   async sendDashboardSignal(_,row){
@@ -58,6 +61,12 @@ function peers({holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'
  const publisher=window.KCDashboardLink.create({role:'publisher',club:'club',api,eager:true,onStatus:s=>statuses.push(s)});
  const viewer=window.KCDashboardLink.create({role:'viewer',club:'club',api,eager:true,getBase:()=>null,onFrame:f=>frames.push(f)});
  return {publisher,viewer,pcs,intervals,messages,signals,statuses,frames,window,
+  move(ip){
+   remoteAddress=ip;
+   network.dispatchEvent(new Event('change'));
+   for(const pc of [...pcs.values()]){pc.connectionState='disconnected';pc.onconnectionstatechange?.();}
+  },
+  revoke(){allowed=false;publisher.revoke('device');},
   release(){holdPublisher=false;releaseRoute?.();},
   holdAcks(value){holdAcks=value;if(!value)pendingAcks.splice(0).forEach(deliver=>deliver());},
   close(){publisher.close();viewer.close();}};
@@ -231,7 +240,7 @@ test('Firestore becomes the fallback even when the first LAN connection drops be
  d.c.window.dashboardTest.unsubscribe();
 });
 
-test('a known club starts the direct receiver without waiting for the Firestore club directory',async()=>{
+test('a URL or remembered club alone never starts a receiver before V413 authorization',async()=>{
  for(const cached of [false,true]){
   const d=display(),storage=new Map();
   if(cached)storage.set('kc_dashboard_club',JSON.stringify({id:'club',name:'Club'}));
@@ -239,7 +248,84 @@ test('a known club starts the direct receiver without waiting for the Firestore 
   d.c.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};
   d.c.window.firestoreApi.loadClubList=()=>{throw Error('must not wait for directory');};
   await d.run('bootstrap()');
-  assert(d.options(),'direct link created immediately for '+(cached?'cached club':'URL club ID'));
+  assert.equal(d.options(),undefined,'unverified '+(cached?'cached club':'URL club ID'));
   d.c.window.dashboardTest.unsubscribe();
  }
+});
+
+test('V413 authorized link suspends the root, restores it once on loss and deduplicates confirmations',async()=>{
+ const d=display(),api=d.c.window.firestoreApi;
+ let subscriptions=0,live=0,polls=0,callbacks=[],changes=[];
+ api.subscribeToClubState=(c,fn)=>{subscriptions++;live++;callbacks.push(fn);return ()=>live--;};
+ api.loadClubState=()=>{polls++;return Promise.resolve(copy(d.base));};
+ const access={guest:false,transport:{secure:true},device:'Laptop',ready(){},onMode:v=>changes.push(v)};
+ d.c.window.dashboardTest.connect('club','Club',access);
+ assert.equal(live,1);callbacks[0](copy(d.base));
+ const link=d.options();
+ const shot=i=>({...root(),tabletSequence:i,menschState:{...root().menschState,scores:{A:i,B:0}}});
+ const legacy=display();let oldListener;
+ legacy.c.window.firestoreApi.subscribeToClubState=(c,fn)=>{oldListener=fn;return ()=>oldListener=null;};
+ legacy.c.window.dashboardTest.connect('club','Club');
+ oldListener(copy(legacy.base));
+ let legacyReads=0,newReads=0;
+ for(let i=1;i<=30;i++){
+  const msg={...frame(d.module.project(shot(i)),i,2*i),baseRevision:i};
+  link.onFrame(msg,'peer');link.onStatus({direct:true});const paints=d.c.paints;
+  const receipt={...msg,confirmed:true,version:2*i+1,revision:i+1};
+  link.onFrame(receipt,'peer');
+  legacy.options().onFrame(msg,'peer');legacy.options().onStatus({direct:true});
+  const cloud={...shot(i),syncRevision:i+1,syncOperation:'save_1'};
+  if(oldListener){legacyReads++;oldListener(cloud);}
+  if(live){newReads++;callbacks.at(-1)(cloud);}
+  assert.equal(d.c.paints,paints,'no replay on confirmation');
+  assert.equal(d.run('state.menschState.scores.A'),i);
+  assert.equal(live,0);
+ }
+ legacy.c.window.dashboardTest.unsubscribe();assert.equal(legacyReads,30);assert.equal(newReads,0);
+ await d.run('pollState(connectionEpoch,true)');assert.equal(polls,0);
+ callbacks[0](copy(d.base));assert.equal(d.run('state.menschState.scores.A'),30);
+ link.onStatus({direct:false});link.onStatus({direct:false});assert.equal(subscriptions,2);assert.equal(live,1);
+ callbacks[1](copy(d.base));assert.equal(d.run('state.menschState.scores.A'),30);
+ callbacks[1]({...shot(31),syncRevision:32});assert.equal(d.run('state.menschState.scores.A'),31);
+ link.onFrame({...frame(d.module.project(shot(32)),32,70),baseRevision:32},'peer');link.onStatus({direct:true});
+ assert.equal(live,0);
+ link.onFrame({...frame(d.module.project(shot(32)),32,71),baseRevision:32,conflict:true},'peer');link.onStatus({direct:true});
+ assert.equal(live,1);assert.equal(d.run('state.menschState.scores.A'),31);
+ assert.deepEqual(changes,[true,false,true,false]);d.c.window.dashboardTest.unsubscribe();
+});
+test('V413 authorized device keeps its identity on a different LAN, hotspot and offline channel, and stops on withdrawal',async()=>{
+ const p=peers({secure:true});
+ try{
+  p.publisher.publish(root(),1,evening);await settle();
+  assert.deepEqual(p.statuses.at(-1).devices,['device']);
+  p.publisher.publish(root(),1,evening,{},{confirmed:true,revision:2});await settle();
+  assert.equal(p.messages.filter(m=>m.kind==='confirmed').length,1);
+  assert.equal(p.frames.at(-1).revision,2);
+  for(const ip of ['10.0.4.99','172.20.10.6']){
+   p.move(ip);await new Promise(r=>setTimeout(r,25));await settle();
+   assert.deepEqual(p.statuses.at(-1).devices,['device']);
+   assert.equal((await p.publisher.testPeer('device')).via,'webrtc');
+  }
+  assert.equal(p.signals.length,6);assert(p.signals.every(r=>r.viewerId==='device'));
+  p.window.navigator.onLine=false;
+  for(let i=2;i<=31;i++)p.publisher.publish({...root(),persons:[{name:'A',drinks:{Bier:i},strafen:{Gosse:i}}],dashboardActiveGame:i<16?'mensch':'tresor'},i,evening);
+  await settle();
+  assert.equal(p.frames.at(-1).state.persons[0].strafen.Gosse,31);
+  assert.equal(p.frames.at(-1).state.dashboardActiveGame,'tresor');
+  assert.equal(p.signals.length,6);
+  p.revoke();const count=p.frames.length;
+  p.publisher.publish(root(),32,evening);await settle();
+  assert.deepEqual(p.statuses.at(-1).devices,[]);assert.equal(p.frames.length,count);
+ }finally{p.close();}
+});
+test('a late receipt after LAN loss does not replay the preview or regress its score',()=>{
+ const d=display(),access={guest:false,transport:{secure:true},device:'Laptop',ready(){},onMode(){}};
+ d.c.window.dashboardTest.connect('club','Club',access);d.receive(copy(d.base));
+ const link=d.options(),shot={...root(),tabletSequence:1,menschState:{...root().menschState,scores:{A:9,B:0}}};
+ link.onFrame(frame(d.module.project(shot)),'peer');link.onStatus({direct:true});
+ const paints=d.c.paints;
+ link.onStatus({direct:false});d.receive(copy(d.base));assert.equal(d.run('state.menschState.scores.A'),9);
+ d.receive({...shot,syncRevision:2,syncOperation:'save_1'});
+ assert.equal(d.c.paints,paints);assert.equal(d.run('confirmedState.syncRevision'),2);
+ d.c.window.dashboardTest.unsubscribe();
 });

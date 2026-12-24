@@ -15,7 +15,7 @@
     }finally{clearTimeout(deadline);}
   }
   const tvLabels={direct:'TV direkt verbunden',relay:'TV über WebRTC-Relay verbunden',firebase:'TV über Firebase verbunden',connecting:'TV-Verbindung wird aufgebaut',disconnected:'TV nicht verbunden'};
-  const tvMode=()=>current?.linkStatus?.mode||'connecting';
+  const tvMode=()=>current?.display?.mode||current?.linkStatus?.mode||'connecting';
   const pendingWrites=s=>[s?.inflight,s?.pending].reduce((count,batch)=>count+(batch?1+batch.documents.length:0),0);
   let connectionMeasurement=null;
   function updateDiagnostic(cloud){
@@ -23,7 +23,7 @@
     const support=value=>value===true?'Verfügbar':value===false?'Nicht verfügbar':'Noch unbekannt';
     const routes={local:'Lokaler WebRTC-Pfad',peer:'WebRTC über einen Netzwerkpfad',relay:'WebRTC über Relay',unknown:'WebRTC-Pfad nicht ermittelbar',browser:'Direkt im selben Browser'};
     const data={
-      transport:tvLabels[tvMode()],tablet:support(typeof window.RTCPeerConnection==='function'),
+      transport:current?.display?.label||tvLabels[tvMode()],tablet:support(typeof window.RTCPeerConnection==='function'),
       tv:support(link?.tvWebrtc),path:routes[link?.route]||(tvMode()==='firebase'?'Firebase':'—'),
       cloud,pending:String(pendingWrites(current)),
       confirmed:current?.lastConfirmedAt?new Date(current.lastConfirmedAt).toLocaleString('de-DE'):'—'
@@ -34,14 +34,14 @@
     }
     const button=document.getElementById('dashboard-connection-test');
     if(!button)return;
-    button.disabled=!current?.link?.test||connectionMeasurement?.running===true;
+    button.disabled=!(current?.display||current?.link)?.test||connectionMeasurement?.running===true;
     const result=document.getElementById('dashboard-connection-result');
     const message=connectionMeasurement?.message||'Noch nicht gemessen.';
     if(result&&result.textContent!==message)result.textContent=message;
   }
   async function testConnection(){
     const session=current;
-    if(!session?.link?.test||connectionMeasurement?.running)return;
+    if(!(session?.display||session?.link)?.test||connectionMeasurement?.running)return;
     const measurement={running:true,message:'Warte auf Antwort vom TV …'};connectionMeasurement=measurement;status();
     const steps={
       'direct-wait':'Warte auf die Antwort über den direkten Kanal …',
@@ -51,7 +51,7 @@
       offline:'Tablet ist offline. Firebase ist nicht erreichbar.',
       unavailable:'Der Firebase-Test ist derzeit nicht verfügbar.'
     };
-    const result=await session.link.test(step=>{
+    const result=await (session.display||session.link).test(step=>{
       if(session!==current||connectionMeasurement!==measurement)return;
       measurement.message=steps[step];
       status();
@@ -64,7 +64,7 @@
   function status(){
     const el=document.getElementById('shared-sync-status');
     if(!el)return;
-    const count=Number(!!current?.inflight)+Number(!!current?.pending),tv=tvLabels[tvMode()];
+    const count=Number(!!current?.inflight)+Number(!!current?.pending),tv=current?.display?.label||tvLabels[tvMode()];
     const offline=!navigator.onLine,error=String(current?.error||'');
     el.dataset.mode=offline?'offline':error?'error':!ready?'blocked':count?'saving':'ready';
     const cloud=offline?(count?'Cloudspeicherung ausstehend · offline':'Firebase offline'):error?'Cloudspeicherung ausstehend':!ready?'Tablet lädt den gespeicherten Stand …':count?'Cloudspeicherung läuft …':'Cloudspeicherung bestätigt';
@@ -73,7 +73,9 @@
     const label=tv+' · '+cloud;
     const indicator=el.querySelector('summary');
     indicator.title=label;
-    el.querySelector('.shared-sync-caption').textContent=tv;
+    el.querySelector('.shared-sync-caption').textContent=current?.display?.transport||tv;
+    const counts=el.querySelector('.shared-sync-viewers');
+    if(counts)counts.textContent=current?.display?.counts||'';
     const cloudStatus=el.querySelector('.shared-sync-cloud');
     if(cloudStatus)cloudStatus.textContent=cloud;
     indicator.setAttribute('aria-label',label);
@@ -158,13 +160,15 @@
     }
     const first=s.inflight||s.pending;
     const basis={baseRevision:first?.baseRevision??s.cloudRevision,operations:[first?.baseOperation,s.inflight?.opId,s.pending?.opId,s.lastOperation].filter(Boolean),
-      conflict:s.directConflict===true};
+      conflict:s.directConflict===true,...(s.display?{confirmed:!first,revision:s.cloudRevision}:{})};
+    if(s.display&&!first)s.display.confirm(s.root);
     s.link?.publish(s.root,s.seq,s.cloudEvening,content,basis);
     try{window.KCWurfAdmin?.publish?.(s.club,s.root,s.directConflict===true);}catch{}
   }
   function stage(state,docs=[],clockOnly=false,meta={}){
     const s=current;if(!ready||!s)return false;
     const comparison={...state,tabletSequence:s.root?.tabletSequence};if(!docs.length&&C.equal(C.clean(s.root),C.clean(comparison)))return true;
+    if(window.KCDisplayStore)state=window.KCDisplayStore.closure(s.root,{...state},docs);
     const previous={seq:s.seq,pending:s.pending,root:s.root};
     const merged=new Map((s.pending?.documents||[]).map(x=>[x.path,x]));for(const doc of docs)merged.set(doc.path,doc);
     const operation=meta.operation||id();
@@ -203,6 +207,13 @@
           ctx={method:'commitTabletBatch',opId:batch.opId,eveningStartedAt:batch.expectedEvening??s.cloudEvening??'',base:{},sideOperations:[],metaBase:{}};
           const confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));
           if(confirmed?.sequence!==batch.sequence)throw Error('Firebase hat diese Übertragung nicht bestätigt.');
+          // A replayed command receipt has no state. Read the authoritative document
+          // before retiring the outbox entry, never mark a local preview as confirmed.
+          if(s.display&&!s.pending&&!ctx.confirmedState){
+            const saved=await cloudRequest(raw.readTabletDocument(s.club,'clubs/'+s.club+'/state/current'));
+            if(saved?.tabletSequence!==batch.sequence||saved.syncOperation!==batch.opId)throw C.conflict(['Tablet-Warteschlange']);
+            ctx.confirmedState=saved;
+          }
           const previousConfirmedAt=s.lastConfirmedAt;s.inflight=null;s.lastConfirmedAt=Date.now();
           try{store(s);}catch(error){s.inflight=batch;s.lastConfirmedAt=previousConfirmedAt;throw error;}
           s.cloudSequence=batch.sequence;
@@ -217,7 +228,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
           }
         }catch(error){
           s.retryFailures=(s.retryFailures||0)+1;
-          s.directConflict=error?.code==='sync-conflict';
+          s.directConflict=error?.code==='sync-conflict'||!!s.display&&['permission-denied','unauthenticated','invalid-argument','failed-precondition'].includes(error?.code);
           if(s.directConflict&&s===current)publish(s);
           s.eveningConflict=error?.code==='sync-conflict'&&error.path?.[0]==='Kegelabend';
           s.failureDiagnostic=ctx?{
@@ -244,7 +255,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   }
   function begin(club){
     window.KCClubToasts?.feedApp(null,club);
-    current?.link?.close();ready=false;connectionMeasurement=null;
+    current?.display?.close();current?.link?.close();ready=false;connectionMeasurement=null;
     current=sessions.get(club)||{club,root:null,seq:0,pending:null,inflight:null,uploading:null,error:'',docCache:new Map()};
     current.directConflict=false;current.hasRecoveryArchive=!!localStorage.getItem(recoveryKey(club));
     sessions.set(club,current);current.linkStatus=null;current.received=null;unit=null;status();
@@ -280,8 +291,11 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   function activate(s,root){
     s.root={...C.clone(root),syncProtocol:1};server=s.root;ready=true;
     for(const batch of [s.inflight,s.pending])for(const row of batch?.documents||[])s.docCache.set(row.path,row.deleted?null:C.clone(row.value));
-    s.link?.close();
-    s.link=window.KCDashboardLink?.create({role:'publisher',club:s.club,api:raw,eager:true,getBase:()=>s.root,onStatus:value=>{s.linkStatus=value;if(current===s)status();}});
+    s.display?.close();s.link?.close();
+    s.link=null;s.display=null;
+    if(raw.displayStore&&window.KCDisplayAdmin){
+      s.display=window.KCDisplayAdmin.start(raw.displayStore,s,status,()=>publish(s));
+    }
     publish(s);
     project(s.root,true);
     window.KCClubToasts?.feedApp(s.root,s.club);

@@ -106,6 +106,7 @@ function gameSetupMarkup(key,{busy=false}={}){
  return html+'</section>';
 }
 function renderCommonGameSetups(){
+ if(renderCommonGameSetups.batchDepth)return;
  for(const key of GAME_SETUP_KEYS){
   const hidden=gameSetupLocked(key),box=document.getElementById('common-setup-'+key)||document.getElementById(key+'-order-editor');
   if(box){box.hidden=hidden;box.classList.toggle('hidden',hidden);box.innerHTML=hidden?'':gameSetupMarkup(key);}

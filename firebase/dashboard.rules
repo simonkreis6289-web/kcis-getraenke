@@ -1,0 +1,412 @@
+rules_version = '2';
+
+// V413. Erst nach Freigabe und vorbereitetem Wechsel aller Clients aktivieren.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function kcRoot(clubId) {
+      return /databases/$(database)/documents/clubs/$(clubId)/state/current;
+    }
+    function kcNextRevision(clubId) {
+      let root = kcRoot(clubId);
+      return exists(root) && get(root).data.keys().hasAll(['syncRevision'])
+        ? get(root).data.syncRevision + 1 : 1;
+    }
+    function kcSharedCommand(clubId) {
+      let root = getAfter(kcRoot(clubId)).data;
+      let operation = root.syncOperation;
+      let proof = /databases/$(database)/documents/clubs/$(clubId)/syncCommands/$(operation);
+      return root.syncProtocol == 1
+        && root.syncRevision is int
+        && root.syncRevision > 0
+        && root.syncRevision == kcNextRevision(clubId)
+        && root.updatedAt == request.time
+        && operation is string
+        && operation.matches('^sync_[a-zA-Z0-9_-]{1,120}$')
+        && !exists(proof)
+        && existsAfter(proof)
+        && getAfter(proof).data.commandId == operation
+        && getAfter(proof).data.createdAt == request.time;
+    }
+    function kcSharedRow(clubId) {
+      let root = getAfter(kcRoot(clubId)).data;
+      return kcSharedCommand(clubId)
+        && request.resource.data.syncProtocol == 1
+        && request.resource.data.syncRevision == root.syncRevision
+        && request.resource.data.syncOperation == root.syncOperation
+        && request.resource.data.updatedAt == request.time;
+    }
+    function kcSharedReceipt(clubId, commandId) {
+      return kcSharedCommand(clubId)
+        && commandId == getAfter(kcRoot(clubId)).data.syncOperation
+        && request.resource.data.commandId == commandId;
+    }
+
+    match /clubs/{clubId} {
+      allow get: if manager(clubId);
+      allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+      match /{collectionId}/{documentId} {
+        allow read: if manager(clubId) && collectionId in ['state','livePersons','liveGames','live','archive','documents','syncCommands'];
+      }
+
+      match /stationControl/current {
+        allow get: if manager(clubId) || stationAuthorized(clubId);
+        // The document stays after revocation, so legacy clients cannot regain writes.
+        allow create, update: if manager(clubId) && validStationControl(clubId);
+      }
+      match /stationPairings/{code} {
+        allow get: if manager(clubId) || request.auth != null &&
+          (resource.data.status == 'open' && resource.data.expiresAt > request.time || resource.data.uid == request.auth.uid);
+        allow create: if manager(clubId) && code.matches('^[a-f0-9]{64}$')
+          && request.resource.data.keys().hasOnly(['status','uid','label','expiresAt'])
+          && request.resource.data.status == 'open'
+          && request.resource.data.uid == '' && request.resource.data.label == ''
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(5,'m');
+        allow update: if resource.data.expiresAt > request.time && (
+          resource.data.status == 'open' && request.auth != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','uid','label'])
+            && request.resource.data.status == 'requested' && request.resource.data.uid == request.auth.uid
+            && request.resource.data.label is string && request.resource.data.label.size() <= 80
+          || resource.data.status == 'requested' && manager(clubId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['approved','rejected']
+            && (request.resource.data.status == 'rejected' || (getAfter(stationControl(clubId)).data.uid == resource.data.uid
+              && getAfter(stationControl(clubId)).data.pairingCode == code)));
+      }
+      match /stationPresence/current {
+        allow get: if manager(clubId) || stationAuthorized(clubId);
+        allow create, update: if stationAuthorized(clubId)
+          && request.resource.data.keys().hasOnly(['uid','generation','at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.generation == get(stationControl(clubId)).data.generation
+          && request.resource.data.at == request.time;
+      }
+      match /stationCommands/{commandId} {
+        allow read: if manager(clubId) || stationAuthorized(clubId)
+          || request.auth != null && resource.data.uid == request.auth.uid;
+        allow create: if commandId.matches('^station_[a-f0-9-]{36}$') && validStationWrite(clubId);
+        allow update: if manager(clubId) && kcSharedRow(clubId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','result','syncProtocol','syncRevision','syncOperation','updatedAt'])
+          && ((resource.data.status == 'queued' && request.resource.data.status in ['applied','rejected'])
+              || (resource.data.status == 'applied' && request.resource.data.status == 'reversed'));
+      }
+
+      match /wurfControl/current {
+        allow get: if manager(clubId) || wurfAuthorized(clubId);
+        // The document stays after revocation, so legacy clients cannot regain writes.
+        allow create, update: if manager(clubId) && validWurfControl(clubId);
+      }
+      match /wurfPairings/{code} {
+        allow get: if manager(clubId) || request.auth != null &&
+          (resource.data.status == 'open' && resource.data.expiresAt > request.time || resource.data.uid == request.auth.uid);
+        allow create: if manager(clubId) && code.matches('^[a-f0-9]{64}$')
+          && request.resource.data.keys().hasOnly(['status','uid','label','expiresAt'])
+          && request.resource.data.status == 'open'
+          && request.resource.data.uid == '' && request.resource.data.label == ''
+          && request.resource.data.expiresAt > request.time
+          && request.resource.data.expiresAt <= request.time + duration.value(5,'m');
+        allow update: if resource.data.expiresAt > request.time && (
+          resource.data.status == 'open' && request.auth != null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','uid','label'])
+            && request.resource.data.status == 'requested' && request.resource.data.uid == request.auth.uid
+            && request.resource.data.label is string && request.resource.data.label.size() <= 80
+          || resource.data.status == 'requested' && manager(clubId)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+            && request.resource.data.status in ['approved','rejected']
+            && (request.resource.data.status == 'rejected' || (getAfter(wurfControl(clubId)).data.uid == resource.data.uid
+              && getAfter(wurfControl(clubId)).data.pairingCode == code)));
+      }
+      match /wurfPresence/current {
+        allow get: if manager(clubId) || wurfAuthorized(clubId);
+        allow create, update: if wurfAuthorized(clubId)
+          && request.resource.data.keys().hasOnly(['uid','generation','at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.generation == get(wurfControl(clubId)).data.generation
+          && request.resource.data.at == request.time;
+      }
+      match /wurfCommands/{commandId} {
+        allow read: if manager(clubId) || wurfAuthorized(clubId)
+          || request.auth != null && resource.data.uid == request.auth.uid;
+        allow create: if commandId.matches('^wurf_[a-f0-9-]{36}$') && validWurfWrite(clubId);
+        allow update: if manager(clubId) && kcSharedRow(clubId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','result','syncProtocol','syncRevision','syncOperation','updatedAt'])
+          && resource.data.status == 'queued' && request.resource.data.status in ['applied','rejected'];
+      }
+
+      match /state/current {
+        allow get: if stationAuthorized(clubId) || wurfAuthorized(clubId) || screen(clubId);
+
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+      }
+      match /livePersons/{personId} {
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+        allow delete: if canonicalWriter(clubId) && kcSharedCommand(clubId);
+      }
+      match /liveGames/{gameId} {
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+        allow delete: if canonicalWriter(clubId) && kcSharedCommand(clubId);
+      }
+      match /live/seating {
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+      }
+      match /archive/{archiveId} {
+        allow read: if screen(clubId);
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId);
+        allow delete: if canonicalWriter(clubId) && kcSharedCommand(clubId);
+      }
+      match /documents/{documentId} {
+        allow create: if manager(clubId) && documentId.matches('^screenlog_[a-zA-Z0-9_-]+$') && request.resource.data.kind == 'evening-log-page';
+        allow get: if (documentId in ['notes','penalties','statutes'] && screen(clubId))
+          || (documentId.matches('^dashboard_link_wurf_[a-zA-Z0-9_-]+$') && wurfAuthorized(clubId));
+        allow create, update: if canonicalWriter(clubId) && kcSharedRow(clubId) || documentId.matches('^dashboard_link_wurf_[a-zA-Z0-9_-]+$')
+          && (manager(clubId) || wurfAuthorized(clubId)) && dashboardMessage(documentId)
+          && documentId == 'dashboard_link_' + request.resource.data.viewerId;
+      }
+      match /syncCommands/{commandId} {
+        allow create: if kcSharedReceipt(clubId, commandId) && canonicalWriter(clubId);
+        // Belege duerfen weder geaendert noch geloescht werden.
+      }
+    }
+    function stationOperator() {
+      return request.auth != null && request.auth.token.get('kcOperator', false) == true;
+    }
+    function stationControl(clubId) {
+      return /databases/$(database)/documents/clubs/$(clubId)/stationControl/current;
+    }
+    function canonicalWriter(clubId) {
+      return manager(clubId);
+    }
+    function stationAuthorized(clubId) {
+      return request.auth != null && exists(stationControl(clubId))
+        && get(stationControl(clubId)).data.uid == request.auth.uid;
+    }
+    function validStationControl(clubId) {
+      let value = request.resource.data;
+      let code = value.pairingCode;
+      let pair = /databases/$(database)/documents/clubs/$(clubId)/stationPairings/$(code);
+      return value.keys().hasOnly(['uid','generation','label','pairedAt','pairingCode'])
+        && value.uid is string && value.generation is string && value.generation.matches('^[a-f0-9]{64}$')
+        && value.label is string && value.label.size() <= 80
+        && value.pairedAt == request.time && code is string
+        && ((value.uid == '' && code == '' && value.label == '' && exists(stationControl(clubId)))
+          || (code.matches('^[a-f0-9]{64}$') && value.uid != ''
+            && get(pair).data.status == 'requested' && get(pair).data.uid == value.uid
+            && get(pair).data.label == value.label && get(pair).data.expiresAt > request.time
+            && getAfter(pair).data.status == 'approved'));
+    }
+    function wurfControl(clubId) {
+      return /databases/$(database)/documents/clubs/$(clubId)/wurfControl/current;
+    }
+    function wurfAuthorized(clubId) {
+      return request.auth != null && exists(wurfControl(clubId))
+        && get(wurfControl(clubId)).data.uid == request.auth.uid;
+    }
+    function validWurfControl(clubId) {
+      let value = request.resource.data;
+      let code = value.pairingCode;
+      let pair = /databases/$(database)/documents/clubs/$(clubId)/wurfPairings/$(code);
+      return value.keys().hasOnly(['uid','generation','label','pairedAt','pairingCode'])
+        && value.uid is string && value.generation is string && value.generation.matches('^[a-f0-9]{64}$')
+        && value.label is string && value.label.size() <= 80
+        && value.pairedAt == request.time && code is string
+        && ((value.uid == '' && code == '' && value.label == '' && exists(wurfControl(clubId)))
+          || (code.matches('^[a-f0-9]{64}$') && value.uid != ''
+            && get(pair).data.status == 'requested' && get(pair).data.uid == value.uid
+            && get(pair).data.label == value.label && get(pair).data.expiresAt > request.time
+            && getAfter(pair).data.status == 'approved'));
+    }
+    function textField(value, max) {
+      return value is string && value.size() > 0 && value.size() <= max;
+    }
+    function validStationPayload(kind, payload) {
+      return payload is map &&
+        ((kind == 'undo' && payload.keys().hasOnly(['target'])
+          && payload.target is string && payload.target.matches('^station_[a-f0-9-]{36}$'))
+        || (kind == 'adjust' && payload.keys().hasOnly(['person','drink','expected','quantity'])
+          && textField(payload.person,200) && textField(payload.drink,200)
+          && payload.expected is int && payload.expected >= 0
+          && payload.quantity is int && payload.quantity >= 0
+          && (payload.quantity == payload.expected + 1 || payload.quantity == payload.expected - 1))
+        || (kind in ['drink','round','team','group'] && payload.drinks is map && payload.drinks.size() > 0 && payload.drinks.size() <= 100
+          && ((kind == 'drink' && payload.keys().hasOnly(['person','drinks']) && textField(payload.person,200))
+           || (kind == 'round' && payload.keys().hasOnly(['person','reason','recipients','drinks'])
+             && textField(payload.person,200) && textField(payload.reason,200)
+             && (!('recipients' in payload) || (payload.recipients is list && payload.recipients.size() > 0 && payload.recipients.size() <= 64)))
+           || (kind == 'group' && payload.keys().hasOnly(['drinks','recipients'])
+             && payload.recipients is map && payload.recipients.keys().hasOnly(payload.drinks.keys())
+             && payload.recipients.size() == payload.drinks.size())
+           || (kind == 'team' && payload.keys().hasOnly(['game','team','members','drinks','roundGiven'])
+             && textField(payload.game,200) && textField(payload.team,200)
+             && payload.members is list && payload.members.size() > 0 && payload.members.size() <= 64
+             && (!('roundGiven' in payload) || payload.roundGiven is bool)))));
+    }
+    function validStationWrite(clubId) {
+      let entry = request.resource.data;
+      let root = get(kcRoot(clubId)).data;
+      return stationAuthorized(clubId)
+        && entry.keys().hasOnly(['uid','generation','evening','kind','payload','status','createdAt'])
+        && entry.uid == request.auth.uid
+        && entry.generation == get(stationControl(clubId)).data.generation
+        && entry.evening is string && entry.evening.size() > 0
+        && entry.evening == root.currentEveningStartedAt
+        && (!('stationClosedEvening' in root) || root.stationClosedEvening != entry.evening)
+        && entry.kind in ['drink','round','team','undo','group','adjust']
+        && validStationPayload(entry.kind,entry.payload)
+        && entry.status == 'queued' && entry.createdAt == request.time;
+    }
+    function validWurfWrite(clubId) {
+      let entry = request.resource.data;
+      let root = get(kcRoot(clubId)).data;
+      let payload = entry.payload;
+      return wurfAuthorized(clubId)
+        && entry.keys().hasOnly(['uid','generation','evening','payload','status','createdAt'])
+        && entry.uid == request.auth.uid
+        && entry.generation == get(wurfControl(clubId)).data.generation
+        && textField(entry.evening,100) && entry.evening == root.currentEveningStartedAt
+        && entry.status == 'queued' && entry.createdAt == request.time
+        && payload is map && payload.keys().hasOnly(['game','turn','focus','team','player','kind','pins','thrower','place','kranzValue','action','fields'])
+        && textField(payload.game,40) && textField(payload.turn,120) && textField(payload.focus,120)
+        && payload.team in ['', 'T1', 'T2'] && payload.player is string && payload.player.size() <= 200
+        && (('kind' in payload && !('action' in payload) && !('fields' in payload)
+              && payload.kind in ['pins','9er','kranz','gosse','miss','vorbei'])
+            || ('action' in payload && !('kind' in payload) && payload.fields is map
+              && payload.action in ['place','choose','arrange','retire','stake','announce','card','exchange','secure','stand','timerStart','resolveHit']
+              && payload.fields.keys().hasOnly(['column','add','choice','playerName','order','value','cow','stake','target','indices'])))
+        && (!('pins' in payload) || payload.pins is int && payload.pins >= 1 && payload.pins <= 9
+            || payload.pins is list && payload.pins.size() > 0 && payload.pins.size() <= 9
+               && payload.pins.hasOnly([1,2,3,4,5,6,7,8,9]))
+        && (!('thrower' in payload) || textField(payload.thrower,200))
+        && (!('place' in payload) || payload.place is int && payload.place >= 0 && payload.place < 100)
+        && (!('kranzValue' in payload) || payload.kranzValue is int && payload.kranzValue >= 0 && payload.kranzValue <= 100);
+    }
+    function dashboardMessage(documentId) {
+      let value = request.resource.data;
+      return value.expiresAt is int && value.expiresAt > request.time.toMillis()
+        && value.expiresAt <= request.time.toMillis() + 180000
+        && ((documentId.matches('^dashboard_link_[a-zA-Z0-9_-]{1,80}$')
+          && value.keys().hasOnly(['kind','viewerId','connectionId','offer','answer','source','expiresAt'])
+          && value.kind == 'dashboardLink' && value.viewerId is string && value.viewerId.size() <= 80 && value.connectionId is string && value.connectionId.size() <= 80
+          && value.offer.type == 'offer' && value.offer.sdp is string && value.offer.sdp.size() <= 60000
+          && (value.answer == null || (value.answer.type == 'answer' && value.answer.sdp is string && value.answer.sdp.size() <= 60000)))
+        || (documentId in ['dashboard_diagnostic_presence','dashboard_diagnostic_probe']
+          && value.keys().hasOnly(['kind','id','webrtc','expiresAt'])
+          && value.kind in ['presence','ping','pong'] && value.id is string && value.id.size() <= 80
+          && value.webrtc is bool
+          && ((documentId == 'dashboard_diagnostic_presence' && value.kind == 'presence')
+            || (documentId == 'dashboard_diagnostic_probe' && value.kind in ['ping','pong']))));
+    }
+
+    // Provisioned only by the project owner. No client can grant operator scope.
+    match /screenOperators/{uid} {
+      allow get: if stationOperator() && request.auth.uid == uid;
+    }
+    function manager(clubId) {
+      return stationOperator() && clubId in get(/databases/$(database)/documents/screenOperators/$(request.auth.uid)).data.clubs;
+    }
+    function own(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function anonymous() {
+      return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
+    }
+    function displayPath(c, uid) {
+      return /databases/$(database)/documents/clubs/$(c)/screens/$(uid);
+    }
+    function screen(c) {
+      return anonymous() && exists(displayPath(c, request.auth.uid))
+        && get(displayPath(c, request.auth.uid)).data.active == true;
+    }
+    function gatePath(c) {
+      return /databases/$(database)/documents/clubs/$(c)/audience/current;
+    }
+    function live(c, key) {
+      let gate = get(gatePath(c)).data;
+      let root = get(kcRoot(c)).data;
+      return gate.enabled && !gate.closed && gate.key == key
+        && gate.evening == root.currentEveningStartedAt
+        && root.get('dashboardClosed','') != gate.evening
+        && request.time.toMillis() < gate.endsAt;
+    }
+    function guest(c,key) {
+      return anonymous() && live(c,key)
+        && get(/databases/$(database)/documents/clubs/$(c)/invites/$(key)/requests/$(request.auth.uid)).data.status == 'approved';
+    }
+    match /screenCodes/{code} {
+      allow get: if stationOperator() || own(resource.data.uid);
+      allow create: if anonymous() && code.matches('^[0-9A-F]{12}$')
+        && request.resource.data.keys().hasOnly(['uid','issued','type'])
+        && own(request.resource.data.uid) && request.resource.data.issued == request.time
+        && request.resource.data.type in ['TV','Laptop','Bildschirm'];
+      allow update: if manager(request.resource.data.club)
+        && !('club' in resource.data)
+        && request.time < resource.data.issued + duration.value(5,'m')
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['club'])
+        && getAfter(displayPath(request.resource.data.club,resource.data.uid)).data.active;
+    }
+    match /clubs/{c} {
+      match /screens/{uid} {
+        allow read: if manager(c);
+        allow get: if own(uid);
+        allow create,update: if manager(c);
+      }
+      match /screenStatus/{uid} {
+        allow read: if manager(c);
+        allow get: if own(uid) && screen(c);
+        allow create,update: if own(uid) && screen(c)
+          && request.resource.data.keys().hasOnly(['at','since','mode','probe','webrtc'])
+          && request.resource.data.mode in ['direct','firebase']
+          && request.resource.data.at == request.time && request.resource.data.since is timestamp
+          && request.resource.data.webrtc is bool && request.resource.data.probe is string
+          && request.resource.data.probe.size() <= 80;
+      }
+      match /screenSignals/{uid} {
+        allow read: if manager(c);
+        allow get: if own(uid) && screen(c);
+        allow create,update: if dashboardMessage('dashboard_link_' + uid)
+          && request.resource.data.viewerId == uid && (
+          own(uid) && screen(c) && request.resource.data.answer == null && !('source' in request.resource.data)
+          && request.resource.data.offer.keys().hasOnly(['type','sdp'])
+          || manager(c) && get(displayPath(c,uid)).data.active && resource.data.answer == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer','source'])
+            && request.resource.data.answer != null);
+        allow delete: if manager(c);
+      }
+      match /audience/current {
+        allow read: if manager(c);
+        allow create,update: if manager(c) && request.resource.data.key.matches('^[a-f0-9]{64}$')
+          && request.resource.data.evening == get(kcRoot(c)).data.currentEveningStartedAt
+          && request.resource.data.endsAt is int && request.resource.data.endsAt <= request.time.toMillis()+43200000
+          && (resource == null || request.resource.data.evening != resource.data.evening
+            || (request.resource.data.endsAt == resource.data.endsAt && (!resource.data.closed || request.resource.data.closed)));
+      }
+      match /invites/{key} {
+        allow get: if anonymous() || manager(c);
+        allow create,update: if manager(c);
+        match /requests/{uid} {
+          allow read: if manager(c);
+          allow get: if own(uid);
+          allow create: if anonymous() && own(uid) && live(c,key)
+            && request.resource.data.keys().hasOnly(['name','status','asked'])
+            && request.resource.data.status == 'waiting' && request.resource.data.asked == request.time
+            && textField(request.resource.data.name,50)
+            && request.resource.data.name.matches('.*[^ ]+.*');
+          allow update: if manager(c) && live(c,key)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','decided'])
+            && request.resource.data.decided == request.time
+            && ((resource.data.status == 'waiting' && request.resource.data.status in ['approved','denied'])
+              || (resource.data.status == 'approved' && request.resource.data.status == 'removed'))
+            || own(uid) && guest(c,key) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])
+              && request.resource.data.at == request.time
+              && (!('at' in resource.data) || request.time >= resource.data.at + duration.value(5,'s'));
+        }
+        match /display/current {
+          allow get: if manager(c) || guest(c,key);
+          allow create,update: if manager(c) && live(c,key)
+            && request.resource.data.keys().hasOnly(['json','revision'])
+            && request.resource.data.revision == get(kcRoot(c)).data.syncRevision;
+        }
+      }
+    }
+  }
+}

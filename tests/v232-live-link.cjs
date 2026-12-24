@@ -2,7 +2,17 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8'),copy=x=>x===undefined?undefined:JSON.parse(JSON.stringify(x)),evening='2026-11-12T19:00:00Z',rootPath='clubs/club/state/current',personPath=name=>'clubs/club/livePersons/'+name.toLowerCase();
 class FakeBroadcastChannel{static channels=new Map();constructor(name){this.name=name;const set=FakeBroadcastChannel.channels.get(name)||new Set();set.add(this);FakeBroadcastChannel.channels.set(name,set);}postMessage(value){for(const target of FakeBroadcastChannel.channels.get(this.name)||[])if(target!==this)queueMicrotask(()=>{if(!target.closed)target.onmessage?.({data:copy(value)});});}close(){this.closed=true;FakeBroadcastChannel.channels.get(this.name)?.delete(this);}}
 const src=read('tests/v215-shared-sync.cjs'),factory=src.slice(src.indexOf('function database('),src.indexOf("test('two devices increment"))+src.slice(src.indexOf('function fullApp('),src.indexOf("test('the complete app boots")).replace('KC_TABLET_MODE:false','KC_TABLET_MODE:true,BroadcastChannel:FakeBroadcastChannel');
-const {database,initial,apiClient,context,fullApp}=new Function('read','copy','assert','vm','parseHTML','require','evening','rootPath','personPath','FakeBroadcastChannel',factory+';return {database,initial,apiClient,context,fullApp};')(read,copy,assert,vm,parseHTML,require,evening,rootPath,personPath,FakeBroadcastChannel);
+const {database,initial,apiClient,context,fullApp:makeApp}=new Function('read','copy','assert','vm','parseHTML','require','evening','rootPath','personPath','FakeBroadcastChannel',factory+';return {database,initial,apiClient,context,fullApp};')(p=>p==='js/firebase.js'?read(p).replace('  displayStore,','  displayStore:{},'):read(p),copy,assert,vm,parseHTML,require,evening,rootPath,personPath,FakeBroadcastChannel);
+// Keep the isolated in-memory transport fixture. Production now requires a
+// server-authorized screen and never publishes to a shared browser channel.
+function fullApp(db){
+ const a=makeApp(db);
+ a.c.KCDisplayAdmin={...a.c.KCDisplayAdmin,start(_,s,status){
+  s.link=a.c.KCDashboardLink.create({role:'publisher',club:s.club,api:a.c.firestoreApi,eager:true,getBase:()=>s.root,onStatus:v=>{s.linkStatus=v;status();}});
+  return {confirm(){},close(){s.link?.close();}};
+ }};
+ return a;
+}
 const ds=read('tests/v185-regression.cjs'),start=ds.indexOf('function context(html){'),end=ds.indexOf('async function settle(',start),dashboard=new Function('read','vm','parseHTML','assert','require','let sequence=0;'+ds.slice(start,end)+';return dashboard;')(read,vm,parseHTML,assert,require);
 const tick=()=>new Promise(r=>setImmediate(r));
 test('the fast buttons and Tiberius show throw popups over the direct link while Firebase cannot save',async()=>{
@@ -347,4 +357,32 @@ test('a TV check reports whether it is missing the club state or waiting for the
  timers.get(16000)();
  assert.equal(await checking,'timeout');
  viewer.close();
+});
+test('V413 tablet previews locally, confirms once, then closes the audience only after both archive operations',async()=>{
+ const db=database({[rootPath]:initial()}),a=makeApp(db),confirmed=[],frames=[];
+ a.c.KCDisplayAdmin={...a.c.KCDisplayAdmin,start(_,s){
+  s.link={publish(data,seq,base,content,info){frames.push({seq,info,beer:data.persons[0].drinks.beer});},close(){}};
+  return {confirm(value){confirmed.push(copy(value));},close(){}};
+ }};
+ await a.select();
+ const initialRevision=db.root().syncRevision;
+ assert.equal(confirmed.at(-1).syncRevision,initialRevision);
+ await a.c.changeDrink('A','beer',1);
+ assert.equal(frames.at(-1).beer,1);
+ assert.equal(frames.at(-1).info.confirmed,false);
+ assert.equal(confirmed.at(-1).persons[0].drinks.beer,0);
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().persons[0].drinks.beer,1);
+ assert.equal(confirmed.at(-1).persons[0].drinks.beer,1);
+ assert.equal(confirmed.at(-1).syncRevision,db.root().syncRevision);
+ assert.equal(frames.at(-1).info.confirmed,true);
+ await a.c.archiveEvent({date:evening});
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().dashboardClosures.getraenke,true);
+ assert(!db.root().dashboardClosed);
+ await a.c.archiveStrafenEvent({date:evening,laneCostCents:0},{club:'Club',archiveId:'strafen_abend_test',startedAt:evening,revision:null});
+ assert(await a.c.KCSharedSync.waitForUpload());
+ assert.equal(db.root().dashboardClosed,evening);
+ assert.equal(confirmed.at(-1).dashboardClosed,evening);
+ assert.equal(db.root().persons[0].drinks.beer,1);
 });

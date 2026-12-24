@@ -17,8 +17,10 @@ function tabletApi(db){
 }
 
 test('the real tablet SDK commits saved V269/V270 batches with active station protection', {skip:!process.env.FIRESTORE_EMULATOR_HOST},async()=>{
- const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:read('firestore.rules')}});
+ const strict=process.env.KC_RULESET==='firebase/dashboard.rules';
+ const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:read(process.env.KC_RULESET||'firestore.rules')}});
  try{
+  if(strict)await env.withSecurityRulesDisabled(ctx=>firestore.setDoc(firestore.doc(ctx.firestore(),'screenOperators','operator'),{clubs:['regression271']}));
   const operator=env.authenticatedContext('operator',{kcOperator:true}).firestore();
   const ref=(db,...pieces)=>firestore.doc(db,'clubs','regression271',...pieces);
   const person=i=>({name:'Gast '+i,present:true,drinks:{beer:0}});
@@ -45,8 +47,8 @@ test('the real tablet SDK commits saved V269/V270 batches with active station pr
    tabletApi(env.unauthenticatedContext().firestore()).commitTabletBatch('regression271',v269,denied),
    {code:'permission-denied'}
   );
-  assert.equal(denied.permissionDiagnostic.phase,'commit');
-  assert(denied.permissionDiagnostic.operations.some(op=>op.path===target.path&&op.operation==='set'));
+  assert.equal(denied.permissionDiagnostic.phase,strict?'read':'commit');
+  if(!strict)assert(denied.permissionDiagnostic.operations.some(op=>op.path===target.path&&op.operation==='set'));
   assert.equal((await firestore.getDocFromServer(target)).data().tabletSequence,5700);
   const concurrentId='station_bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
   const station=env.authenticatedContext('station').firestore();

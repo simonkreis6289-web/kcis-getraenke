@@ -189,6 +189,17 @@ return administration;
 function manageOperator(stations){
  const client=stationClient();
  const $=id=>document.getElementById('kc-operator-'+id);
+ // The protected club directory also needs the existing login on a fresh tablet.
+ const card=document.getElementById('kc-operator'),start=document.getElementById('club-start-screen');
+ const slot=document.getElementById('kc-start-login');
+ if(card&&slot&&start&&typeof MutationObserver==='function'){
+  const parent=card.parentNode,next=card.nextSibling;
+  const place=()=>{
+   if(!start.classList.contains('hidden'))slot.append(card);
+   else if(card.parentNode!==parent)parent.insertBefore(card,next);
+  };
+  new MutationObserver(place).observe(start,{attributes:true,attributeFilter:['class']});place();
+ }
  let identity=null,loaded=false,busy=false,error='',authEvent=0;
  function render(){
   const state=identity?'signed-in':loaded?'signed-out':'loading';
@@ -209,6 +220,8 @@ function manageOperator(stations){
  function applyIdentity(user){
   const previous=identity?.uid;
   identity=user;loaded=true;
+  window.KCDisplayAdmin?.operator(user?.uid||'');
+  if(user?.uid&&user.uid!==previous&&typeof loadClubListFromFirestore==='function'&&window.firestoreApi?.displayStore)void loadClubListFromFirestore();
   const uid=identity?.uid||'';
   stations.forEach(station=>station.setOperator(uid));
   if(uid&&uid!==previous)void window.KCTabletSync?.reconnect().catch(()=>{});
