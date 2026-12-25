@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kcis-cache-v415';
+const CACHE_NAME = 'kcis-cache-v416';
 
 const ASSETS = [
   './js/cash-dashboard.js?v=20261224-v414',
@@ -63,8 +63,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261225-v415',
-  './js/dashboard-release.js?v=20261225-v415',
+  './js/main-release.js?v=20261225-v416',
+  './js/dashboard-release.js?v=20261225-v416',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',
@@ -84,7 +84,7 @@ const ASSETS = [
   './js/wurf-station.js?v=20261223-v413',
   './js/wurf-core.js?v=20261218-v408',
   './js/wurf-link.js?v=20261216-v397',
-  './js/dashboard-link.js?v=20261225-v415',
+  './js/dashboard-link.js?v=20261225-v416',
   './css/wurfstation.css?v=20261216-v397',
   './station.webmanifest',
   './station-icon-192.png',

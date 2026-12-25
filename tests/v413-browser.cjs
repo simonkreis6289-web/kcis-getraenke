@@ -159,8 +159,18 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
    assert.equal(await screens[1].evaluate(()=>liveCount),0);
    const result=await tablet.evaluate(id=>s.display.test(()=>{},id),laptop);
    assert.equal(result.via,'webrtc');
+   // Reproduce step 6 with real ICE/DTLS/SCTP but no viewer route statistics.
+   await screens[1].evaluate(()=>{
+    window.emptyReports=0;
+    RTCPeerConnection.prototype.getStats=async()=>{window.emptyReports++;return new Map();};
+    if(window.RTCIceTransport)RTCIceTransport.prototype.getSelectedCandidatePair=()=>null;
+   });
    await tablet.evaluate(id=>s.link.revoke(id),laptop);
+   await screens[1].waitForFunction(()=>window.emptyReports>0&&window.liveCount===0);
    await tablet.waitForFunction(id=>s.display.modeFor(id)==='direct',laptop);
+   const reconnected=await tablet.evaluate(id=>s.display.test(()=>{},id),laptop);
+   assert.equal(reconnected.via,'webrtc');
+   console.log('V416 WebRTC after reconnect without viewer stats',reconnected.via);
   }else assert.equal(await screens[1].evaluate(()=>liveCount),1);
   assert(await tablet.evaluate(()=>document.documentElement.scrollWidth<=1033));
   await tablet.getByRole('button',{name:'Entfernen',exact:true}).click();
