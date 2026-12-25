@@ -233,7 +233,7 @@
    watchScreen:(c,u,...args)=>watch(screen(c,u),...args),
    watchScreens:(c,...args)=>watch(list(c,'screens'),...args),
    watchStatus:(c,...args)=>watch(list(c,'screenStatus'),...args),
-   heartbeat:(c,u,mode,since,probe)=>setDoc(presence(c,u),{at:serverTimestamp(),since:since||serverTimestamp(),mode,probe:probe||'',webrtc:!!window.RTCPeerConnection}),
+   heartbeat:(c,u,mode,since,probe)=>setDoc(presence(c,u),{at:serverTimestamp(),since:since||serverTimestamp(),mode,probe:probe||'',webrtc:false}),
    watchGate:(c,...args)=>watch(gate(c),...args),
    watchInvite:(c,k,...args)=>watch(invite(c,k),...args),
    watchRequests:(c,k,...args)=>watch(list(c,'invites',k,'requests'),...args),

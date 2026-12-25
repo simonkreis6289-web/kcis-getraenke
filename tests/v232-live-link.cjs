@@ -27,7 +27,7 @@ test('the fast buttons and Tiberius show throw popups over the direct link while
  const tv=d.c.window.KCDashboardLayoutTV;
  d.c.window.KCDashboardLayoutTV={apply(){},highlight(){},ticker(){},feed:tv.feed};
  Object.defineProperty(d.document.getElementById('game-select'),'value',{value:'auto',writable:true});
- d.c.window.dashboardTest.connect('club','Club');
+ d.c.window.dashboardTest.connect('club','Club');vm.runInContext("dashboardLink=window.KCDashboardLink.create({role:'viewer',club:'club',api:{},getBase:()=>confirmedState,onFrame:acceptDirect})",d.c);
  try{
   db.fail(true);
   for(const [type,label] of [['gosse','Gosse'],['9er','Alle Neune'],['kranz','Kranz'],['durchgeworfen','Durchgeworfen']]){
@@ -69,7 +69,7 @@ test('the statutes dashboard button opens, pages and closes over the direct link
  d.c.window.firestoreApi.subscribeClubContent=(_,kind,fn)=>{fn(db.data.get('clubs/club/documents/'+kind));return ()=>{};};
  for(const name of ['dashboard-link','club-content','club-content-pager','club-content-dashboard'])vm.runInContext(read('js/'+name+'.js'),d.c);
  Object.defineProperty(d.document.getElementById('game-select'),'value',{value:'auto',writable:true});
- d.c.window.dashboardTest.connect('club','Club');
+ d.c.window.dashboardTest.connect('club','Club');vm.runInContext("dashboardLink=window.KCDashboardLink.create({role:'viewer',club:'club',api:{},getBase:()=>confirmedState,onFrame:acceptDirect})",d.c);
  try{
   a.c.KCClubContentApp.render();
   db.fail(true);
@@ -95,7 +95,7 @@ test('the statutes dashboard button opens, pages and closes over the direct link
  }
 });
 test('direct display carries drinks, throws and timer pause while cloud upload is blocked; old cloud snapshots cannot undo it',{timeout:60000},async()=>{
- const db=database({[rootPath]:initial()}),a=fullApp(db);await a.select();let receive;const d=dashboard({root:()=>db.root(),subscribe:(_,fn)=>{receive=fn;fn(db.root());return ()=>{};}});d.c.window.BroadcastChannel=FakeBroadcastChannel;vm.runInContext(read('js/dashboard-link.js'),d.c);Object.defineProperty(d.document.getElementById('game-select'),'value',{value:'auto',writable:true});d.c.window.dashboardTest.connect('club','Club');
+ const db=database({[rootPath]:initial()}),a=fullApp(db);await a.select();let receive;const d=dashboard({root:()=>db.root(),subscribe:(_,fn)=>{receive=fn;fn(db.root());return ()=>{};}});d.c.window.BroadcastChannel=FakeBroadcastChannel;vm.runInContext(read('js/dashboard-link.js'),d.c);Object.defineProperty(d.document.getElementById('game-select'),'value',{value:'auto',writable:true});d.c.window.dashboardTest.connect('club','Club');vm.runInContext("dashboardLink=window.KCDashboardLink.create({role:'viewer',club:'club',api:{},getBase:()=>confirmedState,onFrame:acceptDirect})",d.c);
  db.fail(true);await a.c.changeDrink('A','beer',1);await tick();assert.equal(db.root().persons[0].drinks.beer,0);assert(d.document.getElementById('drinks-total').textContent.includes('2,00'));
  a.document.getElementById('team-countdown-minutes').value='1';a.c.saveTeamCountdownDuration();await a.c.startTeamStopwatch();await tick();assert.equal(vm.runInContext('state.teamStopwatchRunning',d.c),true);await a.c.pauseTeamStopwatch();await tick();assert.equal(vm.runInContext('state.teamStopwatchRunning',d.c),false);assert.equal(vm.runInContext('state.teamCountdownRemainingBefore',d.c),a.run('teamCountdownRemainingBefore'));
  await a.c.startMenschGameFinal('A');await a.c.applyMenschThrow(4);await tick();assert(d.document.getElementById('game-title').textContent.includes('Mensch'));assert.equal(vm.runInContext('state.menschState.scores.A',d.c),4);receive(db.root());assert.equal(vm.runInContext('state.menschState.scores.A',d.c),4);assert.equal(await a.c.KCSharedSync.waitForUpload(),false);assert.equal(db.root().menschState,undefined);

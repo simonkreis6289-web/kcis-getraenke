@@ -42,12 +42,10 @@
  <script src="js/games/extra-core.js?v=20261209-v370"></script>
  <script src="js/games/sechstage-core.js?v=20261216-v400"></script>
  <script src="js/games/table-games-core.js?v=20261217-v403"></script>
- <script src="js/dashboard-link.js?v=20261225-v417"></script>
- <script src="js/wurf-link.js?v=20261209-v370"></script>
  <script src="js/wurf-core.js?v=20261218-v408"></script>
  <script type="module">
-  import './js/firebase.js?v=20261223-v413';
-  import {startWurfStation} from './js/wurf-station.js?v=20261223-v413';
+  import './js/firebase.js?v=20261225-v419';
+  import {startWurfStation} from './js/wurf-station.js?v=20261225-v419';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   startWurfStation().catch(error=>{
    document.getElementById('wurf-status').textContent=error.message||'Die Wurfstation konnte nicht geladen werden.';

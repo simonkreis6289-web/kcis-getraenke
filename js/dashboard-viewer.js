@@ -37,7 +37,7 @@
   function open(name,device){
    if(closed||running)return;
    running=true;
-   const access={guest,device,transport:guest?null:store.signalling(uid),
+   const access={guest,device,transport:null,
     onMode:direct=>{const next=direct?'direct':'firebase';if(mode!==next){mode=next;touch(true);}},
     denied:()=>{
      if(!guest)return lost();

@@ -23,7 +23,7 @@
     const support=value=>value===true?'Verfügbar':value===false?'Nicht verfügbar':'Noch unbekannt';
     const routes={local:'Lokaler WebRTC-Pfad',peer:'WebRTC über einen Netzwerkpfad',relay:'WebRTC über Relay',unknown:'WebRTC-Pfad nicht ermittelbar',browser:'Direkt im selben Browser'};
     const data={
-      transport:current?.display?.label||tvLabels[tvMode()],tablet:support(typeof window.RTCPeerConnection==='function'),
+      transport:current?.display?.label||tvLabels[tvMode()],tablet:support(false),
       tv:support(link?.tvWebrtc),path:routes[link?.route]||(tvMode()==='firebase'?'Firebase':'—'),
       cloud,pending:String(pendingWrites(current)),
       confirmed:current?.lastConfirmedAt?new Date(current.lastConfirmedAt).toLocaleString('de-DE'):'—'
@@ -218,7 +218,15 @@
           }
           const batch=s.inflight;
           ctx={method:'commitTabletBatch',opId:batch.opId,eveningStartedAt:batch.expectedEvening??s.cloudEvening??'',base:{},sideOperations:[],metaBase:{}};
-          const confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));
+          let confirmed;
+          try{confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));}
+          catch(error){
+            if(error?.code!=='deadline-exceeded'||!raw.reconcileTabletTimeout||!navigator.onLine)throw error;
+            // A timed-out SDK transaction may still resolve. Isolate its context.
+            ctx={...ctx,confirmedState:null};
+            confirmed=await cloudRequest(raw.reconcileTabletTimeout(s.club,batch,ctx));
+            if(!confirmed)throw error;
+          }
           if(confirmed?.sequence!==batch.sequence)throw Error('Firebase hat diese Übertragung nicht bestätigt.');
           // A replayed command receipt has no state. Read the authoritative document
           // before retiring the outbox entry, never mark a local preview as confirmed.

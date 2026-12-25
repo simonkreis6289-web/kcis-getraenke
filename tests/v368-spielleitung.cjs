@@ -72,7 +72,7 @@ test('one visible login updates both station views, and logout waits for pending
   assert(!find(prefix+'-management').hidden);
  }
  assert.deepEqual(activity.subscriptions,[['drink','control','club'],['drink','presence','club'],
-  ['drink','queue','club'],['wurf','control','club'],['wurf','presence','club']]);
+  ['drink','queue','club'],['wurf','control','club'],['wurf','presence','club'],['wurf','queue','club']]);
 
  setUpload(true,false);
  find('kc-operator-signout').onclick();
