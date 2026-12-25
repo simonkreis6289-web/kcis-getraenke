@@ -282,7 +282,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/seasonal-weather.js?v=20261218-v407"></script>
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
 <script src="js/dashboard-layout.js?v=20261223-v413"></script>
-<script src="js/dashboard-link.js?v=20261223-v413"></script>
+<script src="js/dashboard-link.js?v=20261225-v415"></script>
 <script src="js/kranz-policy.js?v=20261218-v408"></script>
 <script src="js/player-colors.js?v=20261216-v397"></script>
 <script src="js/player-names.js?v=20261216-v397"></script>
@@ -330,7 +330,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261224-v414"></script>
+<script src="js/dashboard-release.js?v=20261225-v415"></script>
 <script src="js/dashboard-access.js?v=20261224-v414"></script>
 <script src="js/dashboard-viewer.js?v=20261223-v413"></script>
 <script type="module">
@@ -441,6 +441,12 @@ const tvLinkIssues={
  'browser-start':'Der TV-Browser konnte WebRTC nicht starten.',
  'ice-failed':'Die direkte Netzwerkverbindung konnte nicht aufgebaut werden.',
  'non-local-route':'Der Datenkanal nutzt keinen direkten lokalen Weg.',
+ 'ice-mdns':'Kein Kontakt über lokale Gerätenamen (mDNS). WLAN oder Hotspot prüfen.',
+ 'ice-unreachable':'Kein direkter Netzwerkkontakt. Prüfe, ob das WLAN Geräte untereinander verbindet.',
+ 'transport-closed':'Netzwerkkontakt hergestellt, aber der Datenkanal blieb geschlossen.',
+ 'route-unconfirmed':'Kanal offen, lokaler Übertragungsweg nicht bestätigt.',
+ 'network-change':'Nach einem Netzwechsel wird die Verbindung neu aufgebaut.',
+ 'frame-too-large':'Die Anzeige ist zu groß für den direkten Kanal.',
  'channel-closed':'Der Datenkanal wurde geschlossen.',
  'attempt-timeout':'Zeitlimit für diesen Versuch erreicht.'
 };
@@ -461,7 +467,7 @@ tvLinkCheck.onclick=async()=>{
  if(dashboardLink!==link)return;
  const cloud=navigator.onLine&&lastRootReceived&&Date.now()-lastRootReceived<45000;
  const messages={
-  direct:'Tablet und TV sind direkt verbunden.',
+  direct:'Tablet und Dashboard sind direkt verbunden.',
   unsupported:'Dieser TV-Browser unterstützt keine WebRTC-Direktverbindung.',
   offline:'Keine Internetverbindung für den Aufbau der Direktverbindung.',
   timeout:'Keine Direktverbindung zum Tablet gefunden.',
