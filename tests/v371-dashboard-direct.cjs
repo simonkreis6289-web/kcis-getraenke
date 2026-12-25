@@ -407,3 +407,41 @@ test('V416 data-only browsers can identify a single active private ICE pair with
   }finally{p.close();}
  }
 });
+
+test('V417 each side retains ten bounded, anonymous attempts across retries and clears on revocation',async()=>{
+ const p=peers({secure:true});
+ try{
+  p.publisher.publish({...root(),persons:[{name:'PRIVATE',drinks:{Bier:12}}]},1,evening);
+  await settle();
+  for(let n=0;n<11;n++){
+   p.move('10.42.0.5');await new Promise(r=>setTimeout(r,25));await settle();
+  }
+  const screen=p.viewer.diagnostics(),tablet=p.publisher.diagnostics('device');
+  for(const report of [screen,tablet]){
+   assert.equal(report.split('Anfrage ').length-1,10);
+   assert.match(report,/Verbindungsabbruch/);
+   assert.match(report,/Direkte Daten bestätigt/);
+   assert.match(report,/lokal bestätigt ja · Gegenbestätigung ja/);
+   assert.doesNotMatch(report,/PRIVATE|Bier|device|192\.168|10\.42|candidate:|https:|2026-/);
+   for(const msg of p.signals)assert(!report.includes(msg.connectionId));
+  }
+  assert.match(screen,/Spielstand empfangen ja/);
+  assert.match(tablet,/Empfang des Spielstands quittiert ja/);
+  assert.match(p.publisher.diagnostics('other'),/Noch keine Anfrage/);
+  p.revoke();assert.match(p.publisher.diagnostics('device'),/Noch keine Anfrage/);
+ }finally{p.close();}
+});
+test('V417 diagnostic distinguishes refused relay, missing route and a channel closed before payload',async()=>{
+ for(const routeType of ['relay','prflx']){
+  const p=peers({secure:true,routeType,remoteAddress:''});
+  try{
+   p.publisher.publish(root(),1,evening);await settle();
+   if(routeType==='prflx')p.pcs.get('1').channel.close();
+   const report=p.viewer.diagnostics();
+   assert.match(report,routeType==='relay'?/Vermittlungsserver abgelehnt/:/Kanal geschlossen · Auslöser unbekannt/);
+   assert.match(report,/Spielstand empfangen –/);
+   assert.match(report,/Antwort empfangen ja/);
+   assert.equal(p.frames.length,0);
+  }finally{p.close();}
+ }
+});
