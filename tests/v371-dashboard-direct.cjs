@@ -183,62 +183,41 @@ function display(){
  vm.runInContext('var paints=0;var originalPaint=paint;paint=function(){paints++;return originalPaint()};',d.c);
  return {...d,base,module,receive:(...args)=>receive(...args),options:()=>options,run:code=>vm.runInContext(code,d.c)};
 }
-const frame=(state,sequence=1,version=1)=>({v:1,club:'club',source:'tablet',sequence,version,baseRevision:1,operations:['save_1'],baseEvening:evening,state,clock:{time:Date.now()}});
+const shot=i=>({...root(),syncRevision:i+1,tabletSequence:i,menschState:{...root().menschState,scores:{A:i,B:0}}});
+const permission=()=>({guest:false,device:'Laptop',ready(){},onMode(){assert.fail('Unexpected transport switch');}});
 
-test('direct frames render before Firestore, cloud receipts do not replay them, and loss immediately selects the warm fallback',()=>{
- const d=display();d.c.window.dashboardTest.connect('club','Club');
- const opts=d.options();assert.equal(opts.eager,true);
- const direct={...root(),menschState:{...root().menschState,scores:{A:9,B:0}}};
- opts.onFrame(frame(d.module.project(direct)),'peer');opts.onStatus({direct:true});
- assert.equal(d.run('state.menschState.scores.A'),9);
- assert.equal(d.c.paints,1);
- d.receive(copy(d.base));
- assert.equal(d.run('state.menschState.scores.A'),9,'older confirmed snapshot cannot undo a LAN throw');
- assert.equal(d.c.paints,1);
- const confirmed={...direct,syncRevision:2,syncOperation:'save_1',tabletSequence:1};
- d.receive(copy(confirmed));
- assert.equal(d.c.paints,1,'Firestore receipt causes no second paint or animation');
- assert.match(d.document.getElementById('connection').textContent,/Tablet direkt verbunden/);
- opts.onFrame(frame(d.module.project({...direct,menschState:{...direct.menschState,scores:{A:9,B:6}}}),2,2),'peer');
- assert.equal(d.c.paints,2);
- opts.onStatus({direct:false});
- assert.equal(d.run('directFrame'),null);
- assert.equal(d.run('state.menschState.scores.B'),0,'fallback uses the latest confirmed state');
- assert.match(d.document.getElementById('connection').textContent,/TV über Firebase/);
- assert.equal(d.c.paints,3);
- const cloud={...confirmed,syncRevision:3,tabletSequence:2,menschState:{...direct.menschState,scores:{A:9,B:6}}};
- d.receive(copy(cloud));assert.equal(d.run('state.menschState.scores.B'),6);
- // The peer resends the same latest version after reconnecting.
- opts.onFrame(frame(d.module.project(cloud),2,2),'peer');opts.onStatus({direct:true});
- assert.match(d.document.getElementById('connection').textContent,/Tablet direkt verbunden/);
+test('V419 dashboard starts without any peer and waits for confirmed Firestore data',()=>{
+ const d=display();
+ d.c.window.dashboardTest.connect('club','Club',permission());
+ assert.equal(d.options(),undefined);
+ d.receive(shot(1),{fromCache:true});
+ d.receive(shot(2),{pending:true});
+ assert.equal(d.run('state'),null);
+ d.receive(shot(3));
+ assert.equal(d.run('state.menschState.scores.A'),3);
  d.c.window.dashboardTest.unsubscribe();
 });
 
-test('independent cloud revisions and evening changes still invalidate an obsolete direct preview',()=>{
- const d=display();d.c.window.dashboardTest.connect('club','Club');d.receive(copy(d.base));
- const opts=d.options(),f=frame(d.module.project({...root(),menschState:{...root().menschState,scores:{A:9,B:0}}}));
- opts.onFrame(f,'peer');opts.onStatus({direct:true});
- d.receive({...copy(d.base),syncRevision:3,syncOperation:'other_device'});
- assert.equal(d.run('state.menschState.scores.A'),0);
- assert.equal(d.run('directFrame'),null);
- opts.onFrame({...f,version:2},'peer');
- assert.equal(d.run('state.menschState.scores.A'),0);
- d.receive({...copy(d.base),syncRevision:4,currentEveningStartedAt:'next evening',eveningResetRevision:1});
- opts.onFrame({...f,version:3},'peer');
- assert.equal(d.run('state.currentEveningStartedAt'),'next evening');
+test('Firebase revisions cannot roll back a score or cross an evening change',()=>{
+ const d=display();d.c.window.dashboardTest.connect('club','Club',permission());
+ d.receive(shot(5));d.receive(shot(4));
+ assert.equal(d.run('state.menschState.scores.A'),5);
+ d.receive({...shot(6),currentEveningStartedAt:'2026-12-25T18:00:00Z'});
+ d.receive(shot(5));
+ assert.equal(d.run('state.currentEveningStartedAt'),'2026-12-25T18:00:00Z');
  d.c.window.dashboardTest.unsubscribe();
 });
 
-test('Firestore becomes the fallback even when the first LAN connection drops before any cloud snapshot',()=>{
- const d=display();d.c.window.dashboardTest.connect('club','Club');
- const opts=d.options();
- opts.onFrame(frame(d.module.project({...root(),menschState:{...root().menschState,scores:{A:9,B:0}}})),'peer');
- opts.onStatus({direct:true});opts.onStatus({direct:false});
- d.receive(copy(d.base));
- assert.equal(d.run('state.menschState.scores.A'),0);
- assert.equal(d.run('directFrame'),null);
- assert.match(d.document.getElementById('connection').textContent,/TV über Firebase/);
+test('an external guest only listens to the approved Firebase projection',()=>{
+ const d=display();let send,closed=0;
+ d.c.window.firestoreApi.subscribeToClubState=()=>assert.fail('guest subscribed to club root');
+ d.c.window.dashboardTest.connect('club','Club',{...permission(),guest:true,listen(fn){send=fn;return ()=>closed++;}});
+ send({...shot(7),displayRevision:'a'});
+ send({...shot(7),displayRevision:'b'});
+ assert.equal(d.run('state.displayRevision'),'b');
+ assert.equal(d.options(),undefined);
  d.c.window.dashboardTest.unsubscribe();
+ assert.equal(closed,1);
 });
 
 test('a URL or remembered club alone never starts a receiver before V413 authorization',async()=>{
@@ -254,46 +233,21 @@ test('a URL or remembered club alone never starts a receiver before V413 authori
  }
 });
 
-test('V413 authorized link suspends the root, restores it once on loss and deduplicates confirmations',async()=>{
- const d=display(),api=d.c.window.firestoreApi;
- let subscriptions=0,live=0,polls=0,callbacks=[],changes=[];
- api.subscribeToClubState=(c,fn)=>{subscriptions++;live++;callbacks.push(fn);return ()=>live--;};
- api.loadClubState=()=>{polls++;return Promise.resolve(copy(d.base));};
- const access={guest:false,transport:{secure:true},device:'Laptop',ready(){},onMode:v=>changes.push(v)};
- d.c.window.dashboardTest.connect('club','Club',access);
- assert.equal(live,1);callbacks[0](copy(d.base));
- const link=d.options();
- const shot=i=>({...root(),tabletSequence:i,menschState:{...root().menschState,scores:{A:i,B:0}}});
- const legacy=display();let oldListener;
- legacy.c.window.firestoreApi.subscribeToClubState=(c,fn)=>{oldListener=fn;return ()=>oldListener=null;};
- legacy.c.window.dashboardTest.connect('club','Club');
- oldListener(copy(legacy.base));
- let legacyReads=0,newReads=0;
+test('one continuous Firebase subscription deduplicates all thirty confirmations',()=>{
+ const d=display();let subscriptions=0,live=0,receive;
+ d.c.window.firestoreApi.subscribeToClubState=(c,fn)=>{subscriptions++;live++;receive=fn;return ()=>live--;};
+ d.c.window.dashboardTest.connect('club','Club',permission());
  for(let i=1;i<=30;i++){
-  const msg={...frame(d.module.project(shot(i)),i,2*i),baseRevision:i};
-  link.onFrame(msg,'peer');link.onStatus({direct:true});const paints=d.c.paints;
-  const receipt={...msg,confirmed:true,version:2*i+1,revision:i+1};
-  link.onFrame(receipt,'peer');
-  legacy.options().onFrame(msg,'peer');legacy.options().onStatus({direct:true});
-  const cloud={...shot(i),syncRevision:i+1,syncOperation:'save_1'};
-  if(oldListener){legacyReads++;oldListener(cloud);}
-  if(live){newReads++;callbacks.at(-1)(cloud);}
-  assert.equal(d.c.paints,paints,'no replay on confirmation');
+  receive(shot(i));const paints=d.c.paints;
+  receive(shot(i));
+  assert.equal(d.c.paints,paints);
   assert.equal(d.run('state.menschState.scores.A'),i);
-  assert.equal(live,0);
+  assert.equal(live,1);
  }
- legacy.c.window.dashboardTest.unsubscribe();assert.equal(legacyReads,30);assert.equal(newReads,0);
- await d.run('pollState(connectionEpoch,true)');assert.equal(polls,0);
- callbacks[0](copy(d.base));assert.equal(d.run('state.menschState.scores.A'),30);
- link.onStatus({direct:false});link.onStatus({direct:false});assert.equal(subscriptions,2);assert.equal(live,1);
- callbacks[1](copy(d.base));assert.equal(d.run('state.menschState.scores.A'),30);
- callbacks[1]({...shot(31),syncRevision:32});assert.equal(d.run('state.menschState.scores.A'),31);
- link.onFrame({...frame(d.module.project(shot(32)),32,70),baseRevision:32},'peer');link.onStatus({direct:true});
- assert.equal(live,0);
- link.onFrame({...frame(d.module.project(shot(32)),32,71),baseRevision:32,conflict:true},'peer');link.onStatus({direct:true});
- assert.equal(live,1);assert.equal(d.run('state.menschState.scores.A'),31);
- assert.deepEqual(changes,[true,false,true,false]);d.c.window.dashboardTest.unsubscribe();
+ assert.equal(subscriptions,1);assert.equal(d.options(),undefined);
+ d.c.window.dashboardTest.unsubscribe();assert.equal(live,0);
 });
+
 test('V413 authorized device keeps its identity on a different LAN, hotspot and offline channel, and stops on withdrawal',async()=>{
  const p=peers({secure:true});
  try{
@@ -319,15 +273,14 @@ test('V413 authorized device keeps its identity on a different LAN, hotspot and 
   assert.deepEqual(p.statuses.at(-1).devices,[]);assert.equal(p.frames.length,count);
  }finally{p.close();}
 });
-test('a late receipt after LAN loss does not replay the preview or regress its score',()=>{
- const d=display(),access={guest:false,transport:{secure:true},device:'Laptop',ready(){},onMode(){}};
- d.c.window.dashboardTest.connect('club','Club',access);d.receive(copy(d.base));
- const link=d.options(),shot={...root(),tabletSequence:1,menschState:{...root().menschState,scores:{A:9,B:0}}};
- link.onFrame(frame(d.module.project(shot)),'peer');link.onStatus({direct:true});
- const paints=d.c.paints;
- link.onStatus({direct:false});d.receive(copy(d.base));assert.equal(d.run('state.menschState.scores.A'),9);
- d.receive({...shot,syncRevision:2,syncOperation:'save_1'});
- assert.equal(d.c.paints,paints);assert.equal(d.run('confirmedState.syncRevision'),2);
+test('a late Firebase callback from the previous club cannot overwrite the next club',()=>{
+ const d=display();let callbacks=[];
+ d.c.window.firestoreApi.subscribeToClubState=(club,fn)=>{callbacks.push(fn);return ()=>{};};
+ d.c.window.dashboardTest.connect('club','Club',permission());
+ callbacks[0](shot(4));
+ d.c.window.dashboardTest.connect('next','Next',permission());
+ callbacks[1](shot(1));callbacks[0](shot(9));
+ assert.equal(d.run('state.menschState.scores.A'),1);
  d.c.window.dashboardTest.unsubscribe();
 });
 
