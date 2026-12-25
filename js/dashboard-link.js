@@ -33,7 +33,7 @@
  // Host-only ICE: keep mDNS names and private/link-local addresses, including tablet hotspot interfaces.
  function localAddress(address){
   if(/^::ffff:\d/i.test(address))address=address.slice(7);
-  if(/^[a-z0-9-]+\.local$/i.test(address))return true;
+  if(/^[a-z0-9-]+\.local\.?$/i.test(address))return true;
   const octets=address.split('.').map(Number);
   if(/^\d+\.\d+\.\d+\.\d+$/.test(address)&&octets.every(n=>n>=0&&n<=255)){
    const [a,b]=octets;
@@ -61,35 +61,59 @@
   }).join('\r\n');
   return count?{type:description.type,sdp}:null;
  }
- async function route(pc,{allowPeerReflexive=false}={}){
+ // A peer-reflexive address may be hidden even though ICE has selected
+ // a signalled mDNS endpoint. Only correlate the same UDP port on this PC.
+ function matchesMdns(pc,candidate){
+  const port=Number(candidate?.port);
+  if(!Number.isInteger(port)||port<1||port>65535||candidate.protocol!=='udp')return false;
+  return !!pc.remoteDescription?.sdp?.split(/\r?\n/).some(line=>{
+   const f=line.trim().split(/\s+/);
+   return line.startsWith('a=candidate:')&&f[1]==='1'&&f[2]?.toLowerCase()==='udp'&&
+    /^[a-z0-9-]+\.local\.?$/i.test(f[4])&&Number(f[5])===port&&f[6]==='typ'&&f[7]==='host';
+  });
+ }
+ async function route(pc,{allowPeerReflexive=false,secure=false}={}){
   // Some engines expose the selected ICE pair before the stats report is populated.
   let native='unknown';
+  const address=c=>c?.address||c?.ip||'';
+  const masked=c=>secure&&['0.0.0.0','::'].includes(address(c));
+  const nonLocal=c=>address(c)&&!masked(c)&&!localAddress(address(c));
   if(allowPeerReflexive)try{
    const pair=pc.sctp?.transport?.iceTransport?.getSelectedCandidatePair?.();
    if(pair?.local&&pair.remote){
     const ends=[pair.local,pair.remote];
     if(ends.some(c=>c.type==='relay'))return 'relay';
-    if(ends.some(c=>c.address&&!localAddress(c.address)))return 'public';
+    if(ends.some(nonLocal))return 'public';
+    if(secure&&ends.some(c=>c.type&&c.type!=='host'&&c.type!=='prflx'))return 'peer';
     if(ends.every(c=>(c.type==='host'||c.type==='prflx')&&localAddress(c.address||'')))native='local';
    }
   }catch{}
   if(typeof pc?.getStats!=='function')return native;
   try{
-   const stats=await pc.getStats();let selected=null,nominated=null;
+   const stats=await pc.getStats();let selected=null,nominated=null;const active=[];
    stats.forEach(row=>{
     if(row.type==='transport'&&row.selectedCandidatePairId)selected=stats.get(row.selectedCandidatePairId);
+    if(secure&&row.type==='candidate-pair'&&row.state==='succeeded'&&row.bytesSent>0&&row.bytesReceived>0)active.push(row);
     if(row.type==='candidate-pair'&&(row.selected||row.nominated&&row.state==='succeeded'))nominated=row;
    });
-   const pair=selected||nominated;
+   // A data-only transport may omit selectedCandidatePairId. Never guess between active pairs.
+   const pair=selected||nominated||(active.length===1?active[0]:null);
    const a=stats.get(pair?.localCandidateId),b=stats.get(pair?.remoteCandidateId);
    const local=a?.candidateType,remote=b?.candidateType;
    if(local==='relay'||remote==='relay')return 'relay';
+   if(secure&&[a,b].some(nonLocal))return 'public';
+   if(secure&&local==='host'&&remote==='host'&&(masked(a)||masked(b))){
+    if(native==='local')return native;
+    return localAddress(address(a))&&matchesMdns(pc,b)?'mdns':'unknown';
+   }
    if(local==='host'&&remote==='host')return [a,b].every(candidate=>{const ip=candidate.address||candidate.ip;return !ip||localAddress(ip);})?'local':'public';
    // Desktop browsers may report a resolved mDNS LAN peer as prflx.
    // Accept this only for the dashboard and only with two explicit LAN addresses.
    if(allowPeerReflexive&&[local,remote].every(type=>type==='host'||type==='prflx')&&
       [a,b].every(candidate=>localAddress(candidate.address||candidate.ip||'')))return 'local';
-   if([a,b].some(c=>c&&(c.address||c.ip)&&!localAddress(c.address||c.ip)))return 'public';
+   if(secure&&native!=='local'&&local==='host'&&localAddress(address(a))&&
+      remote==='prflx'&&(!address(b)||masked(b))&&matchesMdns(pc,b))return 'mdns';
+   if([a,b].some(nonLocal))return 'public';
    if([local,remote].some(t=>t&&t!=='host'&&t!=='prflx'))return 'peer';
    return native;
   }catch{return native;}
@@ -270,6 +294,15 @@
   }
   function input(raw,peer){
    if(typeof raw!=='string'||raw.length>50000)return;let msg;try{msg=JSON.parse(raw);}catch{return;}
+   if(secure&&msg?.kind==='lan-verified'){
+    // A masked pair requires independent positive verification on the other end.
+    if(msg.connectionId===peer.id&&msg.club===club&&
+       msg.role===(role==='viewer'?'publisher':'viewer')){
+     peer.verifiedAt=Date.now();
+     if(!peer.local&&!peer.checking)void verifyRoute(peer);
+    }
+    return;
+   }
    if(peerMessage(msg,peer))return;
    if(secure&&role==='viewer'&&msg.kind==='confirmed'&&peer.lastFrame?.version===msg.previous){
     received({...peer.lastFrame,version:msg.version,confirmed:true,revision:msg.revision,
@@ -288,7 +321,7 @@
   function drop(peer,issue){
    const wasLocal=peer.local,wasViewer=peer===viewerPeer;
    if(secure&&wasViewer&&peer.answering&&!peer.local&&['attempt-timeout','ice-failed','channel-closed'].includes(issue)){
-    if(viewerStep==='route')issue='route-unconfirmed';
+    if(viewerStep==='route')issue=peer.pendingRoute==='mdns'?'route-mdns':'route-unconfirmed';
     else if(peer.iceReady)issue='transport-closed';
     else issue=peer.mdns?'ice-mdns':'ice-unreachable';
    }
@@ -312,16 +345,23 @@
   async function verifyRoute(peer){
    if(peer.checking||!peer.localLan||!peer.remoteLan||peer.dc?.readyState!=='open')return;
    const dc=peer.dc;
-   if(peer===viewerPeer&&!peer.local)viewerProgress('route');
+   if(peer===viewerPeer&&!peer.local&&viewerStep!=='route')viewerProgress('route');
    peer.checking=true;peer.checkedAt=Date.now();
    try{
-    const selected=await route(peer.pc,{allowPeerReflexive:eager});
+    const selected=await route(peer.pc,{allowPeerReflexive:eager,secure});
     if(closed||peer.dc!==dc||dc.readyState!=='open')return;
-    if(selected==='unknown'&&!peer.local){
+    // Only the operator can write the answer. A viewer with missing stats may
+    // rely on that tablet's fresh result, bound to this very data channel.
+    // In the opposite direction require a matching selected mDNS port too.
+    const corroborated=secure&&peer.verifiedAt&&Date.now()-peer.verifiedAt<12000&&
+     (selected==='mdns'||role==='viewer'&&selected==='unknown');
+    if((selected==='unknown'||selected==='mdns')&&!corroborated&&!peer.local){
+     if(secure)peer.pendingRoute=selected;
      if(eager){clearTimeout(peer.routeTimer);peer.routeTimer=setTimeout(()=>void verifyRoute(peer),50);}
      return; // Older engines may report the pair after opening the channel.
     }
-    if(selected!=='local'){drop(peer,'non-local-route');return;}
+    if(selected!=='local'&&!corroborated){drop(peer,secure?'route-'+selected:'non-local-route');return;}
+    if(secure&&selected==='local')channelSend(peer,{kind:'lan-verified',club,connectionId:peer.id,role});
     if(!peer.local){
      peer.local=true;peer.route='local';peer.heard=Date.now();
      if(role==='viewer'){viewerProgress('data');hello(peer);}
@@ -478,7 +518,7 @@
    const now=Date.now();
    for(const peer of [...peers.values(),...(viewerPeer?[viewerPeer]:[])]){
     if(now-(peer.heard||peer.created)>(secure&&peer.local?6500:12000)){drop(peer,'attempt-timeout');continue;}
-    if(peer.dc?.readyState==='open'&&now-(peer.checkedAt||0)>(peer.local?10000:1000))void verifyRoute(peer);
+    if(peer.dc?.readyState==='open'&&now-(peer.checkedAt||0)>(peer.local?(secure?3500:10000):1000))void verifyRoute(peer);
     if(!peer.local)continue;
     if(role==='viewer'&&peer.sequence===undefined)hello(peer);
     if(role==='publisher'&&peer.hello&&latest){

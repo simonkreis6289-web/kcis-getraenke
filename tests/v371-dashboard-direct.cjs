@@ -4,7 +4,7 @@ const evening='2026-12-09T19:00:00Z',tick=()=>new Promise(resolve=>setImmediate(
 async function settle(){for(let i=0;i<20;i++)await tick();}
 
 // Intervals are deliberately never fired: opening a channel must be event driven.
-function peers({nativePair,secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
+function peers({statsFor,mdns=false,nativePair,secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
  const pcs=new Map(),intervals=new Set(),messages=[],signals=[],statuses=[],frames=[];
  let id=0,offers,answers,record,releaseRoute,holdAcks=false;const pendingAcks=[];
  class Channel{
@@ -19,7 +19,7 @@ function peers({nativePair,secure=false,holdPublisher=false,routeType='host',rem
  class Peer{
   constructor(){if(nativePair)this.sctp={transport:{iceTransport:{getSelectedCandidatePair:()=>nativePair}}};this.id=String(++id);pcs.set(this.id,this);this.iceGatheringState='complete';this.connectionState='new';}
   createDataChannel(){return this.channel=new Channel();}
-  sdp(){return this.id+'\r\na=candidate:1 1 udp 1 192.168.1.5 47700 typ host\r\n';}
+  sdp(){return this.id+'\r\na=candidate:1 1 udp 1 '+(mdns?'screen.local':'192.168.1.5')+' 47700 typ host\r\n';}
   async createOffer(){return {type:'offer',sdp:this.sdp()};}
   async createAnswer(){return {type:'answer',sdp:this.sdp()};}
   async setLocalDescription(description){this.localDescription=description;}
@@ -35,11 +35,12 @@ function peers({nativePair,secure=false,holdPublisher=false,routeType='host',rem
   }
   async getStats(){
    if(holdPublisher&&this.remoteDescription?.type==='offer')await new Promise(resolve=>releaseRoute=resolve);
-   return new Map([
+   const stats=new Map([
     ['transport',{type:'transport',selectedCandidatePairId:'pair'}],
     ['pair',{type:'candidate-pair',localCandidateId:'local',remoteCandidateId:'remote'}],
     ['local',{candidateType:'host',address:'192.168.1.5'}],['remote',{candidateType:routeType,address:remoteAddress}]
    ]);
+   return statsFor?statsFor(this.remoteDescription.type==='offer'?'publisher':'viewer',stats):stats;
   }
   close(){this.connectionState='closed';this.channel?.close();}
  }
@@ -357,6 +358,52 @@ test('V415 verified selected ICE pair supplements redacted statistics and reject
   try{
    p.publisher.publish(root(),1,evening);await settle();
    assert.equal(p.frames.length>0,expected);
+  }finally{p.close();}
+ }
+});
+
+test('V416 missing viewer statistics need a verified tablet on this channel, never an unverified peer',async()=>{
+ for(const mode of ['viewer','both','publisher','public','relay']){
+  const p=peers({secure:true,statsFor(role,stats){
+   if(mode===role||mode==='both')return new Map();
+   if(role==='viewer'&&mode==='public')stats.get('remote').address='203.0.113.8';
+   if(role==='viewer'&&mode==='relay')stats.get('remote').candidateType='relay';
+   return stats;
+  }});
+  try{
+   p.publisher.publish(root(),1,evening);await settle();
+   assert.equal(p.frames.length>0,mode==='viewer',mode);
+   assert.equal(p.statuses.at(-1)?.direct===true,mode==='viewer');
+   if(mode==='viewer')assert.equal(await p.viewer.checkDirect(),'direct');
+  }finally{p.close();}
+ }
+});
+
+test('V416 tablet with masked peer requires a matching mDNS port and independently verified viewer',async()=>{
+ for(const port of [47700,48888]){
+  const p=peers({secure:true,mdns:true,statsFor(role,stats){
+   if(role==='publisher')Object.assign(stats.get('remote'),{candidateType:'prflx',address:'',protocol:'udp',port});
+   return stats;
+  }});
+  try{
+   p.publisher.publish(root(),1,evening);await settle();
+   assert.equal(p.frames.length>0,port===47700);
+   if(port===47700){p.revoke();p.publisher.publish(root(),2,evening);await settle();assert.equal(p.frames.at(-1).sequence,1);}
+  }finally{p.close();}
+ }
+});
+
+test('V416 data-only browsers can identify a single active private ICE pair without a transport selector',async()=>{
+ for(const ambiguous of [true,false]){
+  const p=peers({secure:true,statsFor(_,stats){
+   stats.delete('transport');
+   Object.assign(stats.get('pair'),{state:'succeeded',bytesSent:42,bytesReceived:64});
+   if(ambiguous)stats.set('second',{...stats.get('pair')});
+   return stats;
+  }});
+  try{
+   p.publisher.publish(root(),1,evening);await settle();
+   assert.equal(p.frames.length>0,!ambiguous);
   }finally{p.close();}
  }
 });
