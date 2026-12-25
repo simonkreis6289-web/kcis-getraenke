@@ -43,10 +43,6 @@ export function stationClient(device=false,kind='drink'){
   return (await signInAnonymously(auth)).user;
  }
  return {
-  signalApi:api=>({
-   sendDashboardSignal:(c,row)=>api.sendDashboardSignal(c,row,db),
-   subscribeDashboardAnswer:(c,u,next,error)=>api.subscribeDashboardAnswer(c,u,next,error,db)
-  }),
   user,signIn:(email,password)=>signInWithEmailAndPassword(auth,email,password),
   signOut:()=>signOut(auth),onAuth:next=>onIdTokenChanged(auth,next),
   watchControl:(club,next,error)=>watchDoc(control(club),next,error),

@@ -1,4 +1,3 @@
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
 
 import {
@@ -14,7 +13,6 @@ import {
   getDocs,
   query,
   where,
-  writeBatch,
   runTransaction
 } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
 
@@ -30,13 +28,9 @@ const firebaseConfig = {
 };
 
 
-const viewerPage=typeof document!=='undefined'&&document.documentElement?.hasAttribute?.('data-kc-viewer');
-const app = viewerPage?initializeApp(firebaseConfig,location.hash.includes('watch=')?'kc-guest':'kc-display'):initializeApp(firebaseConfig);
+const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
-const displayStore=window.KCDisplayStore&&typeof getAuth==='function'?window.KCDisplayStore.create({
- auth:getAuth(app),db,doc,collection,onSnapshot,runTransaction,setDoc,getDocFromServer,serverTimestamp,signInAnonymously
-}):null;
-window.KCSharedClock?.configure({...firebaseConfig,token:displayStore?.token});
+window.KCSharedClock?.configure(firebaseConfig);
 
 
 // ─────────────────────────────────────────────
@@ -201,16 +195,15 @@ async function runSharedTransaction(clubId,context,_db,handler){return sharedTra
 async function runSharedSet(clubId,context,ref,value,options){if(!sharedTransport)return setDoc(ref,value,options);return sharedTransport.transaction(clubId,context,async tx=>{await tx.get(ref);tx.set(ref,value,options);});}
 async function runSharedDelete(clubId,context,ref){if(!sharedTransport)return deleteDoc(ref);return sharedTransport.transaction(clubId,context,async tx=>{await tx.get(ref);tx.delete(ref);});}
 window.firestoreApi = {
-  displayStore,
 
   // ─────────────────────────────────────────────
   // GESAMTZUSTAND
   // ─────────────────────────────────────────────
 
-  async sendDashboardSignal(clubId,request,signalDb=db){
+  async sendDashboardSignal(clubId,request){
     if(!/^[a-zA-Z0-9_-]{1,80}$/.test(request.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(request.connectionId||'')||!['offer','answer'].includes(request.action)||request.description?.type!==request.action||typeof request.description.sdp!=='string'||request.description.sdp.length>60000)throw Error('Ungültige TV-Verbindung');
-    const target=doc(signalDb,'clubs',clubId,'documents','dashboard_link_'+request.viewerId);
-    return runTransaction(signalDb,async tx=>{
+    const target=doc(db,'clubs',clubId,'documents','dashboard_link_'+request.viewerId);
+    return runTransaction(db,async tx=>{
       const existing=await tx.get(target),old=existing.exists()?existing.data():{};
       if(request.action==='answer'&&(old.connectionId!==request.connectionId||old.answer||
         old.expiresAt<=(window.KCSharedClock?.now()??Date.now())))return false;
@@ -226,7 +219,7 @@ window.firestoreApi = {
       if(!snap.metadata?.fromCache)onData(snap.docs.filter(row=>row.id.startsWith('dashboard_link_')).map(row=>row.data()).filter(row=>row.offer&&!row.answer));
     },()=>{});
   },
-  subscribeDashboardAnswer(clubId,viewerId,onData,onError=()=>{},signalDb=db){return onSnapshot(doc(signalDb,'clubs',clubId,'documents','dashboard_link_'+viewerId),snap=>onData(snap.exists()?snap.data():null),onError);},
+  subscribeDashboardAnswer(clubId,viewerId,onData,onError=()=>{}){return onSnapshot(doc(db,'clubs',clubId,'documents','dashboard_link_'+viewerId),snap=>onData(snap.exists()?snap.data():null),onError);},
 
   async sendDashboardDiagnostic(clubId,request){
     if(!['presence','ping','pong'].includes(request.kind)||
@@ -292,52 +285,8 @@ window.firestoreApi = {
     if(typeof path!=='string'||(path!=='clubs/'+clubId&&!path.startsWith('clubs/'+clubId+'/'))||path.split('/').length%2)throw Error('Ungültiger Dokumentpfad');
     const snap=await getDocFromServer(doc(db,...path.split('/')));return snap.exists()?snap.data():null;
   },
-  // Reconcile an unknown transaction outcome against server reads only.
-  // Never resend an old snapshot via a blind write. The sole batch fallback
-  // is a revision-only calendar refresh protected by kcSharedCommand.
-  async reconcileTabletTimeout(club,batch,ctx){
-    const C=window.KCSharedCore,root=doc(db,'clubs',club,'state','current');
-    const proof=doc(db,'clubs',club,'syncCommands',batch.opId);
-    async function readBoth(){
-      const [a,b]=await Promise.all([getDocFromServer(root),getDocFromServer(proof)]);
-      if([a,b].some(s=>s.metadata?.fromCache||s.metadata?.hasPendingWrites))return {};
-      return {state:a.exists()?a.data():null,receipt:b.exists()?b.data():null};
-    }
-    const match=({state,receipt})=>{
-      if(!state||receipt?.commandId!==batch.opId||receipt.kind!=='commitTabletBatch'||
-        receipt.result?.sequence!==batch.sequence||state.syncOperation!==batch.opId||
-        state.tabletSequence!==batch.sequence||state.syncRevision!==receipt.result.revision)return null;
-      ctx.confirmedState=state;
-      return receipt.result;
-    };
-    const pair=await readBoth(),saved=pair.state,next=batch.state;
-    if(pair.receipt||!saved)return match(pair);
-    if(typeof writeBatch!=='function'||batch.documents.length||batch.wurfCommand||batch.wurfGuard||
-       batch.baseOperation||saved.syncProtocol!==1||saved.syncInitialized!==true||
-       saved.currentEveningStartedAt!==batch.expectedEvening||saved.tabletSequence!==batch.baseSequence||
-       saved.syncRevision!==batch.baseRevision||batch.sequence!==saved.tabletSequence+1||
-       next.tabletSequence!==batch.sequence||!Number.isSafeInteger(saved.calendarRevision)||
-       next.calendarRevision!==saved.calendarRevision+1||saved.clubCalendarData?.calendarRevision!==saved.calendarRevision||
-       next.clubCalendarData?.calendarRevision!==next.calendarRevision)return null;
-    const before=C.clean(C.clone(saved)),after=C.clone(next);
-    for(const value of [before,after]){
-      delete value.tabletClock;delete value.tabletSequence;
-      delete value.calendarRevision;delete value.clubCalendarData.calendarRevision;
-    }
-    if(!C.equal(before,after))return null;
-    const result={sequence:batch.sequence,revision:saved.syncRevision+1};
-    const writes=writeBatch(db);
-    writes.update(root,{calendarRevision:next.calendarRevision,'clubCalendarData.calendarRevision':next.calendarRevision,
-      tabletSequence:batch.sequence,syncOperation:batch.opId,syncRevision:result.revision,updatedAt:serverTimestamp(),
-      tabletClock:{...(window.KCSharedClock?.captureTablet?.()||{time:Date.now()}),sequence:batch.sequence,serverAt:serverTimestamp()}});
-    writes.set(proof,{commandId:batch.opId,kind:'commitTabletBatch',createdAt:serverTimestamp(),result});
-    // A competing transaction may win. Only matching server proof retires this entry.
-    try{await writes.commit();}catch(e){if(e.code!=='permission-denied')throw e;}
-    return match(await readBoth());
-  },
   async commitTabletBatch(clubId,batch={},syncContext=null){
     if(!clubId||!Number.isSafeInteger(batch.sequence)||batch.sequence<1||!batch.state||!Array.isArray(batch.documents)||batch.documents.length>400)throw Error('Ungültige Tablet-Übertragung');
-    if(syncContext)syncContext.patchRoot=Number.isSafeInteger(batch.baseRevision);
     if(syncContext&&window.KCTabletAuth)syncContext.authentication=await window.KCTabletAuth();
     const target=doc(db,'clubs',clubId,'state','current');
     return runSharedTransaction(clubId,syncContext,db,async tx=>{
@@ -567,12 +516,10 @@ window.firestoreApi = {
       const managed=current.clubCalendarData?.calendarRevision?{...current,...current.clubCalendarData}:current;
       const base=!Array.isArray(managed.clubTermine)&&!managed.calendarRevision&&Array.isArray(request.bootstrapEvents)?{...managed,clubTermine:request.bootstrapEvents}:managed;
       const next=window.KCKegelCalendar.perform(base,request);
-      // Firestore may reorder map keys on every read. That is not a new event.
-      const same=window.KCSharedCore?.equal||((a,b)=>JSON.stringify(a)===JSON.stringify(b));
-      const changed=!managed.calendarRevision||!same(next.clubTermine,managed.clubTermine||[])||!same(next.clubKegelSerie,managed.clubKegelSerie||null);
+      const changed=!managed.calendarRevision||JSON.stringify(next.clubTermine)!==JSON.stringify(managed.clubTermine||[])||JSON.stringify(next.clubKegelSerie)!==JSON.stringify(managed.clubKegelSerie||null);
       const revision=(Number(managed.calendarRevision)||0)+(changed?1:0);
       const calendar={...next,calendarRevision:revision};
-      const repair=!current.clubCalendarData||!same(current.clubTermine,next.clubTermine)||!same(current.clubKegelSerie,next.clubKegelSerie)||current.calendarRevision!==revision;
+      const repair=!current.clubCalendarData||JSON.stringify(current.clubTermine)!==JSON.stringify(next.clubTermine)||JSON.stringify(current.clubKegelSerie)!==JSON.stringify(next.clubKegelSerie)||current.calendarRevision!==revision;
       if(changed||repair)transaction.set(ref,{...calendar,clubCalendarData:calendar,updatedAt:serverTimestamp()},{merge:true});
       return calendar;
     });
@@ -1779,7 +1726,6 @@ subscribeToLiveLotterie(
 
 
   async loadClubList() {
-    if(displayStore)return displayStore.clubs();
     const snap = await getDocs(
       collection(db, "clubs")
     );

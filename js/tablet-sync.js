@@ -15,7 +15,7 @@
     }finally{clearTimeout(deadline);}
   }
   const tvLabels={direct:'TV direkt verbunden',relay:'TV über WebRTC-Relay verbunden',firebase:'TV über Firebase verbunden',connecting:'TV-Verbindung wird aufgebaut',disconnected:'TV nicht verbunden'};
-  const tvMode=()=>current?.display?.mode||current?.linkStatus?.mode||'connecting';
+  const tvMode=()=>current?.linkStatus?.mode||'connecting';
   const pendingWrites=s=>[s?.inflight,s?.pending].reduce((count,batch)=>count+(batch?1+batch.documents.length:0),0);
   let connectionMeasurement=null;
   function updateDiagnostic(cloud){
@@ -23,7 +23,7 @@
     const support=value=>value===true?'Verfügbar':value===false?'Nicht verfügbar':'Noch unbekannt';
     const routes={local:'Lokaler WebRTC-Pfad',peer:'WebRTC über einen Netzwerkpfad',relay:'WebRTC über Relay',unknown:'WebRTC-Pfad nicht ermittelbar',browser:'Direkt im selben Browser'};
     const data={
-      transport:current?.display?.label||tvLabels[tvMode()],tablet:support(false),
+      transport:tvLabels[tvMode()],tablet:support(typeof window.RTCPeerConnection==='function'),
       tv:support(link?.tvWebrtc),path:routes[link?.route]||(tvMode()==='firebase'?'Firebase':'—'),
       cloud,pending:String(pendingWrites(current)),
       confirmed:current?.lastConfirmedAt?new Date(current.lastConfirmedAt).toLocaleString('de-DE'):'—'
@@ -34,14 +34,14 @@
     }
     const button=document.getElementById('dashboard-connection-test');
     if(!button)return;
-    button.disabled=!(current?.display||current?.link)?.test||connectionMeasurement?.running===true;
+    button.disabled=!current?.link?.test||connectionMeasurement?.running===true;
     const result=document.getElementById('dashboard-connection-result');
     const message=connectionMeasurement?.message||'Noch nicht gemessen.';
     if(result&&result.textContent!==message)result.textContent=message;
   }
   async function testConnection(){
     const session=current;
-    if(!(session?.display||session?.link)?.test||connectionMeasurement?.running)return;
+    if(!session?.link?.test||connectionMeasurement?.running)return;
     const measurement={running:true,message:'Warte auf Antwort vom TV …'};connectionMeasurement=measurement;status();
     const steps={
       'direct-wait':'Warte auf die Antwort über den direkten Kanal …',
@@ -51,7 +51,7 @@
       offline:'Tablet ist offline. Firebase ist nicht erreichbar.',
       unavailable:'Der Firebase-Test ist derzeit nicht verfügbar.'
     };
-    const result=await (session.display||session.link).test(step=>{
+    const result=await session.link.test(step=>{
       if(session!==current||connectionMeasurement!==measurement)return;
       measurement.message=steps[step];
       status();
@@ -61,28 +61,19 @@
     connectionMeasurement={running:false,message:result?Math.round(result.ms)+' ms hin und zurück · '+names[result.via]:'Test beendet · '+(measurement.message.endsWith(' …')?measurement.message.slice(0,-2)+'. Zeitlimit erreicht.':measurement.message)};
     status();
   }
-  // A failed initial read has no upload to drain. Retry it independently.
-  let startup=null;
-  function cancelStartup(){
-    if(startup)clearTimeout(startup.timer);
-    startup=null;
-  }
   function status(){
     const el=document.getElementById('shared-sync-status');
     if(!el)return;
-    const count=Number(!!current?.inflight)+Number(!!current?.pending),tv=!ready&&current?'Clubstand laden':current?.display?.label||tvLabels[tvMode()];
+    const count=Number(!!current?.inflight)+Number(!!current?.pending),tv=tvLabels[tvMode()];
     const offline=!navigator.onLine,error=String(current?.error||'');
     el.dataset.mode=offline?'offline':error?'error':!ready?'blocked':count?'saving':'ready';
-    const loading=!!startup?.running;
-    const cloud=!ready&&current?(offline?'Offline · Nur Ansicht':loading?'Verbindung wird geprüft …':error?'Laden fehlgeschlagen · Nur Ansicht':'Verbindung wird aufgebaut …'):offline?(count?'Cloudspeicherung ausstehend · offline':'Firebase offline'):error?'Cloudspeicherung ausstehend':!ready?'Tablet lädt den gespeicherten Stand …':count?'Cloudspeicherung läuft …':'Cloudspeicherung bestätigt';
+    const cloud=offline?(count?'Cloudspeicherung ausstehend · offline':'Firebase offline'):error?'Cloudspeicherung ausstehend':!ready?'Tablet lädt den gespeicherten Stand …':count?'Cloudspeicherung läuft …':'Cloudspeicherung bestätigt';
     el.dataset.tvMode=tvMode();
     updateDiagnostic(cloud);
     const label=tv+' · '+cloud;
     const indicator=el.querySelector('summary');
     indicator.title=label;
-    el.querySelector('.shared-sync-caption').textContent=ready&&current?.display?.transport||tv;
-    const counts=el.querySelector('.shared-sync-viewers');
-    if(counts)counts.textContent=current?.display?.counts||'';
+    el.querySelector('.shared-sync-caption').textContent=tv;
     const cloudStatus=el.querySelector('.shared-sync-cloud');
     if(cloudStatus)cloudStatus.textContent=cloud;
     indicator.setAttribute('aria-label',label);
@@ -91,15 +82,9 @@
     detail.textContent=[error?'Firebase: '+error.slice(0,250):'',count?`${count} ausstehende Übertragung${count===1?'':'en'} · lokal gespeichert`:''].filter(Boolean).join(' · ');
     detail.hidden=!detail.textContent;
     const retry=el.querySelector('.shared-sync-retry');
-    retry.textContent=ready?'Übertragung erneut versuchen':loading?'Lade Clubstand …':'Clubstand erneut laden';
-    const hint=el.querySelector('.shared-sync-startup');
-    if(hint){
-      hint.hidden=ready||!current;
-      hint.textContent='Die angezeigten Daten können veraltet sein. Menü und Clubauswahl bleiben verfügbar. Buchungen sind bis zum Abgleich gesperrt.'+
-        (startup?.timer?' Neuer Versuch automatisch.':'');
-    }
+    retry.textContent='Übertragung erneut versuchen';
     retry.hidden=!error&&!offline;
-    retry.disabled=loading||offline||!!current?.uploading||!!current?.recovering;
+    retry.disabled=offline||!!current?.uploading||!!current?.recovering;
     retry.onclick ||= ()=>void window.KCSharedSync?.reconnect();
     const copy=el.querySelector('.shared-sync-copy-error');
     copy.hidden=!error;
@@ -173,15 +158,13 @@
     }
     const first=s.inflight||s.pending;
     const basis={baseRevision:first?.baseRevision??s.cloudRevision,operations:[first?.baseOperation,s.inflight?.opId,s.pending?.opId,s.lastOperation].filter(Boolean),
-      conflict:s.directConflict===true,...(s.display?{confirmed:!first,revision:s.cloudRevision}:{})};
-    if(s.display&&!first)s.display.confirm(s.root);
+      conflict:s.directConflict===true};
     s.link?.publish(s.root,s.seq,s.cloudEvening,content,basis);
     try{window.KCWurfAdmin?.publish?.(s.club,s.root,s.directConflict===true);}catch{}
   }
   function stage(state,docs=[],clockOnly=false,meta={}){
     const s=current;if(!ready||!s)return false;
     const comparison={...state,tabletSequence:s.root?.tabletSequence};if(!docs.length&&C.equal(C.clean(s.root),C.clean(comparison)))return true;
-    if(window.KCDisplayStore)state=window.KCDisplayStore.closure(s.root,{...state},docs);
     const previous={seq:s.seq,pending:s.pending,root:s.root};
     const merged=new Map((s.pending?.documents||[]).map(x=>[x.path,x]));for(const doc of docs)merged.set(doc.path,doc);
     const operation=meta.operation||id();
@@ -218,23 +201,8 @@
           }
           const batch=s.inflight;
           ctx={method:'commitTabletBatch',opId:batch.opId,eveningStartedAt:batch.expectedEvening??s.cloudEvening??'',base:{},sideOperations:[],metaBase:{}};
-          let confirmed;
-          try{confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));}
-          catch(error){
-            if(error?.code!=='deadline-exceeded'||!raw.reconcileTabletTimeout||!navigator.onLine)throw error;
-            // A timed-out SDK transaction may still resolve. Isolate its context.
-            ctx={...ctx,confirmedState:null};
-            confirmed=await cloudRequest(raw.reconcileTabletTimeout(s.club,batch,ctx));
-            if(!confirmed)throw error;
-          }
+          const confirmed=await cloudRequest(raw.commitTabletBatch(s.club,batch,ctx));
           if(confirmed?.sequence!==batch.sequence)throw Error('Firebase hat diese Übertragung nicht bestätigt.');
-          // A replayed command receipt has no state. Read the authoritative document
-          // before retiring the outbox entry, never mark a local preview as confirmed.
-          if(s.display&&!s.pending&&!ctx.confirmedState){
-            const saved=await cloudRequest(raw.readTabletDocument(s.club,'clubs/'+s.club+'/state/current'));
-            if(saved?.tabletSequence!==batch.sequence||saved.syncOperation!==batch.opId)throw C.conflict(['Tablet-Warteschlange']);
-            ctx.confirmedState=saved;
-          }
           const previousConfirmedAt=s.lastConfirmedAt;s.inflight=null;s.lastConfirmedAt=Date.now();
           try{store(s);}catch(error){s.inflight=batch;s.lastConfirmedAt=previousConfirmedAt;throw error;}
           s.cloudSequence=batch.sequence;
@@ -249,7 +217,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
           }
         }catch(error){
           s.retryFailures=(s.retryFailures||0)+1;
-          s.directConflict=error?.code==='sync-conflict'||!!s.display&&['permission-denied','unauthenticated','invalid-argument','failed-precondition'].includes(error?.code);
+          s.directConflict=error?.code==='sync-conflict';
           if(s.directConflict&&s===current)publish(s);
           s.eveningConflict=error?.code==='sync-conflict'&&error.path?.[0]==='Kegelabend';
           s.failureDiagnostic=ctx?{
@@ -275,9 +243,8 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     return s.uploading;
   }
   function begin(club){
-    cancelStartup();
     window.KCClubToasts?.feedApp(null,club);
-    current?.display?.close();current?.link?.close();ready=false;connectionMeasurement=null;
+    current?.link?.close();ready=false;connectionMeasurement=null;
     current=sessions.get(club)||{club,root:null,seq:0,pending:null,inflight:null,uploading:null,error:'',docCache:new Map()};
     current.directConflict=false;current.hasRecoveryArchive=!!localStorage.getItem(recoveryKey(club));
     sessions.set(club,current);current.linkStatus=null;current.received=null;unit=null;status();
@@ -287,15 +254,6 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     if(!s||!state?.syncInitialized||metadata.fromCache||metadata.pending)return;
     const revision=Number(state.syncRevision)||0;
     if(revision<=(s.cloudRevision||0)||revision<=Number(s.received?.syncRevision||0))return;
-    // A verified server snapshot can arrive after the initial transaction timed out.
-    // Never use a cached, tentative or uninitialized document to unlock writes.
-    if(!ready&&startup?.failed&&!startup.running&&startup.session===s&&
-       metadata.fromCache===false&&metadata.pending===false&&state.syncInitialized===true&&state.syncProtocol===1&&
-       Number.isSafeInteger(state.syncRevision)&&state.syncRevision>0&&Array.isArray(state.persons)&&
-       !s.pending&&!s.inflight&&!s.uploading){
-      void loadStartup(startup,state);
-      return;
-    }
     s.received=state;
     applyReceived(s);
   }
@@ -322,53 +280,21 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   function activate(s,root){
     s.root={...C.clone(root),syncProtocol:1};server=s.root;ready=true;
     for(const batch of [s.inflight,s.pending])for(const row of batch?.documents||[])s.docCache.set(row.path,row.deleted?null:C.clone(row.value));
-    s.display?.close();s.link?.close();
-    s.link=null;s.display=null;
-    if(raw.displayStore&&window.KCDisplayAdmin){
-      s.display=window.KCDisplayAdmin.start(raw.displayStore,s,status,()=>publish(s));
-    }
+    s.link?.close();
+    s.link=window.KCDashboardLink?.create({role:'publisher',club:s.club,api:raw,eager:true,getBase:()=>s.root,onStatus:value=>{s.linkStatus=value;if(current===s)status();}});
     publish(s);
     project(s.root,true);
     window.KCClubToasts?.feedApp(s.root,s.club);
   }
-  function prepare(club,defaults){
+  async function prepare(club,defaults){
     if(current?.club!==club)begin(club);
-    if(startup?.session===current&&startup.running)return startup.running;
-    cancelStartup();
-    startup={session:current,defaults,failures:0};
-    return loadStartup(startup);
-  }
-  function loadStartup(job,received){
-    if(job!==startup)return Promise.resolve(false);
-    if(job.running)return job.running;
-    clearTimeout(job.timer);job.timer=null;
-    job.running=Promise.resolve().then(()=>loadClub(job,received)).finally(()=>{
-      job.running=null;
-      if(job!==startup)return;
-      if(ready)cancelStartup();
-      else if(job.failed&&navigator.onLine){
-        const wait=Math.min(60000,3000*2**Math.min(5,job.failures++));
-        job.timer=setTimeout(()=>{
-          if(job===startup&&!ready&&navigator.onLine)void loadStartup(job);
-        },wait);
-      }
-      status();
-    });
-    status();
-    return job.running;
-  }
-  async function loadClub(job,received){
-    if(job!==startup)return false;
-    const {session:s,defaults}=job,club=s.club;
-    job.failed=false;
+    const s=current;
     let outbox;
     try{
       outbox=C.normalizeGameData(KCLocalStore.getJSON(key(club)));
       if(!navigator.onLine)throw Error('Tablet ist offline');
-      const usable=received&&!outbox?.pending&&!outbox?.inflight&&
-        (!window.KCHotfixRecovery||C.equal(received,window.KCHotfixRecovery.recover(received,C,{automatic:true})||received));
-      const saved=C.normalizeGameData(usable?received:await cloudRequest(raw.initializeSharedState(club,defaults,id())));
-      if(current!==s||job!==startup)return false;
+      const saved=C.normalizeGameData(await cloudRequest(raw.initializeSharedState(club,defaults,id())));
+      if(current!==s)return false;
       s.cloudEvening=saved.currentEveningStartedAt||'';s.cloudSequence=Number(saved.tabletSequence)||0;
       s.cloudRevision=Number(saved.syncRevision)||0;
       s.seq=Math.max(s.cloudSequence,Number(outbox?.seq)||0);
@@ -380,9 +306,8 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
         Number.isSafeInteger(first.baseRevision)&&first.baseRevision!==s.cloudRevision)));
       s.error='';activate(s,s.pending?.state||s.inflight?.state||saved);store(s);status();void drain(s);return true;
     }catch(error){
-      if(current!==s||job!==startup)return false;
+      if(current!==s)return false;
       s.error=error.message;
-      job.failed=!['permission-denied','unauthenticated','invalid-argument','failed-precondition','sync-conflict'].includes(error?.code);
       const batch=outbox?.pending||outbox?.inflight;
       if(!ready&&batch?.state&&Number.isSafeInteger(batch.sequence)&&batch.sequence>0&&Array.isArray(batch.documents)){
         s.pending=outbox.pending||null;s.inflight=outbox.inflight||null;
@@ -393,9 +318,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
         activate(s,batch.state);
         status();void drain(s);return true;
       }
-      ready=false;status();
-      if(!job.failures)toast('Gespeicherter Stand konnte nicht geladen werden: '+error.message);
-      return false;
+      ready=false;status();toast('Gespeicherter Stand konnte nicht geladen werden: '+error.message);return false;
     }
   }
   function preview(before){
@@ -605,7 +528,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   function persist(){if(!ready||unit||current?.recovering)return;try{const next={...current.root,...snapshot()};if(window.KCEveningCounters)next.eveningCounters=KCEveningCounters.transition(current.root,next,C.games);stage(next);if(window.KCEveningCounters&&typeof eveningCounters!=='undefined'){personalThrows=next.personalThrows;eveningCounters=next.eveningCounters;eveningCounterExcluded=next.eveningCounterExcluded;window.KCPersonalThrowsView?.live(personalThrows,persons);window.KCEveningCounterView?.paint(eveningCounters);}}catch(error){toast(error.message);}}
   async function flush(){if(unit)return true;persist();return ready;}
   async function waitForUpload(){await localTail;if(!ready)return false;persist();return drain(current,true);}
-  async function reconnect(){if(!current)return false;if(!ready)return startup?loadStartup(startup):false;current.nextRetryAt=0;return drain(current,true);}
+  async function reconnect(){if(!current)return false;if(!ready)return prepare(current.club,createEmptyClubData());current.nextRetryAt=0;return drain(current,true);}
   function install(value){api=value;raw={...value};for(const name of Object.keys(api.__syncArity||{}))if(name!=='commitTabletBatch')api[name]=(...args)=>write(name,args);installActions();status();}
   const wurfModalTurns=new Map();
   function installActions(){
@@ -693,22 +616,11 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     }
   }
 
-  window.KCTabletSync=Object.freeze({logbookDocuments(){return [current?.inflight,current?.pending].flatMap(batch=>(batch?.documents||[]).filter(d=>d.value?.kind?.startsWith('evening-log')).map(d=>C.clone(d)));},booking,testConnection,status,install,begin,cancelStartup,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get localConflict(){return !!current?.directConflict;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
-  document.addEventListener('click',e=>{if(ready&&!unit&&!current?.recovering)return;if(e.target?.closest?.('#shared-sync-status,#kc-operator,.tor-person-backdrop,.kc-kranz-backdrop,.modal-overlay,.haus-modal-overlay'))return;const b=e.target?.closest?.('button,input,select,textarea');if(!b||b.closest('#club-start-screen'))return;const code=b.getAttribute('onclick')||'';if(/^(showMainTab|showSideTab|goToClubSelection|close|kcClose|KCSharedSync)/.test(code))return;
-    if(!ready&&/^(toggleOverlayMenu|toggleSideMenu|openActiveGame)\(/.test(code))return;
-    e.preventDefault();e.stopImmediatePropagation();
-    if(!ready&&current){
-      const panel=document.getElementById('shared-sync-status');
-      if(panel)panel.open=true;
-      status();
-    }
-  },true);
-  document.addEventListener('visibilitychange',()=>{
-    if(document.visibilityState==='visible'&&!ready&&startup?.failed&&navigator.onLine)void loadStartup(startup);
-  });
+  window.KCTabletSync=Object.freeze({logbookDocuments(){return [current?.inflight,current?.pending].flatMap(batch=>(batch?.documents||[]).filter(d=>d.value?.kind?.startsWith('evening-log')).map(d=>C.clone(d)));},booking,testConnection,status,install,begin,prepare,persist,flush,reconnect,waitForUpload,receive,capture(){return true;},clubContentView(club){return ready&&current?.club===club?C.clone(current.root.dashboardClubContent||null):undefined;},get server(){return C.clone(server);},get ready(){return ready;},get directConnected(){return !!current?.linkStatus?.direct;},get inUnit(){return !!unit;},get localConflict(){return !!current?.directConflict;},get working(){return false;},get originalApi(){return raw;},diagnostics(){const s=current;return {ready,online:navigator.onLine,clubSet:!!s,sequence:s?.seq||0,cloudSequence:s?.cloudSequence||0,uploading:!!s?.uploading,inflightSequence:s?.inflight?.sequence||null,pendingSequence:s?.pending?.sequence||null,retryStopped:!!s?.retryStopped,lastConfirmedAt:s?.lastConfirmedAt||null,link:s?.linkStatus||null,pendingDocuments:s?.pending?.documents?.length||0,inflightDocuments:s?.inflight?.documents?.length||0,error:s?.error||'',failure:s?.failureDiagnostic||null,retryFailures:s?.retryFailures||0,nextRetryAt:s?.nextRetryAt?new Date(s.nextRetryAt).toISOString():null};}});
+  document.addEventListener('click',e=>{if(ready&&!unit&&!current?.recovering)return;if(e.target?.closest?.('#shared-sync-status,#kc-operator,.tor-person-backdrop,.kc-kranz-backdrop,.modal-overlay,.haus-modal-overlay'))return;const b=e.target?.closest?.('button,input,select,textarea');if(!b||b.closest('#club-start-screen'))return;const code=b.getAttribute('onclick')||'';if(/^(showMainTab|showSideTab|goToClubSelection|close|kcClose|KCSharedSync)/.test(code))return;e.preventDefault();e.stopImmediatePropagation();},true);
   window.addEventListener('online',()=>{status();void reconnect();});
   window.addEventListener('offline',()=>{if(current?.pending||current?.inflight)current.error='Tablet ist offline';status();});
-  setInterval(()=>{for(const s of sessions.values())if((s!==current||ready)&&!s.retryStopped&&(s.inflight||s.pending)&&Date.now()>=(s.nextRetryAt||0))void drain(s);},5000);
+  setInterval(()=>{for(const s of sessions.values())if(!s.retryStopped&&(s.error||s.pending)&&Date.now()>=(s.nextRetryAt||0))void drain(s);},5000);
   // Nur der Browser mit der letzten lokalen Änderung liefert weitere Zeitanker.
   setInterval(()=>{
     if(!ready||unit||!navigator.onLine||!current?.ownsClock||current.recovering||current.eveningConflict)return;

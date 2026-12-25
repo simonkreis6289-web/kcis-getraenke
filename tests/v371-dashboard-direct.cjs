@@ -4,7 +4,7 @@ const evening='2026-12-09T19:00:00Z',tick=()=>new Promise(resolve=>setImmediate(
 async function settle(){for(let i=0;i<20;i++)await tick();}
 
 // Intervals are deliberately never fired: opening a channel must be event driven.
-function peers({statsFor,mdns=false,nativePair,secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
+function peers({holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
  const pcs=new Map(),intervals=new Set(),messages=[],signals=[],statuses=[],frames=[];
  let id=0,offers,answers,record,releaseRoute,holdAcks=false;const pendingAcks=[];
  class Channel{
@@ -17,9 +17,9 @@ function peers({statsFor,mdns=false,nativePair,secure=false,holdPublisher=false,
   close(){if(this.readyState==='closed')return;this.readyState='closed';this.onclose?.();}
  }
  class Peer{
-  constructor(){if(nativePair)this.sctp={transport:{iceTransport:{getSelectedCandidatePair:()=>nativePair}}};this.id=String(++id);pcs.set(this.id,this);this.iceGatheringState='complete';this.connectionState='new';}
+  constructor(){this.id=String(++id);pcs.set(this.id,this);this.iceGatheringState='complete';this.connectionState='new';}
   createDataChannel(){return this.channel=new Channel();}
-  sdp(){return this.id+'\r\na=candidate:1 1 udp 1 '+(mdns?'screen.local':'192.168.1.5')+' 47700 typ host\r\n';}
+  sdp(){return this.id+'\r\na=candidate:1 1 udp 1 192.168.1.5 47700 typ host\r\n';}
   async createOffer(){return {type:'offer',sdp:this.sdp()};}
   async createAnswer(){return {type:'answer',sdp:this.sdp()};}
   async setLocalDescription(description){this.localDescription=description;}
@@ -35,21 +35,17 @@ function peers({statsFor,mdns=false,nativePair,secure=false,holdPublisher=false,
   }
   async getStats(){
    if(holdPublisher&&this.remoteDescription?.type==='offer')await new Promise(resolve=>releaseRoute=resolve);
-   const stats=new Map([
+   return new Map([
     ['transport',{type:'transport',selectedCandidatePairId:'pair'}],
     ['pair',{type:'candidate-pair',localCandidateId:'local',remoteCandidateId:'remote'}],
     ['local',{candidateType:'host',address:'192.168.1.5'}],['remote',{candidateType:routeType,address:remoteAddress}]
    ]);
-   return statsFor?statsFor(this.remoteDescription.type==='offer'?'publisher':'viewer',stats):stats;
   }
   close(){this.connectionState='closed';this.channel?.close();}
  }
- const network=new EventTarget();
- const window={RTCPeerConnection:Peer,navigator:{onLine:true,connection:network}};
- let allowed=true;
+ const window={RTCPeerConnection:Peer,navigator:{onLine:true}};
  new Function('window','crypto','setInterval','clearInterval',read('js/dashboard-link.js'))(window,require('node:crypto').webcrypto,fn=>{intervals.add(fn);return fn;},fn=>intervals.delete(fn));
  const api={
-  secure,viewerId:'device',allowed:uid=>allowed&&uid==='device',
   subscribeDashboardOffers(_,fn){offers=fn;return ()=>{};},
   subscribeDashboardAnswer(_,id,fn){answers=fn;return ()=>{};},
   async sendDashboardSignal(_,row){
@@ -62,12 +58,6 @@ function peers({statsFor,mdns=false,nativePair,secure=false,holdPublisher=false,
  const publisher=window.KCDashboardLink.create({role:'publisher',club:'club',api,eager:true,onStatus:s=>statuses.push(s)});
  const viewer=window.KCDashboardLink.create({role:'viewer',club:'club',api,eager:true,getBase:()=>null,onFrame:f=>frames.push(f)});
  return {publisher,viewer,pcs,intervals,messages,signals,statuses,frames,window,
-  move(ip){
-   remoteAddress=ip;
-   network.dispatchEvent(new Event('change'));
-   for(const pc of [...pcs.values()]){pc.connectionState='disconnected';pc.onconnectionstatechange?.();}
-  },
-  revoke(){allowed=false;publisher.revoke('device');},
   release(){holdPublisher=false;releaseRoute?.();},
   holdAcks(value){holdAcks=value;if(!value)pendingAcks.splice(0).forEach(deliver=>deliver());},
   close(){publisher.close();viewer.close();}};
@@ -183,44 +173,65 @@ function display(){
  vm.runInContext('var paints=0;var originalPaint=paint;paint=function(){paints++;return originalPaint()};',d.c);
  return {...d,base,module,receive:(...args)=>receive(...args),options:()=>options,run:code=>vm.runInContext(code,d.c)};
 }
-const shot=i=>({...root(),syncRevision:i+1,tabletSequence:i,menschState:{...root().menschState,scores:{A:i,B:0}}});
-const permission=()=>({guest:false,device:'Laptop',ready(){},onMode(){assert.fail('Unexpected transport switch');}});
+const frame=(state,sequence=1,version=1)=>({v:1,club:'club',source:'tablet',sequence,version,baseRevision:1,operations:['save_1'],baseEvening:evening,state,clock:{time:Date.now()}});
 
-test('V419 dashboard starts without any peer and waits for confirmed Firestore data',()=>{
- const d=display();
- d.c.window.dashboardTest.connect('club','Club',permission());
- assert.equal(d.options(),undefined);
- d.receive(shot(1),{fromCache:true});
- d.receive(shot(2),{pending:true});
- assert.equal(d.run('state'),null);
- d.receive(shot(3));
- assert.equal(d.run('state.menschState.scores.A'),3);
+test('direct frames render before Firestore, cloud receipts do not replay them, and loss immediately selects the warm fallback',()=>{
+ const d=display();d.c.window.dashboardTest.connect('club','Club');
+ const opts=d.options();assert.equal(opts.eager,true);
+ const direct={...root(),menschState:{...root().menschState,scores:{A:9,B:0}}};
+ opts.onFrame(frame(d.module.project(direct)),'peer');opts.onStatus({direct:true});
+ assert.equal(d.run('state.menschState.scores.A'),9);
+ assert.equal(d.c.paints,1);
+ d.receive(copy(d.base));
+ assert.equal(d.run('state.menschState.scores.A'),9,'older confirmed snapshot cannot undo a LAN throw');
+ assert.equal(d.c.paints,1);
+ const confirmed={...direct,syncRevision:2,syncOperation:'save_1',tabletSequence:1};
+ d.receive(copy(confirmed));
+ assert.equal(d.c.paints,1,'Firestore receipt causes no second paint or animation');
+ assert.match(d.document.getElementById('connection').textContent,/Tablet direkt verbunden/);
+ opts.onFrame(frame(d.module.project({...direct,menschState:{...direct.menschState,scores:{A:9,B:6}}}),2,2),'peer');
+ assert.equal(d.c.paints,2);
+ opts.onStatus({direct:false});
+ assert.equal(d.run('directFrame'),null);
+ assert.equal(d.run('state.menschState.scores.B'),0,'fallback uses the latest confirmed state');
+ assert.match(d.document.getElementById('connection').textContent,/TV über Firebase/);
+ assert.equal(d.c.paints,3);
+ const cloud={...confirmed,syncRevision:3,tabletSequence:2,menschState:{...direct.menschState,scores:{A:9,B:6}}};
+ d.receive(copy(cloud));assert.equal(d.run('state.menschState.scores.B'),6);
+ // The peer resends the same latest version after reconnecting.
+ opts.onFrame(frame(d.module.project(cloud),2,2),'peer');opts.onStatus({direct:true});
+ assert.match(d.document.getElementById('connection').textContent,/Tablet direkt verbunden/);
  d.c.window.dashboardTest.unsubscribe();
 });
 
-test('Firebase revisions cannot roll back a score or cross an evening change',()=>{
- const d=display();d.c.window.dashboardTest.connect('club','Club',permission());
- d.receive(shot(5));d.receive(shot(4));
- assert.equal(d.run('state.menschState.scores.A'),5);
- d.receive({...shot(6),currentEveningStartedAt:'2026-12-25T18:00:00Z'});
- d.receive(shot(5));
- assert.equal(d.run('state.currentEveningStartedAt'),'2026-12-25T18:00:00Z');
+test('independent cloud revisions and evening changes still invalidate an obsolete direct preview',()=>{
+ const d=display();d.c.window.dashboardTest.connect('club','Club');d.receive(copy(d.base));
+ const opts=d.options(),f=frame(d.module.project({...root(),menschState:{...root().menschState,scores:{A:9,B:0}}}));
+ opts.onFrame(f,'peer');opts.onStatus({direct:true});
+ d.receive({...copy(d.base),syncRevision:3,syncOperation:'other_device'});
+ assert.equal(d.run('state.menschState.scores.A'),0);
+ assert.equal(d.run('directFrame'),null);
+ opts.onFrame({...f,version:2},'peer');
+ assert.equal(d.run('state.menschState.scores.A'),0);
+ d.receive({...copy(d.base),syncRevision:4,currentEveningStartedAt:'next evening',eveningResetRevision:1});
+ opts.onFrame({...f,version:3},'peer');
+ assert.equal(d.run('state.currentEveningStartedAt'),'next evening');
  d.c.window.dashboardTest.unsubscribe();
 });
 
-test('an external guest only listens to the approved Firebase projection',()=>{
- const d=display();let send,closed=0;
- d.c.window.firestoreApi.subscribeToClubState=()=>assert.fail('guest subscribed to club root');
- d.c.window.dashboardTest.connect('club','Club',{...permission(),guest:true,listen(fn){send=fn;return ()=>closed++;}});
- send({...shot(7),displayRevision:'a'});
- send({...shot(7),displayRevision:'b'});
- assert.equal(d.run('state.displayRevision'),'b');
- assert.equal(d.options(),undefined);
+test('Firestore becomes the fallback even when the first LAN connection drops before any cloud snapshot',()=>{
+ const d=display();d.c.window.dashboardTest.connect('club','Club');
+ const opts=d.options();
+ opts.onFrame(frame(d.module.project({...root(),menschState:{...root().menschState,scores:{A:9,B:0}}})),'peer');
+ opts.onStatus({direct:true});opts.onStatus({direct:false});
+ d.receive(copy(d.base));
+ assert.equal(d.run('state.menschState.scores.A'),0);
+ assert.equal(d.run('directFrame'),null);
+ assert.match(d.document.getElementById('connection').textContent,/TV über Firebase/);
  d.c.window.dashboardTest.unsubscribe();
- assert.equal(closed,1);
 });
 
-test('a URL or remembered club alone never starts a receiver before V413 authorization',async()=>{
+test('a known club starts the direct receiver without waiting for the Firestore club directory',async()=>{
  for(const cached of [false,true]){
   const d=display(),storage=new Map();
   if(cached)storage.set('kc_dashboard_club',JSON.stringify({id:'club',name:'Club'}));
@@ -228,173 +239,7 @@ test('a URL or remembered club alone never starts a receiver before V413 authori
   d.c.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)};
   d.c.window.firestoreApi.loadClubList=()=>{throw Error('must not wait for directory');};
   await d.run('bootstrap()');
-  assert.equal(d.options(),undefined,'unverified '+(cached?'cached club':'URL club ID'));
+  assert(d.options(),'direct link created immediately for '+(cached?'cached club':'URL club ID'));
   d.c.window.dashboardTest.unsubscribe();
- }
-});
-
-test('one continuous Firebase subscription deduplicates all thirty confirmations',()=>{
- const d=display();let subscriptions=0,live=0,receive;
- d.c.window.firestoreApi.subscribeToClubState=(c,fn)=>{subscriptions++;live++;receive=fn;return ()=>live--;};
- d.c.window.dashboardTest.connect('club','Club',permission());
- for(let i=1;i<=30;i++){
-  receive(shot(i));const paints=d.c.paints;
-  receive(shot(i));
-  assert.equal(d.c.paints,paints);
-  assert.equal(d.run('state.menschState.scores.A'),i);
-  assert.equal(live,1);
- }
- assert.equal(subscriptions,1);assert.equal(d.options(),undefined);
- d.c.window.dashboardTest.unsubscribe();assert.equal(live,0);
-});
-
-test('V413 authorized device keeps its identity on a different LAN, hotspot and offline channel, and stops on withdrawal',async()=>{
- const p=peers({secure:true});
- try{
-  p.publisher.publish(root(),1,evening);await settle();
-  assert.deepEqual(p.statuses.at(-1).devices,['device']);
-  p.publisher.publish(root(),1,evening,{},{confirmed:true,revision:2});await settle();
-  assert.equal(p.messages.filter(m=>m.kind==='confirmed').length,1);
-  assert.equal(p.frames.at(-1).revision,2);
-  for(const ip of ['10.0.4.99','172.20.10.6']){
-   p.move(ip);await new Promise(r=>setTimeout(r,25));await settle();
-   assert.deepEqual(p.statuses.at(-1).devices,['device']);
-   assert.equal((await p.publisher.testPeer('device')).via,'webrtc');
-  }
-  assert.equal(p.signals.length,6);assert(p.signals.every(r=>r.viewerId==='device'));
-  p.window.navigator.onLine=false;
-  for(let i=2;i<=31;i++)p.publisher.publish({...root(),persons:[{name:'A',drinks:{Bier:i},strafen:{Gosse:i}}],dashboardActiveGame:i<16?'mensch':'tresor'},i,evening);
-  await settle();
-  assert.equal(p.frames.at(-1).state.persons[0].strafen.Gosse,31);
-  assert.equal(p.frames.at(-1).state.dashboardActiveGame,'tresor');
-  assert.equal(p.signals.length,6);
-  p.revoke();const count=p.frames.length;
-  p.publisher.publish(root(),32,evening);await settle();
-  assert.deepEqual(p.statuses.at(-1).devices,[]);assert.equal(p.frames.length,count);
- }finally{p.close();}
-});
-test('a late Firebase callback from the previous club cannot overwrite the next club',()=>{
- const d=display();let callbacks=[];
- d.c.window.firestoreApi.subscribeToClubState=(club,fn)=>{callbacks.push(fn);return ()=>{};};
- d.c.window.dashboardTest.connect('club','Club',permission());
- callbacks[0](shot(4));
- d.c.window.dashboardTest.connect('next','Next',permission());
- callbacks[1](shot(1));callbacks[0](shot(9));
- assert.equal(d.run('state.menschState.scores.A'),1);
- d.c.window.dashboardTest.unsubscribe();
-});
-
-test('V415 bandwidth notifications during route verification keep the authorized handshake alive',async()=>{
- const p=peers({secure:true,holdPublisher:true});
- try{
-  p.publisher.publish(root(),1,evening);await settle();
-  p.window.navigator.connection.dispatchEvent(new Event('change'));
-  p.release();await settle();
-  assert.equal(p.frames.at(-1)?.sequence,1);
-  assert.deepEqual(p.statuses.at(-1).devices,['device']);
-  assert.equal(p.signals.length,2);
- }finally{p.close();}
-});
-test('V415 alternate offer keeps a private IPv4 route or the sole mDNS option, never a relay',()=>{
- const win={};new Function('window',read('js/dashboard-link.js'))(win);
- const describe=ips=>win.KCDashboardLink.lanDescription({type:'offer',sdp:ips.map(ip=>'a=candidate:1 1 udp 1 '+ip+' 12345 typ host').join('\r\n')},true);
- assert.match(describe(['a.local']).sdp,/a\.local/);
- assert.match(describe(['fd00::1']).sdp,/fd00/);
- const mixed=describe(['192.168.1.1','fd00::1','203.0.113.1','a.local']);
- assert.match(mixed.sdp,/192\.168/);assert.doesNotMatch(mixed.sdp,/fd00|203\.0|a\.local/);
- assert.equal(describe(['203.0.113.1']),null);
-});
-test('V415 verified selected ICE pair supplements redacted statistics and rejects public or relayed paths',async()=>{
- for(const [type,address,expected] of [['prflx','10.0.0.5',true],['prflx','203.0.113.5',false],['relay','10.0.0.5',false],['prflx','',false]]){
-  const nativePair={local:{type:'host',address:'10.0.0.4'},remote:{type,address}};
-  const p=peers({secure:true,nativePair,routeType:'prflx',remoteAddress:''});
-  try{
-   p.publisher.publish(root(),1,evening);await settle();
-   assert.equal(p.frames.length>0,expected);
-  }finally{p.close();}
- }
-});
-
-test('V416 missing viewer statistics need a verified tablet on this channel, never an unverified peer',async()=>{
- for(const mode of ['viewer','both','publisher','public','relay']){
-  const p=peers({secure:true,statsFor(role,stats){
-   if(mode===role||mode==='both')return new Map();
-   if(role==='viewer'&&mode==='public')stats.get('remote').address='203.0.113.8';
-   if(role==='viewer'&&mode==='relay')stats.get('remote').candidateType='relay';
-   return stats;
-  }});
-  try{
-   p.publisher.publish(root(),1,evening);await settle();
-   assert.equal(p.frames.length>0,mode==='viewer',mode);
-   assert.equal(p.statuses.at(-1)?.direct===true,mode==='viewer');
-   if(mode==='viewer')assert.equal(await p.viewer.checkDirect(),'direct');
-  }finally{p.close();}
- }
-});
-
-test('V416 tablet with masked peer requires a matching mDNS port and independently verified viewer',async()=>{
- for(const port of [47700,48888]){
-  const p=peers({secure:true,mdns:true,statsFor(role,stats){
-   if(role==='publisher')Object.assign(stats.get('remote'),{candidateType:'prflx',address:'',protocol:'udp',port});
-   return stats;
-  }});
-  try{
-   p.publisher.publish(root(),1,evening);await settle();
-   assert.equal(p.frames.length>0,port===47700);
-   if(port===47700){p.revoke();p.publisher.publish(root(),2,evening);await settle();assert.equal(p.frames.at(-1).sequence,1);}
-  }finally{p.close();}
- }
-});
-
-test('V416 data-only browsers can identify a single active private ICE pair without a transport selector',async()=>{
- for(const ambiguous of [true,false]){
-  const p=peers({secure:true,statsFor(_,stats){
-   stats.delete('transport');
-   Object.assign(stats.get('pair'),{state:'succeeded',bytesSent:42,bytesReceived:64});
-   if(ambiguous)stats.set('second',{...stats.get('pair')});
-   return stats;
-  }});
-  try{
-   p.publisher.publish(root(),1,evening);await settle();
-   assert.equal(p.frames.length>0,!ambiguous);
-  }finally{p.close();}
- }
-});
-
-test('V417 each side retains ten bounded, anonymous attempts across retries and clears on revocation',async()=>{
- const p=peers({secure:true});
- try{
-  p.publisher.publish({...root(),persons:[{name:'PRIVATE',drinks:{Bier:12}}]},1,evening);
-  await settle();
-  for(let n=0;n<11;n++){
-   p.move('10.42.0.5');await new Promise(r=>setTimeout(r,25));await settle();
-  }
-  const screen=p.viewer.diagnostics(),tablet=p.publisher.diagnostics('device');
-  for(const report of [screen,tablet]){
-   assert.equal(report.split('Anfrage ').length-1,10);
-   assert.match(report,/Verbindungsabbruch/);
-   assert.match(report,/Direkte Daten bestätigt/);
-   assert.match(report,/lokal bestätigt ja · Gegenbestätigung ja/);
-   assert.doesNotMatch(report,/PRIVATE|Bier|device|192\.168|10\.42|candidate:|https:|2026-/);
-   for(const msg of p.signals)assert(!report.includes(msg.connectionId));
-  }
-  assert.match(screen,/Spielstand empfangen ja/);
-  assert.match(tablet,/Empfang des Spielstands quittiert ja/);
-  assert.match(p.publisher.diagnostics('other'),/Noch keine Anfrage/);
-  p.revoke();assert.match(p.publisher.diagnostics('device'),/Noch keine Anfrage/);
- }finally{p.close();}
-});
-test('V417 diagnostic distinguishes refused relay, missing route and a channel closed before payload',async()=>{
- for(const routeType of ['relay','prflx']){
-  const p=peers({secure:true,routeType,remoteAddress:''});
-  try{
-   p.publisher.publish(root(),1,evening);await settle();
-   if(routeType==='prflx')p.pcs.get('1').channel.close();
-   const report=p.viewer.diagnostics();
-   assert.match(report,routeType==='relay'?/Vermittlungsserver abgelehnt/:/Kanal geschlossen · Auslöser unbekannt/);
-   assert.match(report,/Spielstand empfangen –/);
-   assert.match(report,/Antwort empfangen ja/);
-   assert.equal(p.frames.length,0);
-  }finally{p.close();}
  }
 });

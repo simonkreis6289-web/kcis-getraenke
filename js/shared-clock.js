@@ -17,8 +17,7 @@
       const database='projects/'+config.projectId+'/databases/(default)',path=database+'/documents/clubs/'+target+'/state/current';
       const controller=typeof AbortController==='function'?new AbortController():null,timeout=controller?setTimeout(()=>controller.abort(),4000):null;
       try{
-        const token=config.token?await config.token():null;
-        const start=mono(),response=await fetcher('https://firestore.googleapis.com/v1/'+database+'/documents:batchGet?key='+encodeURIComponent(config.apiKey),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({documents:[path],mask:{fieldPaths:['syncRevision']}}),...(controller?{signal:controller.signal}:{})});
+        const start=mono(),response=await fetcher('https://firestore.googleapis.com/v1/'+database+'/documents:batchGet?key='+encodeURIComponent(config.apiKey),{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({documents:[path],mask:{fieldPaths:['syncRevision']}}),...(controller?{signal:controller.signal}:{})});
         if(!response.ok)throw Error('Zeitabgleich nicht erreichbar');
         const data=await response.json(),end=mono(),rows=Array.isArray(data)?data:[data],time=Date.parse(rows.find(row=>row.readTime)?.readTime);
         if(!Number.isFinite(time)||end-start>4000||end<start)throw Error('Zeitabgleich ungültig oder zu langsam');

@@ -23,7 +23,7 @@ function dashboard(store){
  Object.assign(f.c,{localStorage:{getItem:()=>null,setItem(){}},location:{search:''},URLSearchParams,requestAnimationFrame(){},window:{...f.c.window,firestoreApi:api}});
  vm.runInContext(read('js/birthdays.js'),f.c);f.c.KCBirthdays=f.c.window.KCBirthdays;
  vm.runInContext(read('js/player-colors.js'),f.c);vm.runInContext(read('js/games/plusminus-score.js'),f.c);
- const html=read('dashboard.html'),start=html.indexOf('<script type="module">')+22,end=html.indexOf('</script>',start),script=html.slice(start,end).replace(/import '\.\/js\/firebase\.js(?:\?[^']*)?';/,'').replace('void bootstrap();','window.dashboardTest={connect,unsubscribe,paint};');
+ const html=read('dashboard.html'),start=html.indexOf('<script type="module">')+22,end=html.indexOf('</script>',start),script=html.slice(start,end).replace("import './js/firebase.js';",'').replace('void bootstrap();','window.dashboardTest={connect,unsubscribe,paint};');
  vm.runInContext(script,f.c);return f;
 }
 async function settle(c){for(let i=0;i<10;i++){await Promise.resolve();const updates=vm.runInContext('[...kcRulesUpdates.values()].map(x=>x.running)',c);if(updates.every(x=>!x))return;}await new Promise(resolve=>setImmediate(resolve));}

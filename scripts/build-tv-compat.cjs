@@ -13,7 +13,7 @@ const scripts=[];
 const html=read('dashboard.html').replace(/<script\b([^>]*)>([\s\S]*?)<\/script>/g,(_,attrs,body)=>{
   const source=/\bsrc="([^"?]+)/.exec(attrs);
   if(source)scripts.push({file:source[1],code:read(source[1])});
-  else if(/type="module"/.test(attrs))scripts.push({file:'dashboard-inline.js',code:'(function(){\n'+body.replace(/^[ \t]*import ['"]\.\/js\/firebase\.js(?:\?[^'"]*)?['"];?\s*/m,'')+'\n})();'});
+  else if(/type="module"/.test(attrs))scripts.push({file:'dashboard-inline.js',code:'(function(){\n'+body.replace(/^[ \t]*import ['"]\.\/js\/firebase\.js['"];?\s*/m,'')+'\n})();'});
   return '';
 });
 const tag=read('js/dashboard-release.js').match(/version: '([^']+)'/)[1];
@@ -38,7 +38,7 @@ async function bundle(){
     absWorkingDir:root,bundle:true,format:'iife',platform:'browser',write:false,minify:true,legalComments:'inline',
     entryPoints:['js/firebase.js'],target:'es2022',plugins:[{name:'firebase-package',setup(build){
       build.onResolve({filter:/^https:\/\/www\.gstatic\.com\/firebasejs\/12\.0\.0\//},args=>
-        build.resolve(args.path.includes('firebase-app.js')?'firebase/app':args.path.includes('firebase-auth.js')?'firebase/auth':'firebase/firestore',{resolveDir:root,kind:'import-statement'}));
+        build.resolve(args.path.includes('firebase-app.js')?'firebase/app':'firebase/firestore',{resolveDir:root,kind:'import-statement'}));
     }}]
   });
   // esbuild may attach a shared license to different retained declarations.

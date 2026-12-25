@@ -20,7 +20,6 @@
               try{return await tx.get(target);}
               catch(error){failedRead=path(target);throw error;}
             },
-            update:typeof tx.update==='function'?(target,value)=>{planned.push({path:path(target),operation:'update'});return tx.update(target,value);}:null,
             set(target,value){planned.push({path:path(target),operation:'set'});return tx.set(target,value);},
             delete(target){planned.push({path:path(target),operation:'delete'});return tx.delete(target);}
           },revision=>{observedRevision=revision;});
@@ -294,14 +293,7 @@
         });
         for(const row of writes.values()){
           if(row.deleted)raw.delete(row.target);
-          else if(row.target===rootRef&&rootSnap.exists()&&context.method==='commitTabletBatch'&&context.patchRoot&&raw.update&&
-             Object.keys(root).every(k=>Object.prototype.hasOwnProperty.call(next,k))&&Object.keys(next).every(k=>/^[A-Za-z_][A-Za-z0-9_]*$/.test(k))){
-            // Keep the V412 transaction, guard reads, mirrors and receipt atomic.
-            // Replace changed top-level fields, including entire changed maps.
-            const value=stamp(row.value,revision,id);
-            raw.update(rootRef,Object.fromEntries(Object.entries(value).filter(([k,v])=>
-              k==='updatedAt'||k==='tabletClock'||!core.equal(root[k],v))));
-          }else raw.set(row.target,stamp(row.value,revision,id));
+          else raw.set(row.target,stamp(row.value,revision,id));
         }
         context.confirmedState=core.clone(next);
         return result;

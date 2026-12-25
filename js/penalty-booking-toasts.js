@@ -61,14 +61,6 @@
   }catch(error){console.warn('Buchungsanzeige konnte nicht gezeichnet werden',error);}
  }
  function configure(options={}){surface=options.surface==='dashboard'?'dashboard':'app';avatarForTV=options.avatar||null;}
- function observeDirect(root,club){
-  if(!root||surface!=='dashboard')return;
-  if(club!==observedClub){reset();observedClub=club;}
-  const previous=observed;
-  if(previous&&Number(root.tabletSequence||0)<Number(previous.tabletSequence||0))return;
-  observed=root;currentRoot=root;
-  if(previous)committed(previous,root);
- }
  function observe(root,club){
   if(!root)return;
   if(club!==observedClub){reset();observedClub=club;}
@@ -77,5 +69,5 @@
   observed=root;currentRoot=root;
   if(previous)committed(previous,root);
  }
- window.KCPenaltyBookingToasts=Object.freeze({row,diff,committed,configure,observe,observeDirect,reset});
+ window.KCPenaltyBookingToasts=Object.freeze({row,diff,committed,configure,observe,reset});
 })();

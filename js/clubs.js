@@ -397,7 +397,6 @@ function renderClubList() {
 }
 
 function goToClubSelection() {
-  window.KCSharedSync?.cancelStartup?.();
   window.KCGameOverviewApp?.reset();
   if(typeof resetGameFineSettings==='function')resetGameFineSettings();
   window.KCClubContentApp?.stop();
@@ -415,10 +414,9 @@ function goToClubSelection() {
     stopLiveLotterieSync();
   }
 
-  if(!window.KCSharedSync||window.KCSharedSync.ready){
-    syncCurrentClubToStore();
-    saveClubSystem();
-  }
+  syncCurrentClubToStore();
+  saveClubSystem();
+
   document.getElementById('app').style.display = 'none';
 
   document
@@ -577,7 +575,6 @@ async function selectClub(clubName) {
   document.getElementById('app').style.display = 'block';
 
   const firestoreLoaded = await loadFromFirestore();
-  if(ACTIVE_CLUB!==clubName||document.getElementById('app').style.display==='none')return;
 
   if (!firestoreLoaded) {
     if(!window.KCSharedSync)await saveToFirestore(false);

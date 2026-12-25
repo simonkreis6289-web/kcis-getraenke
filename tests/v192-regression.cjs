@@ -114,7 +114,7 @@ function dashboardFixture() {
     setTimeout:()=>1,clearTimeout(){},navigator:{onLine:true}};
   vm.createContext(c); vm.runInContext(read('js/birthdays.js'),c); c.KCBirthdays=c.window.KCBirthdays;
   const a=html.indexOf('<script type="module">')+22, b=html.indexOf('</script>',a);
-  const script=html.slice(a,b).replace(/import '\.\/js\/firebase\.js(?:\?[^']*)?';/,'').replace('void bootstrap();',
+  const script=html.slice(a,b).replace("import './js/firebase.js';",'').replace('void bootstrap();',
     'window.testAPI={renderDashboardSeating,dashboardSeatAvatar,renderNextClubEvents,connect,setState(value){state=value;},setSeating(value){seatingLive=value;}};');
   vm.runInContext(script,c);
   return {c,document,api:c.window.testAPI};

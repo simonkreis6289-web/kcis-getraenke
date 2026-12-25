@@ -11,7 +11,43 @@ const storageKey=club=>'kc-'+(isWurf?'wurf':'station')+'-pairing-'+club;
 
 let club='', operatorUid='', control=null, pairing=null, presence=null, code='', busy=false, draining=false;
 let queue=[], stops=[], stopPairing=null, managementError='';
+let link=null,linkGeneration='',direct=false;
 const enabled=()=>isWurf&&!!club&&localStorage.getItem('kc-wurf-lan-'+club)==='true';
+function stopLink(){
+ const current=link;link=null;linkGeneration='';direct=false;current?.close();
+}
+function publish(target,root,conflict){
+ if(!isWurf||target!==club||!link)return;
+ if(conflict){stopLink();render();return;}
+ if(root)link.publish(KCWurf.stationView(root),Number(root.tabletSequence)||0);
+}
+function connectLink(){
+ if(loggingOut||!enabled()||!control?.uid||!window.KCTabletSync?.ready||window.KCTabletSync.localConflict){
+  stopLink();return;
+ }
+ if(linkGeneration===control.generation)return;
+ stopLink();
+ const target=club,generation=control.generation;
+ linkGeneration=generation;
+ link=window.KCWurfLink?.create({
+  role:'publisher',club:target,control,api:window.KCTabletSync.originalApi,
+  onStatus(status){if(linkGeneration===generation){direct=status.direct;render();}},
+  async onMessage(request,reply,isOpen){
+   if(request?.type!=='throw')return;
+   const authorized=()=>!loggingOut&&!!link&&isOpen()&&enabled()&&club===target&&selectedClub()===target&&control?.generation===generation&&
+    !window.kcEveningResetBusy;
+   if(!authorized())return;
+   try{
+    await window.KCWurfApp.processLocal(target,request,authorized);
+    if(authorized())reply({type:'receipt',id:request.id,status:'applied',view:KCWurf.stationView(window.KCTabletSync.server)});
+   }catch(error){
+    if(authorized())reply({type:'receipt',id:request.id,status:'rejected',description:errorText(error),
+     view:KCWurf.stationView(window.KCTabletSync.server)});
+   }
+  }
+ });
+ publish(target,window.KCTabletSync.server,false);
+}
 const time=value=>value?.toMillis?.()||0;
 const date=value=>value?new Date(value).toLocaleString('de-DE'):'—';
 function selectedClub(){return typeof ACTIVE_CLUB!=='undefined'&&ACTIVE_CLUB?getClubFirestoreId(ACTIVE_CLUB):'';}
@@ -25,7 +61,7 @@ function render(){
  if(isWurf){
   $('enabled').checked=enabled();
   if(signedIn&&club&&!managementError)$('status').textContent=!enabled()?'KC Wurf ausgeschaltet':
-   control?.uid?(Date.now()-fresh<85000?'Über Firebase verbunden':'Warte auf Wurfstation'):'Kein Wurfgerät gekoppelt';
+   direct?'Direkt im WLAN verbunden':control?.uid?'Warte auf die WLAN-Direktverbindung':'Kein Wurfgerät gekoppelt';
  }
  $('last').textContent=date(fresh);
  $('pair').disabled=busy||!signedIn||!club||!navigator.onLine||(isWurf&&!enabled());
@@ -65,7 +101,7 @@ function watchPairing(){
 function connect(force=false){
  const next=operatorUid?selectedClub():'';
  if(next===club&&!force)return;
-
+ stopLink();
  for(const stop of stops)stop();
  stops=[];stopPairing?.();stopPairing=null;pairing=null;control=null;presence=null;queue=[];code='';club=next;
  if(club){
@@ -73,10 +109,10 @@ function connect(force=false){
   watchPairing();
   const failed=error=>{managementError=errorText(error);render();};
   stops=[
-   client.watchControl(club,value=>{control=value;managementError='';render();void drain();},failed),
+   client.watchControl(club,value=>{control=value;managementError='';if(isWurf)connectLink();render();void drain();},failed),
    client.watchPresence(club,value=>{presence=value;render();},failed)
   ];
-  stops.push(client.watchQueued(club,value=>{queue=value;void drain();},failed));
+  if(!isWurf)stops.push(client.watchQueued(club,value=>{queue=value;void drain();},failed));
  }
  render();
 }
@@ -84,18 +120,14 @@ async function flush(){
  if(!window.KCTabletSync?.ready||!(await window.KCTabletSync.waitForUpload()))throw Error('Offene Tablet-Buchungen müssen zuerst von Firebase bestätigt werden.');
 }
 async function drain(){
- if(loggingOut||(isWurf&&!enabled())||draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
+ if(loggingOut||isWurf||draining||busy||!club||club!==selectedClub()||!control||!queue.length||!navigator.onLine||
     !window.KCTabletSync?.ready||window.kcEveningResetBusy)return;
- const target=club,entry=queue[0],id=entry.id;
+ const target=club,id=queue[0].id;
  draining=true;
  try{
   await flush();
   if(loggingOut||club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
-  if(isWurf){
-   if(!enabled()||!control||!queue.some(row=>row.id===id))return;
-   await window.KCWurfApp.process(target,entry,control);
-  }else await window.firestoreApi.processDrinkStationCommand(target,id);
-  if(target===club)managementError='';
+  await window.firestoreApi.processDrinkStationCommand(target,id);
   await flush();
   if(target===club&&selectedClub()===target)renderAll();
   queue=queue.filter(row=>row.id!==id||target!==club);
@@ -112,7 +144,7 @@ async function action(fn){
 if(isWurf)$('enabled').onchange=()=>{
  if(!club)return;
  localStorage.setItem('kc-wurf-lan-'+club,String($('enabled').checked));
- render();void drain();
+ connectLink();render();
 };
 $('pair').onclick=()=>action(async()=>{
  const target=club;
@@ -129,12 +161,12 @@ $('reset').onclick=()=>action(async()=>{
  localStorage.removeItem(storageKey(club));code='';watchPairing();
 });
 const administration={
- get coupled(){return !loggingOut&&!!control?.uid&&enabled()&&club===selectedClub();},
+ get coupled(){return !loggingOut&&direct&&enabled()&&club===selectedClub();},
  setOperator(uid){
   if(operatorUid===uid)return;
   operatorUid=uid;managementError='';connect(true);
  },
-
+ publish,
  show(){connect();render();},
  async beforeClose(){
   try{
@@ -151,23 +183,12 @@ const administration={
  }
 };
 render();
-setInterval(()=>{connect();if(club)render();void drain();},3000);
+setInterval(()=>{connect();if(isWurf&&club)connectLink();if(club)render();void drain();},3000);
 return administration;
 }
 function manageOperator(stations){
  const client=stationClient();
  const $=id=>document.getElementById('kc-operator-'+id);
- // The protected club directory also needs the existing login on a fresh tablet.
- const card=document.getElementById('kc-operator'),start=document.getElementById('club-start-screen');
- const slot=document.getElementById('kc-start-login');
- if(card&&slot&&start&&typeof MutationObserver==='function'){
-  const parent=card.parentNode,next=card.nextSibling;
-  const place=()=>{
-   if(!start.classList.contains('hidden'))slot.append(card);
-   else if(card.parentNode!==parent)parent.insertBefore(card,next);
-  };
-  new MutationObserver(place).observe(start,{attributes:true,attributeFilter:['class']});place();
- }
  let identity=null,loaded=false,busy=false,error='',authEvent=0;
  function render(){
   const state=identity?'signed-in':loaded?'signed-out':'loading';
@@ -188,8 +209,6 @@ function manageOperator(stations){
  function applyIdentity(user){
   const previous=identity?.uid;
   identity=user;loaded=true;
-  window.KCDisplayAdmin?.operator(user?.uid||'');
-  if(user?.uid&&user.uid!==previous&&typeof loadClubListFromFirestore==='function'&&window.firestoreApi?.displayStore)void loadClubListFromFirestore();
   const uid=identity?.uid||'';
   stations.forEach(station=>station.setOperator(uid));
   if(uid&&uid!==previous)void window.KCTabletSync?.reconnect().catch(()=>{});

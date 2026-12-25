@@ -55,21 +55,8 @@ test('TV shares animated row, colors and avatars, ignores initial/stale/repeated
  M.observe(copy(refund),'other-club');assert(!document.getElementById('penalty-booking-toasts'));
  const disabled=copy(refund);disabled.syncRevision++;disabled.syncOperation='off';disabled.dashboardSettings.penaltyBookings.tvSeconds=0;disabled.persons[0].strafen.custom_2=1;disabled.persons[0].strafTotal=2;M.observe(disabled,'other-club');assert(!document.getElementById('penalty-booking-toasts'));
 });
-test('duration bounds, stable categories and the authorized direct dashboard keep separate cloud and preview paths',()=>{
+test('duration bounds, stable categories and confirmed-only dashboard integration retain direct-state separation',()=>{
  const {c}=toasts();assert.deepEqual(copy(c.KCDashboardLayout.penaltyBookings()),{appSeconds:5,tvSeconds:5});assert.deepEqual(copy(c.KCDashboardLayout.penaltyBookings({appSeconds:-1,tvSeconds:999})),{appSeconds:0,tvSeconds:60});assert.deepEqual(copy(c.KCDashboardLayout.normalize({penaltyBookings:{appSeconds:'12',tvSeconds:'bad'}}).penaltyBookings),{appSeconds:12,tvSeconds:5});
  const catalog=root().STRAFEN,before=copy(catalog);c.KCPenaltyCategories.ordered(catalog);assert.deepEqual(catalog,before);assert.equal(c.KCPenaltyCategories.key(catalog,'kugelbringen'),'custom_7');assert.equal(c.KCPenaltyCategories.type({label:'Kugel fällt'}),'');
- const html=read('dashboard.html');assert(html.includes("KCPenaltyBookingToasts?.observe(data,clubId)"));const direct=html.slice(html.indexOf('function acceptDirect('),html.indexOf('let state=null'));assert(direct.includes('KCPenaltyBookingToasts?.observeDirect?.(state,clubId)'));assert(!direct.includes('observe(state,clubId)'));assert(html.includes('penalty-booking-toasts.css'));assert(read('css/cash-overview.css').includes('repeat(6,minmax(0,1fr))'));
-});
-
-test('approved direct preview animates before the cloud receipt, never again on confirmation',()=>{
- const {c,document,timers}=toasts(),M=c.KCPenaltyBookingToasts;M.configure({surface:'dashboard'});
- const before={...root(),syncProtocol:1,syncRevision:6,tabletSequence:7};
- M.observe(copy(before),'club');
- const shot=copy(before);shot.tabletSequence++;shot.persons[0].strafen.custom_2=1;shot.persons[0].strafTotal=2;
- M.observeDirect(copy(shot),'club');
- assert(document.getElementById('penalty-booking-toasts'));
- M.observeDirect(copy(shot),'club');M.observe({...shot,syncRevision:7},'club');
- assert.equal(timers.size,1);
- timers.values().next().value.fn();
- assert(!document.getElementById('penalty-booking-toasts'));
+ const html=read('dashboard.html');assert(html.includes("KCPenaltyBookingToasts?.observe(data,clubId)"));const direct=html.slice(html.indexOf('function acceptDirect('),html.indexOf('let state=null'));assert(!direct.includes('KCPenaltyBookingToasts'));assert(html.includes('penalty-booking-toasts.css'));assert(read('css/cash-overview.css').includes('repeat(6,minmax(0,1fr))'));
 });

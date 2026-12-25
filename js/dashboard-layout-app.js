@@ -297,7 +297,6 @@
   test.onclick=()=>window.KCTabletSync?.testConnection();
   const measurement=element('p','Noch nicht gemessen.');measurement.id='dashboard-connection-result';measurement.setAttribute('role','status');
   box.append(diagnostics,test,measurement);
-  if(window.KCDisplayAdmin)window.KCDisplayAdmin.mount(section('devices','Vereinsdashboards'),section('audience','Externe Zuschauer'));
   select(selected);
   window.KCTabletSync?.status();
   const actions=element('div',undefined,'dashboard-layout-actions'),reset=element('button','Standard wiederherstellen','secondary-btn');reset.type='button';reset.disabled=busy;reset.onclick=()=>{draft={...draft,panels:M.defaults().panels};draw();};const save=element('button',busy?'Wird gespeichert …':'💾 Dashboard-Einstellungen speichern','primary-btn');save.type='button';save.id='dashboard-layout-save';save.disabled=busy;save.onclick=store;actions.append(reset,save);const status=element('p');status.id='dashboard-layout-status';status.setAttribute('role','status');status.tabIndex=-1;frame.append(actions,status);

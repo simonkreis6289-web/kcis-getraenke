@@ -194,7 +194,7 @@ test('throw station uses its own install and home screen icons',()=>{
  assert.equal(document.querySelector('.station-header img').getAttribute('src'),station.icons[0].src);
 });
 
-test('Firebase station waits for confirmed state and advances on the tablet receipt',async()=>{
+test('station pauses without a direct channel and advances on the tablet receipt',async()=>{
  const {document}=parseHTML(read('wurfstation.html'));
  const eveningRoot={
   currentEveningStartedAt:evening,dashboardActiveGame:'tannenbaum',tabletSequence:1,
@@ -202,20 +202,20 @@ test('Firebase station waits for confirmed state and advances on the tablet rece
   groupSettings:{T1:{name:'Team Gold'},T2:{name:'Team Blau'}},
   tannenbaumState:{active:true,id:'live',currentTeam:'T1'}
  };
- let receive,receipt,offline,submitted;
+ let callbacks,submitted;
  const client={
   user:async()=>({uid:'station'}),heartbeat:async()=>{},
   watchControl:(_,callback)=>callback({uid:'station',generation:'gen'}),
-  watchRoot:(_,next,error,off)=>{receive=next;offline=off;},
-  watchCommand:(_,id,next)=>{receipt=next;},
-  submit:async(_,id,entry)=>{submitted={id,...entry};}
+  submit:()=>assert.fail('an isolated phone must never send a Firebase throw')
  };
  const storage=new Map([['kc-wurf-club','club']]);
  const c=vm.createContext({
   document,URLSearchParams,location:{hash:''},navigator:{onLine:true},crypto:{randomUUID},
   localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},
   stationClient:()=>client,validClub:club=>club==='club',validCode:()=>false,addEventListener(){},setInterval(){},
-  KCWurfLink:{create:()=>assert.fail('WebRTC disabled')}
+  KCWurfLink:{create:options=>{
+   callbacks=options;return {sendMessage:request=>{submitted=request;return true;}};
+  }}
  });
  c.window=c;
  for(const file of ['js/kranz-policy.js','js/wurf-core.js','js/game-throw-keypad.js','js/dashboard-event-toasts.js']){
@@ -227,7 +227,8 @@ test('Firebase station waits for confirmed state and advances on the tablet rece
  const key=()=>document.querySelector('[data-throw-kind="kranz"]');
  const value=()=>button('#wurf-board button','12').onclick();
  assert(!key());
- receive(eveningRoot);
+ callbacks.onFrame({state:c.KCWurf.stationView(eveningRoot)});
+ callbacks.onStatus({direct:true});
  key().onclick();value();button('#wurf-board button','Abbrechen').onclick();
  assert.equal(submitted,undefined);
  key().onclick();value();button('.kc-wurf-names button','Simon').onclick();
@@ -237,11 +238,11 @@ test('Firebase station waits for confirmed state and advances on the tablet rece
  const feedback=document.getElementById('wurf-feedback');
  assert(feedback.hidden);
  const root={...eveningRoot,tannenbaumState:{...eveningRoot.tannenbaumState,currentTeam:'T2'},tabletSequence:2};
- receive(root);receipt({uid:'station',generation:'gen',status:'applied'});
+ callbacks.onMessage({type:'receipt',id:submitted.id,status:'applied',view:c.KCWurf.stationView(root)});
  assert.equal(feedback.dataset.kind,'kranz');
  assert.match(feedback.textContent,/Kranz!.*Simon.*Am Tablet gespeichert/);
  assert.equal(document.querySelector('.wurf-turn strong').textContent,'Team Blau');
- offline();
+ callbacks.onStatus({direct:false});
  assert(!key());
  assert.match(document.getElementById('wurf-status').textContent,/Pausiert/);
 });

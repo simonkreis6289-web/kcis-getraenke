@@ -157,7 +157,6 @@
   <script defer src="js/tablet-workspace.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/seasonal.css?v=20261218-v407">
 <link rel="stylesheet" href="css/penalty-settings.css?v=20261218-v410">
-<link rel="stylesheet" href="css/dashboard-access.css?v=20261225-v417">
 </head>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -173,7 +172,6 @@
 <div id="club-start-screen" class="hidden">
   <main>
     <div class="club-start-wrap">
-      <div id="kc-start-login"></div>
       <div class="club-start-hero">
         <div class="club-start-title">Kegelclub Manager</div>
         <div class="club-start-text">
@@ -324,12 +322,11 @@
           <strong>Spielleitung</strong><span id="kc-operator-badge-status" aria-live="polite">Anmeldung wird geprüft …</span>
         </button>
         <details id="shared-sync-status" data-mode="blocked" data-tv-mode="connecting">
-          <summary class="shared-sync-indicator" aria-label="TV und Cloud verbinden" title="Cloud-Verbindung wird aufgebaut"><span class="shared-sync-caption" aria-hidden="true">TV-Verbindung wird aufgebaut</span><span class="shared-sync-viewers" aria-hidden="true"></span><span class="shared-sync-cloud" aria-hidden="true">Firebase lädt …</span></summary>
+          <summary class="shared-sync-indicator" aria-label="TV und Cloud verbinden" title="Cloud-Verbindung wird aufgebaut"><span class="shared-sync-caption" aria-hidden="true">TV-Verbindung wird aufgebaut</span><span class="shared-sync-cloud" aria-hidden="true">Firebase lädt …</span></summary>
           <div class="shared-sync-panel">
             <strong class="shared-sync-label" role="status">Cloud-Verbindung wird aufgebaut …</strong>
-            <p class="shared-sync-startup" hidden></p>
             <p class="shared-sync-error-details" hidden></p>
-            <div class="shared-sync-actions"><button type="button" onclick="KCDisplayAdmin.open()">Vereinsdashboards und Zuschauer</button>
+            <div class="shared-sync-actions">
               <button class="shared-sync-retry" type="button" hidden>Erneut verbinden</button>
               <button class="shared-sync-copy-error" type="button" hidden>Fehler kopieren</button>
               <button class="shared-sync-backup" type="button" hidden>Abgleichdatei herunterladen</button>
@@ -1541,7 +1538,7 @@
     </div>
 
     <!-- VERWALTUNG -->
-    <div id="main-auswertung" class="main-panel hidden"><div id="tab-logbuch"><section id="evening-logbook" class="evening-logbook"><header class="logbook-heading"><div><span>KEGELABEND</span><h2>📒 Logbuch</h2><p>Getränke, Strafen, Würfe und Spielverlauf in zeitlicher Reihenfolge.</p></div></header><div class="logbook-tools"><label>Kegelabend<select id="logbook-evening" onchange="KCLogbookApp.select(this.value)"></select></label><label>Bereich<select id="logbook-kind" onchange="KCLogbookApp.filter()"><option value="">Alle Einträge</option><option value="drink">Getränke</option><option value="penalty">Strafen / Verlierer</option><option value="throw">Würfe</option><option value="game">Spiele</option><option value="correction">Korrekturen / Rücknahmen</option><option value="finance">Zahlungen / Abrechnungen</option><option value="attendance">Anwesenheit</option><option value="settings">Einstellungen</option><option value="dashboard">Dashboard und Zuschauer</option></select></label><label class="logbook-search">Suche<input id="logbook-search" type="search" placeholder="Spieler, Spiel oder Buchung …" oninput="KCLogbookApp.filter()"></label></div><p id="logbook-status" role="status"></p><div id="logbook-entries"></div><button type="button" id="logbook-more" class="secondary-btn" onclick="KCLogbookApp.more()" hidden>Weitere Einträge anzeigen</button></section></div><div id="tab-strafen-statistik" class="hidden">
+    <div id="main-auswertung" class="main-panel hidden"><div id="tab-logbuch"><section id="evening-logbook" class="evening-logbook"><header class="logbook-heading"><div><span>KEGELABEND</span><h2>📒 Logbuch</h2><p>Getränke, Strafen, Würfe und Spielverlauf in zeitlicher Reihenfolge.</p></div></header><div class="logbook-tools"><label>Kegelabend<select id="logbook-evening" onchange="KCLogbookApp.select(this.value)"></select></label><label>Bereich<select id="logbook-kind" onchange="KCLogbookApp.filter()"><option value="">Alle Einträge</option><option value="drink">Getränke</option><option value="penalty">Strafen / Verlierer</option><option value="throw">Würfe</option><option value="game">Spiele</option><option value="correction">Korrekturen / Rücknahmen</option><option value="finance">Zahlungen / Abrechnungen</option><option value="attendance">Anwesenheit</option><option value="settings">Einstellungen</option></select></label><label class="logbook-search">Suche<input id="logbook-search" type="search" placeholder="Spieler, Spiel oder Buchung …" oninput="KCLogbookApp.filter()"></label></div><p id="logbook-status" role="status"></p><div id="logbook-entries"></div><button type="button" id="logbook-more" class="secondary-btn" onclick="KCLogbookApp.more()" hidden>Weitere Einträge anzeigen</button></section></div><div id="tab-strafen-statistik" class="hidden">
           <div class="section-title">📊 Statistik</div>
           <nav class="stats-menu" aria-label="Statistikbereiche"><button type="button" data-stats-tab="current" aria-pressed="true" onclick="KCPeriodApp.tab('current')">Aktueller Abend</button><button type="button" data-stats-tab="period" aria-pressed="false" onclick="KCPeriodApp.tab('period')">Zeitraumstatistik</button><button type="button" data-stats-tab="penalties" aria-pressed="false" onclick="KCPeriodApp.tab('penalties')">Anwesenheit & Verlierer</button><button type="button" data-stats-tab="throws" aria-pressed="false" onclick="KCPeriodApp.tab('throws')">Wurfstatistik</button><button type="button" data-stats-tab="games" aria-pressed="false" onclick="KCPeriodApp.tab('games')">Spielstatistik</button></nav>
           <section id="period-statistics-panel" hidden><div class="stats-filter-card"><label>Zeitraum <select id="period-mode" onchange="KCPeriodApp.change()"><option value="year">Aktuelles Jahr</option><option value="last">Letztes Jahr</option><option value="all">Gesamter Zeitraum</option><option value="custom">Individuell</option></select></label><label>Von <input id="period-from" type="date" onchange="KCPeriodApp.change()"></label><label>Bis <input id="period-to" type="date" onchange="KCPeriodApp.change()"></label><button id="period-dashboard-button" type="button" class="secondary-btn period-dashboard-button" aria-pressed="false" onclick="KCPeriodApp.show()">📺 Auf Dashboard anzeigen</button></div><div class="stats-filter-card"><details><summary>Spieler auswählen</summary><button type="button" class="secondary-btn stats-select-button" onclick="KCPeriodApp.select('players',true)">Alle</button><button type="button" class="secondary-btn stats-select-button" onclick="KCPeriodApp.select('players',false)">Keine</button><div id="period-players"></div></details><details><summary>Kategorien auswählen</summary><button type="button" class="secondary-btn stats-select-button" onclick="KCPeriodApp.select('categories',true)">Alle</button><button type="button" class="secondary-btn stats-select-button" onclick="KCPeriodApp.select('categories',false)">Keine</button><div id="period-categories"></div></details></div><div class="drinks-table-wrap" id="period-output"></div></section><section id="legacy-statistics-controls" hidden><details><summary>Zählbeginn und Einstellungen</summary>
@@ -1610,7 +1607,7 @@
         <button type="button" class="secondary-btn" id="kc-wurf-open-login" hidden
                 onclick="showSideTab('verwaltung','einstellungen');document.getElementById('kc-operator').focus()">Zur Spielleitungs-Anmeldung</button>
         <div id="kc-wurf-management" hidden>
-          <label><input id="kc-wurf-enabled" type="checkbox"> KC Wurf über Firebase zulassen</label>
+          <label><input id="kc-wurf-enabled" type="checkbox"> KC Wurf im WLAN zulassen</label>
           <p>Letzter Kontakt <strong id="kc-wurf-last">—</strong></p>
           <div class="station-actions">
             <button class="primary-btn" type="button" id="kc-wurf-pair">Wurfgerät verbinden</button>
@@ -2601,23 +2598,22 @@
 <script src="js/seasonal-weather.js?v=20261218-v407"></script>
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
 <script src="js/seasonal-settings.js?v=20261218-v407"></script>
-<script src="js/dashboard-access.js?v=20261225-v419"></script>
-<script src="js/dashboard-link.js?v=20261225-v417"></script>
-<script src="js/dashboard-admin.js?v=20261225-v419"></script>
-<script src="js/dashboard-layout.js?v=20261223-v413"></script>
-<script src="js/main-release.js?v=20261225-v419"></script>
+<script src="js/dashboard-layout.js?v=20261222-v412"></script>
+<script src="js/main-release.js?v=20261222-v412"></script>
 <script src="js/vendor/lz-string.min.js?v=20261216-v397"></script>
 <script src="js/local-store.js?v=20261216-v397"></script>
 <script src="js/state.js?v=20261216-v397"></script>
-<script src="js/shared-clock.js?v=20261223-v413"></script>
+<script src="js/shared-clock.js?v=20261216-v397"></script>
 <script src="js/game-stopwatch.js?v=20261216-v397"></script>
+<script src="js/dashboard-link.js?v=20261216-v397"></script>
+<script src="js/wurf-link.js?v=20261216-v397"></script>
 <script src="js/kranz-policy.js?v=20261218-v408"></script>
 <script src="js/player-colors.js?v=20261216-v397"></script>
 <script src="js/player-names.js?v=20261216-v397"></script>
 <script src="js/game-player-rows.js?v=20261216-v397"></script>
-<link rel="stylesheet" href="css/club-games.css?v=20261223-v413">
+<link rel="stylesheet" href="css/club-games.css?v=20261222-v412">
 <link rel="stylesheet" href="css/player-charts.css?v=20261216-v397">
-<script src="js/games/club-games-core.js?v=20261217-v403"></script><script src="js/games/club-games-view.js?v=20261223-v413"></script>
+<script src="js/games/club-games-core.js?v=20261217-v403"></script><script src="js/games/club-games-view.js?v=20261222-v412"></script>
 <link rel="stylesheet" href="css/expansion-games.css?v=20261218-v408"><link rel="stylesheet" href="css/stock-chart.css?v=20261216-v397">
 <script src="js/games/additional-core.js?v=20261218-v408"></script>
 <script src="js/games/additional-view.js?v=20261216-v397"></script>
@@ -2628,7 +2624,7 @@
 <script src="js/payment-visibility.js?v=20261216-v397"></script>
 <script src="js/persons.js?v=20261218-v410"></script>
 <script src="js/member-profiles.js?v=20261216-v397"></script>
-<script src="js/clubs.js?v=20261225-v418"></script>
+<script src="js/clubs.js?v=20261216-v397"></script>
 
 <script src="js/games/avatar-select.js?v=20261216-v397"></script>
 <script src="js/games/tannenbaum.js?v=20261216-v397"></script>
@@ -2639,7 +2635,7 @@
 <script src="js/game-results.js?v=20261216-v397"></script>
 <script src="js/starter-draw.js?v=20261216-v397"></script>
 <script src="js/games/solo-start-draw.js?v=20261216-v397"></script>
-<script src="js/games/start-setup.js?v=20261223-v413"></script>
+<script src="js/games/start-setup.js?v=20261216-v397"></script>
 <script src="js/games/seating.js?v=20261216-v397"></script>
 <script src="js/games/mensch.js?v=20261216-v397"></script>
 <script src="js/games/plusminus.js?v=20261217-v406"></script>
@@ -2664,24 +2660,23 @@
 <script src="js/groups.js?v=20261216-v397"></script>
 
 <script src="js/penalty-table.js?v=20261216-v397"></script>
-<script src="js/club-content.js?v=20261216-v397"></script><script src="js/club-content-pager.js?v=20261216-v397"></script><script src="js/club-content-app.js?v=20261223-v413"></script>
-<script src="js/game-overview.js?v=20261216-v397"></script><script src="js/game-overview-app.js?v=20261223-v413"></script>
+<script src="js/club-content.js?v=20261216-v397"></script><script src="js/club-content-pager.js?v=20261216-v397"></script><script src="js/club-content-app.js?v=20261216-v397"></script>
+<script src="js/game-overview.js?v=20261216-v397"></script><script src="js/game-overview-app.js?v=20261216-v397"></script>
 <script src="js/team-drink-games.js?v=20261216-v397"></script>
 <script src="js/drink-ledger.js?v=20261216-v397"></script>
 <script src="js/vendor/station-qr.js?v=20261216-v397"></script>
-<script src="js/penalty-categories.js?v=20261218-v410"></script><script src="js/app.js?v=20261223-v413"></script><script src="js/dashboard-layout-app.js?v=20261223-v413"></script><script src="js/club-termine.js?v=20261216-v397"></script>
+<script src="js/penalty-categories.js?v=20261218-v410"></script><script src="js/app.js?v=20261218-v410"></script><script src="js/dashboard-layout-app.js?v=20261222-v412"></script><script src="js/club-termine.js?v=20261216-v397"></script>
     
 <script src="js/live-games.js?v=20261216-v397"></script>
 <script src="js/strafe-pdf.js?v=20261218-v410"></script>
 <script src="js/cash-history.js?v=20261216-v397"></script>
-<script src="js/cash-dashboard.js?v=20261224-v414"></script>
 <script src="js/cash-overview.js?v=20261216-v397"></script>
 <script src="js/cash-income.js?v=20261216-v397"></script>
 <script src="js/cash-accounting.js?v=20261216-v397"></script>
 <script src="js/cash-book.js?v=20261216-v397"></script>
 <script src="js/penalty-statistics.js?v=20261218-v410"></script>
-<script src="js/activity-reports.js?v=20261216-v397"></script><script src="js/period-statistics.js?v=20261216-v397"></script><script src="js/period-statistics-app.js?v=20261223-v413"></script>
-<script src="js/reports-app.js?v=20261223-v413"></script>
+<script src="js/activity-reports.js?v=20261216-v397"></script><script src="js/period-statistics.js?v=20261216-v397"></script><script src="js/period-statistics-app.js?v=20261216-v397"></script>
+<script src="js/reports-app.js?v=20261216-v397"></script>
 <script src="js/start-review.js?v=20261216-v397"></script>
 <script src="js/cash-expenses.js?v=20261216-v397"></script>
 <script src="js/historical-evenings.js?v=20261218-v410"></script>
@@ -2692,34 +2687,34 @@
 
 <script src="js/shared-sync-core.js?v=20261218-v410"></script>
 <script src="js/hotfix-recovery.js?v=20261216-v397"></script>
-<link rel="stylesheet" href="css/evening-logbook.css?v=20261216-v397"><script src="js/evening-logbook.js?v=20261216-v397"></script><script src="js/evening-logbook-app.js?v=20261223-v413"></script>
-<script src="js/shared-sync-transport.js?v=20261225-v419"></script>
+<link rel="stylesheet" href="css/evening-logbook.css?v=20261216-v397"><script src="js/evening-logbook.js?v=20261216-v397"></script><script src="js/evening-logbook-app.js?v=20261216-v397"></script>
+<script src="js/shared-sync-transport.js?v=20261216-v397"></script>
 <script src="js/kranz-ui.js?v=20261216-v397"></script>
-<link rel="stylesheet" href="css/station-booking-toast.css?v=20261223-v413">
-<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261223-v413"></script>
+<link rel="stylesheet" href="css/station-booking-toast.css?v=20261222-v412">
+<link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261216-v397"></script>
 <script src="js/dashboard-toast-stack.js?v=20261216-v397"></script>
-<script src="js/dashboard-event-toasts.js?v=20261223-v413"></script>
+<script src="js/dashboard-event-toasts.js?v=20261222-v412"></script>
 <link rel="stylesheet" href="css/wurfstation.css?v=20261216-v397">
 
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <script src="js/wurf-core.js?v=20261218-v408"></script>
-<script src="js/wurf-app.js?v=20261223-v413"></script>
-<script src="js/tablet-sync.js?v=20261225-v419"></script>
-<script src="js/game-stopwatch-app.js?v=20261223-v413"></script>
-<script src="js/shared-sync-app.js?v=20261223-v413"></script>
+<script src="js/wurf-app.js?v=20261216-v397"></script>
+<script src="js/tablet-sync.js?v=20261216-v397"></script>
+<script src="js/game-stopwatch-app.js?v=20261216-v397"></script>
+<script src="js/shared-sync-app.js?v=20261216-v397"></script>
 <script>
   window.KCTabletAuth = async () => {
-    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261223-v413");
+    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261216-v397");
     return tabletFirebaseAuth();
   };
 </script>
 <script
   type="module"
-  src="js/firebase.js?v=20261225-v419"
+  src="js/firebase.js?v=20261218-v408"
 ></script>
 <script type="module">
-  import('./js/firebase.js?v=20261225-v419')
-    .then(() => import('./js/station-admin.js?v=20261225-v419')).catch(() => {
+  import('./js/firebase.js?v=20261218-v408')
+    .then(() => import('./js/station-admin.js?v=20261216-v397')).catch(() => {
     const message='Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.';
     for(const id of ['kc-operator-status','kc-operator-badge-status','kc-station-status','kc-wurf-status'])document.getElementById(id).textContent=message;
     for(const id of ['kc-operator','kc-operator-badge','kc-operator-status'])document.getElementById(id).dataset.state='error';

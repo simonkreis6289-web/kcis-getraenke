@@ -6,10 +6,8 @@ const {initializeTestEnvironment,assertFails,assertSucceeds}=require('@firebase/
 const {doc,getDocFromServer,setDoc,serverTimestamp,Timestamp,writeBatch,runTransaction}=require('firebase/firestore');
 
 test('Wurfstation pairing is independent from Theke and permits only its own throw requests',{skip:!process.env.FIRESTORE_EMULATOR_HOST},async()=>{
- const strict=process.env.KC_RULESET==='firebase/dashboard.rules';
- const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:fs.readFileSync(process.env.KC_RULESET||'firestore.rules','utf8')}});
+ const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:fs.readFileSync('firestore.rules','utf8')}});
  try{
-  if(strict)await env.withSecurityRulesDisabled(ctx=>setDoc(doc(ctx.firestore(),'screenOperators','leitung'),{clubs:['wurf-test']}));
   const operator=env.authenticatedContext('leitung',{kcOperator:true}).firestore();
   const phone=env.authenticatedContext('wurfhandy').firestore();
   const other=env.authenticatedContext('theke').firestore();
