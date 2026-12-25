@@ -85,6 +85,7 @@
    const item=node('article');item.append(node('h3',d.name+' · '+d.type),node('strong',mode==='direct'?'Direkt verbunden':mode==='firebase'?'Über Firebase':'Nicht verbunden',mode),
     node('p','Freigabe aktiv · Gekoppelt am '+display(d.paired)),node('p','Letzte Verbindung '+display(contact?.since)+' · Letzter Kontakt '+display(contact?.at)),
     button('Prüfen',async()=>{const r=await a.test(()=>{},d.uid);message(r?Math.round(r.ms)+' ms · '+r.via:'Keine Antwort',r?'success':'error');}),
+    button('WLAN-Diagnose',()=>a.diagnose(d.uid)),
     button('Umbenennen',()=>edit(a,d,true)),button('Austauschen',()=>edit(a,d)),
     button('Widerrufen',async()=>{if(confirm('Freigabe für '+d.name+' wirklich entziehen?'))await a.store.change(a.club,a.evening,d.uid,'revoke');},'no'));
    grid.append(item);
@@ -127,6 +128,7 @@
   let seen=new Set(),pendingProbe=null,retryAfter=0,sendAfter=0;
   const a=active={store,club:c,clubName,ready:false,screens:[],contacts:[],rows:[],gate:null,waiting:[],online:[],ended:[],away:[],
    label:'Kein Dashboard verbunden',mode:'disconnected',evening:'',close,confirm,authorize,test,
+   diagnose(uid){s.link?.showDiagnostics?.(uid);},
    modeFor(uid){
     if(!s.directConflict&&s.linkStatus?.devices?.includes(uid))return 'direct';
     const contact=a.contacts.find(x=>x.uid===uid);

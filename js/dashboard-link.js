@@ -72,7 +72,7 @@
     /^[a-z0-9-]+\.local\.?$/i.test(f[4])&&Number(f[5])===port&&f[6]==='typ'&&f[7]==='host';
   });
  }
- async function route(pc,{allowPeerReflexive=false,secure=false}={}){
+ async function route(pc,{allowPeerReflexive=false,secure=false,trace}={}){
   // Some engines expose the selected ICE pair before the stats report is populated.
   let native='unknown';
   const address=c=>c?.address||c?.ip||'';
@@ -100,6 +100,15 @@
    const pair=selected||nominated||(active.length===1?active[0]:null);
    const a=stats.get(pair?.localCandidateId),b=stats.get(pair?.remoteCandidateId);
    const local=a?.candidateType,remote=b?.candidateType;
+   if(trace&&pair){
+    const kind=(t,c)=>{
+     const label=['host','prflx','srflx','relay'].includes(t)?t:'?';
+     const ip=address(c);
+     const scope=!ip||masked(c)?'verborgen':nonLocal(c)?'öffentlich':/\.local\.?$/i.test(ip)?'mDNS':ip.includes(':')?'IPv6 lokal':'IPv4 lokal';
+     return label+' ('+scope+')';
+    };
+    trace.pair=kind(local,a)+' → '+kind(remote,b);
+   }
    if(local==='relay'||remote==='relay')return 'relay';
    if(secure&&[a,b].some(nonLocal))return 'public';
    if(secure&&local==='host'&&remote==='host'&&(masked(a)||masked(b))){
@@ -118,10 +127,79 @@
    return native;
   }catch{return native;}
  }
+ // Only retain local, enumerated observations. No SDP, addresses, payloads or credentials.
+ const reasons={
+  'channel-closed':'Kanal geschlossen · Auslöser unbekannt','ice-failed':'Browser meldet Verbindungsabbruch',
+  'attempt-timeout':'Zeitlimit erreicht','network-change':'Netzänderung ohne aktuellen Kontakt',
+  'browser-start':'WebRTC konnte nicht starten','no-local-candidates':'Keine lokale Adresse angeboten',
+  'firebase-read':'Signalisierung nicht lesbar','firebase-write':'Versand über Firebase nicht bestätigt',
+  'answer-rejected':'Browser hat die Antwort abgelehnt','unusable-answer':'Antwort nicht verwertbar',
+  'frame-too-large':'Anzeige zu groß','replaced':'Neuer Versuch vom Dashboard','revoked':'Kanal am Tablet beendet',
+  'answer-error':'Tablet konnte die Antwort nicht erstellen oder senden','limit':'Gerätegrenze erreicht',
+  'offer-error':'Angebot ohne lokale Adresse','route-public':'Öffentliche Route abgelehnt',
+  'route-peer':'Nicht lokaler Weg','route-relay':'Vermittlungsserver abgelehnt',
+  'route-unknown':'Lokaler Weg nicht mehr bestätigt','route-mdns':'Gegenbestätigung fehlt'
+ };
+ const routes={local:'lokal',unknown:'nicht feststellbar',public:'öffentlich',peer:'nicht lokal',relay:'Vermittlungsserver',mdns:'verdeckte Adresse (mDNS)'};
+ function history(role){
+  const logs=new Map(),viewer=role==='viewer';
+  let panel,device,warning='';
+  function begin(id){
+   const rows=logs.get(id)||[],row={start:Date.now(),offer:!viewer};
+   rows.unshift(row);rows.length=Math.min(10,rows.length);logs.set(id,rows);
+   return row;
+  }
+  function finish(row,reason){
+   if(!row||row.end)return;
+   row.end=Date.now();row.reason=reason;
+  }
+  function report(id){
+   const now=Date.now(),yes=v=>v?'ja':'–',duration=ms=>(Math.max(0,ms)/1000).toFixed(1)+' s';
+   const version=String(window.KCRelease?.version||'').match(/-(\d+)$/)?.[1]||'417';
+   const header='WLAN-Diagnose · V'+version+' · '+(viewer?'Dashboard':'Tablet')+' · '+new Date(now).toLocaleTimeString('de-DE');
+   const entries=(logs.get(id)||[]).map(r=>{
+    const stop=r.end||now;
+    const result=r.end?(reasons[r.reason]||'Versuch beendet'):r.data?'Direkte Daten bestätigt':'Aufbau läuft';
+    return [
+     new Date(r.start).toLocaleTimeString('de-DE')+' · '+duration(stop-r.start)+' · '+result,
+     (viewer?'Anfrage gesendet':'Anfrage empfangen')+' '+yes(r.offer)+' · Antwort '+(viewer?'empfangen ':'gesendet ')+yes(r.answer),
+     'Kanal offen '+(r.open?duration(stop-r.open):'–')+' · ICE '+(r.ice||'–')+' · '+(r.pair||'Kein Paar gemeldet'),
+     'Weg '+(routes[r.route]||'ungeprüft')+' · lokal bestätigt '+yes(r.local)+' · Gegenbestätigung '+yes(r.other),
+     (viewer?'Spielstand empfangen ':'Empfang des Spielstands quittiert ')+yes(r.data)+(r.note?' · '+reasons[r.note]:'')
+    ].join('\n');
+   });
+   return [header,!window.RTCPeerConnection&&!window.webkitRTCPeerConnection?'Dieser Browser unterstützt kein WebRTC.':'',warning,entries.join('\n\n')||'Noch keine Anfrage erfasst.'].filter(Boolean).join('\n\n');
+  }
+  function close(){panel?.remove();panel=null;}
+  function show(id){
+   close();device=id;
+   const doc=window.document;
+   const add=(parent,tag,text)=>{
+    const el=doc.createElement(tag);if(text)el.textContent=text;parent.appendChild(el);return el;
+   };
+   panel=add(doc.body,'div');panel.className='kc-wlan';
+   const box=add(panel,'section');box.setAttribute('role','dialog');box.setAttribute('aria-label','WLAN-Diagnose');
+   add(box,'h2','WLAN-Diagnose');
+   add(box,'p','Momentaufnahme der letzten 10 Versuche. Ein Strich bedeutet „nicht beobachtet“. Der Verlauf bleibt auf diesem Gerät und wird beim Neuladen oder Clubwechsel gelöscht.');
+   const area=add(box,'textarea');area.readOnly=true;area.setAttribute('aria-label','Verbindungsverlauf');
+   const actions=add(box,'div'),feedback=add(box,'p');feedback.setAttribute('role','status');
+   function button(label,fn){const b=add(actions,'button',label);b.type='button';b.onclick=fn;return b;}
+   const refresh=()=>{area.value=report(id);area.scrollTop=0;feedback.textContent='';};
+   button('Diagnose kopieren',async()=>{
+    try{await window.navigator.clipboard.writeText(area.value);feedback.textContent='Diagnose kopiert.';}
+    catch{area.focus();area.select();feedback.textContent='Text markiert. Bitte über das Menü oder mit Strg + C kopieren.';}
+   });
+   button('Aktualisieren',refresh);
+   const exit=button('Schließen',close);refresh();exit.focus();
+   panel.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+  }
+  return {begin,finish,report,show,fail(){warning=reasons['firebase-read'];},forget(id){logs.delete(id);if(device===id)close();},close(){close();logs.clear();}};
+ }
  function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,projectState=project,eager=false}){
   const secure=!wurf&&!!api?.secure;
+  const log=secure?history(role):null;
   const BC=wurf||secure?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
-  if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},revoke(){},close(){}};
+  if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},revoke(){},close(){log?.close();},showDiagnostics(id){log?.show(id);}};
   let closed=false,latest=null,bc=null,unsub=null,viewerUnsub=null,busy=false,nextOfferAt=0,viewerPeer=null,serial=0,version=0,attempts=0;
   let retryTimer=null;
   eager=eager&&!wurf;
@@ -182,6 +260,7 @@
    }
    if(secure&&peer)peer.lastFrame=frame;
    lastViaPeer=!!peer;
+   if(peer?.trace)peer.trace.data=true;
    onFrame(frame,via);
    const ack={kind:'ack',club,viewerId,source:frame.source,sequence:frame.sequence,version:frame.version,webrtc:typeof PC==='function'};
    if(peer){peer.heard=Date.now();peer.sequence=frame.sequence;peer.version=frame.version;attempts=0;nextOfferAt=0;channelSend(peer,ack);}else post(ack);
@@ -201,7 +280,7 @@
     peer.hello=true;peer.avatarCache=msg.avatarCache===true;peer.heard=Date.now();if(latest)send(peer,latest);return true;
    }
    if(role==='publisher'&&msg.kind==='ack'&&msg.source===source&&typeof msg.viewerId==='string'&&msg.viewerId.length<=80&&(!peer||peer.hello&&msg.viewerId===peer.viewerId)){
-    if(peer){peer.heard=Date.now();peer.sequence=msg.sequence;peer.version=msg.version;if(msg.version===peer.sentVersion)peer.avatars=peer.sentAvatars;}
+    if(peer){if(peer.trace&&msg.version===peer.sentVersion)peer.trace.data=true;peer.heard=Date.now();peer.sequence=msg.sequence;peer.version=msg.version;if(msg.version===peer.sentVersion)peer.avatars=peer.sentAvatars;}
     acks.set(msg.viewerId,{at:Date.now(),webrtc:msg.webrtc===true,peer});
     report();return true;
    }
@@ -298,6 +377,7 @@
     // A masked pair requires independent positive verification on the other end.
     if(msg.connectionId===peer.id&&msg.club===club&&
        msg.role===(role==='viewer'?'publisher':'viewer')){
+     if(peer.trace)peer.trace.other=true;
      peer.verifiedAt=Date.now();
      if(!peer.local&&!peer.checking)void verifyRoute(peer);
     }
@@ -319,6 +399,7 @@
   }
   function hello(peer){channelSend(peer,{kind:'hello',club,connectionId:peer.id,viewerId,...(eager?{avatarCache:!peer.avatarCacheDisabled}:{})});}
   function drop(peer,issue){
+   log?.finish(peer.trace,issue);
    const wasLocal=peer.local,wasViewer=peer===viewerPeer;
    if(secure&&wasViewer&&peer.answering&&!peer.local&&['attempt-timeout','ice-failed','channel-closed'].includes(issue)){
     if(viewerStep==='route')issue=peer.pendingRoute==='mdns'?'route-mdns':'route-unconfirmed';
@@ -345,11 +426,13 @@
   async function verifyRoute(peer){
    if(peer.checking||!peer.localLan||!peer.remoteLan||peer.dc?.readyState!=='open')return;
    const dc=peer.dc;
+   if(peer.trace&&!peer.trace.open)peer.trace.open=Date.now();
    if(peer===viewerPeer&&!peer.local&&viewerStep!=='route')viewerProgress('route');
    peer.checking=true;peer.checkedAt=Date.now();
    try{
-    const selected=await route(peer.pc,{allowPeerReflexive:eager,secure});
+    const selected=await route(peer.pc,{allowPeerReflexive:eager,secure,trace:peer.trace});
     if(closed||peer.dc!==dc||dc.readyState!=='open')return;
+    if(peer.trace)peer.trace.route=selected;
     // Only the operator can write the answer. A viewer with missing stats may
     // rely on that tablet's fresh result, bound to this very data channel.
     // In the opposite direction require a matching selected mDNS port too.
@@ -363,6 +446,7 @@
     if(selected!=='local'&&!corroborated){drop(peer,secure?'route-'+selected:'non-local-route');return;}
     if(secure&&selected==='local')channelSend(peer,{kind:'lan-verified',club,connectionId:peer.id,role});
     if(!peer.local){
+     if(peer.trace)peer.trace.local=true;
      peer.local=true;peer.route='local';peer.heard=Date.now();
      if(role==='viewer'){viewerProgress('data');hello(peer);}
      else if(eager)channelSend(peer,{kind:'ready',club,source,connectionId:peer.id});
@@ -373,6 +457,7 @@
   function makePeer(){
    const pc=new PC({iceServers:[]}),peer={pc,dc:null,pending:null,created:Date.now()};
    const check=()=>{
+    if(peer.trace&&['new','checking','connected','completed','disconnected','failed','closed'].includes(pc.iceConnectionState))peer.trace.ice=pc.iceConnectionState;
     if(['connected','completed'].includes(pc.iceConnectionState)||pc.connectionState==='connected')peer.iceReady=true;
     const ended=eager?['failed','closed','disconnected']:['failed','closed'];
     if(ended.includes(pc.connectionState)||ended.includes(pc.iceConnectionState))drop(peer,'ice-failed');
@@ -396,32 +481,36 @@
   }
   async function answer(row){
    if(closed||secure&&!api.allowed(row.viewerId)||typeof PC!=='function'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.viewerId||'')||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.connectionId||'')||!Number.isFinite(row.expiresAt)||row.expiresAt<stamp()||row.offer?.type!=='offer'||row.viewerId.startsWith('wurf_')!==wurf||peers.get(row.viewerId)?.id===row.connectionId)return;
+   const trace=log?.begin(row.viewerId);
    const remote=lanDescription(row.offer);
-   if(!remote)return;
-   const previous=peers.get(row.viewerId);if(previous)drop(previous);if(peers.size>=(secure?12:4))return;
-   let peer;try{peer=makePeer();}catch{return;}
+   if(!remote){log?.finish(trace,'offer-error');return;}
+   const previous=peers.get(row.viewerId);if(previous)drop(previous,'replaced');
+   if(peers.size>=(secure?12:4)){log?.finish(trace,'limit');return;}
+   let peer;try{peer=makePeer();peer.trace=trace;}catch{log?.finish(trace,'browser-start');return;}
    Object.assign(peer,{id:row.connectionId,viewerId:row.viewerId,remoteLan:true});peers.set(row.viewerId,peer);
    peer.pc.ondatachannel=e=>{if(e.channel.label==='kcis-display'&&!peer.dc)attach(peer,e.channel);else e.channel.close();};
    try{
     await peer.pc.setRemoteDescription(remote);await peer.pc.setLocalDescription(await peer.pc.createAnswer());await gather(peer.pc);
     if(closed||peers.get(row.viewerId)!==peer)return;
-    const description=lanDescription(peer.pc.localDescription,secure&&row.connectionId.startsWith('v4_'));if(!description){drop(peer);return;}
+    const description=lanDescription(peer.pc.localDescription,secure&&row.connectionId.startsWith('v4_'));if(!description){drop(peer,'no-local-candidates');return;}
     peer.localLan=true;
     if(eager)void verifyRoute(peer);
     const accepted=await signal({action:'answer',viewerId:row.viewerId,connectionId:row.connectionId,source,description});
-    if(!accepted&&!(secure&&peer.hello&&api.allowed(row.viewerId)))drop(peer);
+    if(trace&&accepted)trace.answer=true;
+    if(!accepted&&!(secure&&peer.hello&&api.allowed(row.viewerId)))drop(peer,'firebase-write');
     else if(secure&&!peer.local)peer.created=Date.now();
-   }catch{drop(peer);}
+   }catch{drop(peer,'answer-error');}
   }
   async function offer(){
    const now=Date.now();
    if(closed||typeof PC!=='function'||busy||window.navigator?.onLine===false||viewerPeer||now<nextOfferAt)return;
    if(!eager&&!getBase()?.syncProtocol){if(viewerStep!=='club')viewerProgress('club');return;}
    busy=true;nextOfferAt=now+(eager?Math.min(4000,250*2**Math.min(attempts++,4)):Math.min(12000,2000*2**Math.min(attempts++,3)));let peer;const connectionId=(secure&&attempts%2===0?'v4_':'')+uid();
+   const trace=log?.begin(viewerId);
    let sending=false;
    viewerProgress('network');
    try{
-    peer=viewerPeer=makePeer();peer.id=connectionId;
+    peer=viewerPeer=makePeer();peer.trace=trace;peer.id=connectionId;
     attach(peer,peer.pc.createDataChannel('kcis-display',{ordered:true}));
     await peer.pc.setLocalDescription(await peer.pc.createOffer());await gather(peer.pc);
     if(closed||viewerPeer!==peer)return;
@@ -430,20 +519,22 @@
     peer.localLan=true;
     sending=true;viewerProgress('offer');
     if(!await signal({action:'offer',viewerId,connectionId,description})&&!(secure&&peer.answering))drop(peer,'firebase-write');
-    else if(viewerPeer===peer&&!peer.answering)viewerProgress('answer');
+    else {if(trace)trace.offer=true;if(viewerPeer===peer&&!peer.answering)viewerProgress('answer');}
    }catch{
     if(peer)drop(peer,sending?'firebase-write':'browser-start');
-    else viewerProgress(null,'browser-start');
+    else {log?.finish(trace,'browser-start');viewerProgress(null,'browser-start');}
    }finally{busy=false;if(eager&&!viewerPeer)scheduleOffer();}
   }
   try{if(BC){bc=new BC('kcis_dashboard_'+club);bc.onmessage=e=>{const msg=e.data;if(msg?.club!==club)return;if(role==='publisher'&&msg.kind==='hello'&&latest)post({kind:'frame',club,frame:latest});else if(role==='viewer'&&msg.kind==='frame'&&!viewerPeer?.local)received(msg.frame,'local');else peerMessage(msg,undefined);};}}catch{}
   if(PC&&api?.sendDashboardSignal){try{
-   if(role==='publisher')unsub=api.subscribeDashboardOffers(club,rows=>{for(const row of rows)void answer(row);},()=>{if(secure)for(const peer of [...peers.values()])drop(peer);});
+   if(role==='publisher')unsub=api.subscribeDashboardOffers(club,rows=>{for(const row of rows)void answer(row);},()=>{log?.fail();if(secure)for(const peer of [...peers.values()])drop(peer,'firebase-read');});
    else viewerUnsub=api.subscribeDashboardAnswer(club,viewerId,async row=>{
     const peer=viewerPeer;
     if(closed||!peer||row?.connectionId!==peer.id||!row.answer||peer.answering||peer.pc.remoteDescription)return;
+    if(peer.trace)peer.trace.offer=peer.trace.answer=true;
     const description=lanDescription(row.answer);
     if(!description||typeof row.source!=='string'||!/^[a-zA-Z0-9_-]{1,80}$/.test(row.source)){
+     if(peer.trace)peer.trace.note='unusable-answer';
      viewerProgress('answer','unusable-answer');return;
     }
     peer.source=row.source;peer.answering=true;peer.remoteLan=true;
@@ -451,8 +542,8 @@
     if(secure)peer.created=Date.now(); // Give ICE its own deadline after signalling.
     viewerProgress('channel');
     try{await peer.pc.setRemoteDescription(description);}catch{drop(peer,'answer-rejected');}
-   },()=>viewerProgress(null,'firebase-read'));
-  }catch{viewerProgress(null,'firebase-read');}}
+   },()=>{log?.fail();viewerProgress(null,'firebase-read');});
+  }catch{log?.fail();viewerProgress(null,'firebase-read');}}
   if(diagnosticAvailable)try{
    if(role==='publisher')diagnosticOff.push(api.subscribeDashboardDiagnostic(club,'presence',row=>{presence=row;report();}));
    diagnosticOff.push(api.subscribeDashboardDiagnostic(club,'probe',row=>{
@@ -532,7 +623,9 @@
   refresh();
   return {
    test,refresh,checkDirect,
-   revoke(id){const peer=peers.get(id);if(peer)drop(peer);},
+   diagnostics(id=viewerId){return log?.report(id);},
+   showDiagnostics(id=viewerId){log?.show(id);},
+   revoke(id){const peer=peers.get(id);if(peer)drop(peer,'revoked');if(secure&&!api.allowed(id))log.forget(id);},
    async testPeer(id){const peer=peers.get(id);if(probe||!peer?.local||peer.dc?.readyState!=='open')return null;return measure('direct',peer,()=>{});},
    sendMessage(data){
     if(!wurf||role!=='viewer'||!viewerDirect())return false;
@@ -552,7 +645,7 @@
      }else send(peer,latest);
     }
    },
-   close(){if(closed)return;closed=true;settleDirectCheck('unavailable');clearTimeout(retryTimer);clearInterval(interval);window.removeEventListener?.('online',resume);network?.removeEventListener?.('change',networkChanged);window.document?.removeEventListener?.('visibilitychange',visible);if(probe)settleProbe(probe.id,null);try{bc?.close();unsub?.();viewerUnsub?.();for(const off of diagnosticOff)off?.();}catch{}for(const peer of peers.values())closePeer(peer);if(viewerPeer)closePeer(viewerPeer);peers.clear();assembling.clear();acks.clear();}
+   close(){if(closed)return;closed=true;log?.close();settleDirectCheck('unavailable');clearTimeout(retryTimer);clearInterval(interval);window.removeEventListener?.('online',resume);network?.removeEventListener?.('change',networkChanged);window.document?.removeEventListener?.('visibilitychange',visible);if(probe)settleProbe(probe.id,null);try{bc?.close();unsub?.();viewerUnsub?.();for(const off of diagnosticOff)off?.();}catch{}for(const peer of peers.values())closePeer(peer);if(viewerPeer)closePeer(viewerPeer);peers.clear();assembling.clear();acks.clear();}
   };
  }
  window.KCDashboardLink=Object.freeze({create,project,reconcile,valid,lanDescription});
