@@ -153,39 +153,11 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
   await screens[0].reload();await screens[0].locator('.kc-access-gate').waitFor({state:'hidden'});
   assert.equal(await tablet.evaluate(()=>s.display.screens.length),2);
   const laptop=await screens[1].evaluate(()=>store.identity());
-  const local=await tablet.waitForFunction(id=>s.display.modeFor(id)==='direct',laptop,{timeout:12000}).then(()=>true,()=>false);
-  console.log('Laptop WebRTC (local runner)',local,'root listeners',await screens[1].evaluate(()=>liveCount));
-  if(local){
-   assert.equal(await screens[1].evaluate(()=>liveCount),0);
-   const result=await tablet.evaluate(id=>s.display.test(()=>{},id),laptop);
-   assert.equal(result.via,'webrtc');
-   // Reproduce step 6 with real ICE/DTLS/SCTP but no viewer route statistics.
-   await screens[1].evaluate(()=>{
-    window.emptyReports=0;
-    RTCPeerConnection.prototype.getStats=async()=>{window.emptyReports++;return new Map();};
-    if(window.RTCIceTransport)RTCIceTransport.prototype.getSelectedCandidatePair=()=>null;
-   });
-   await tablet.evaluate(id=>s.link.revoke(id),laptop);
-   await screens[1].waitForFunction(()=>window.emptyReports>0&&window.liveCount===0);
-   await tablet.waitForFunction(id=>s.display.modeFor(id)==='direct',laptop);
-   const reconnected=await tablet.evaluate(id=>s.display.test(()=>{},id),laptop);
-   assert.equal(reconnected.via,'webrtc');
-   console.log('V416 WebRTC after reconnect without viewer stats',reconnected.via);
-  }else assert.equal(await screens[1].evaluate(()=>liveCount),1);
-  assert(await tablet.evaluate(()=>document.documentElement.scrollWidth<=1033));
-  assert.equal(await viewer.locator('#kc-wlan-show').isVisible(),false);
-  for(const p of [tablet,screens[1],screens[0]]){
-   if(p===tablet)await p.locator('#devices article').filter({has:p.locator('h3',{hasText:/^laptop ·/})}).getByText('WLAN-Diagnose').click();
-   else {await p.locator('.dashboard-footer summary').click();await p.locator('#kc-wlan-show').click();}
-   const panel=p.locator('.kc-wlan');
-   const report=await panel.locator('textarea').inputValue();
-   assert.match(report,/WLAN-Diagnose/);assert(!report.includes(laptop));
-   assert(await panel.locator('section').evaluate(el=>el.scrollWidth<=el.clientWidth));
-   await panel.getByText('Aktualisieren',{exact:true}).click();
-   await panel.getByText('Diagnose kopieren').click();
-   await panel.getByText(/kopiert|markiert/).waitFor();
-   await panel.getByText('Schließen',{exact:true}).click();
-  }
+  await tablet.waitForFunction(id=>s.display.modeFor(id)==='firebase',laptop);
+  assert.equal(await screens[1].evaluate(()=>liveCount),1);
+  assert.equal(await tablet.evaluate(()=>!!s.link),false);
+  for(const p of [...screens,viewer])assert.equal(await p.locator('#kc-wlan-show').isVisible(),false);
+  assert.equal(await tablet.getByText('WLAN-Diagnose').count(),0);
   await tablet.getByRole('button',{name:'Entfernen',exact:true}).click();
   await viewer.getByText(/Zuschauerzugang wurde beendet/).waitFor();
   await tablet.evaluate(id=>store.change('testclub',s.display.evening,id,'revoke'),laptop);

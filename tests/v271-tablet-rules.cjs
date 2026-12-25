@@ -87,3 +87,35 @@ test('the real tablet SDK commits saved V269/V270 batches with active station pr
   assert.equal((await firestore.getDocFromServer(target)).data().syncRevision,1808);
  }finally{await env.cleanup();}
 });
+
+test('calendar-only timeout is atomic, keeps other data and requires the original receipt', {skip:!process.env.FIRESTORE_EMULATOR_HOST||process.env.KC_RULESET!=='firebase/dashboard.rules'},async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-kcis-station',firestore:{rules:read('firebase/dashboard.rules')}});
+ try{
+  const c='calendar419',state='clubs/'+c+'/state/current',evening='2026-12-25T10:58:06.297Z';
+  const base={syncInitialized:true,syncProtocol:1,syncRevision:17549,tabletSequence:20516,currentEveningStartedAt:evening,
+    persons:[{name:'Test',drinks:{beer:3}}],calendarRevision:119,clubCalendarData:{calendarRevision:119,clubTermine:[]}};
+  await env.withSecurityRulesDisabled(async ctx=>{
+   const db=ctx.firestore();
+   await firestore.setDoc(firestore.doc(db,'screenOperators','operator'),{clubs:[c]});
+   await firestore.setDoc(firestore.doc(db,state),base);
+  });
+  const db=env.authenticatedContext('operator',{kcOperator:true}).firestore(),api=tabletApi(db);
+  const {syncProtocol,syncRevision,...data}=base;
+  const batch={baseSequence:20516,baseRevision:17549,sequence:20517,opId:'sync_test419',expectedEvening:evening,documents:[],
+    state:{...data,tabletSequence:20517,calendarRevision:120,clubCalendarData:{calendarRevision:120,clubTermine:[]}}};
+  const ctx={method:'commitTabletBatch',opId:batch.opId,eveningStartedAt:evening};
+  for(const unsafe of [{baseRevision:0},{documents:[{}]},{state:{...batch.state,persons:[]}}]){
+   assert.equal(await api.reconcileTabletTimeout(c,{...batch,...unsafe},ctx),null);
+  }
+  assert.equal((await api.readTabletDocument(c,state)).tabletSequence,20516);
+  const receipt={sequence:20517,revision:17550};
+  assert.deepEqual(await api.reconcileTabletTimeout(c,batch,ctx),receipt);
+  assert.deepEqual(await api.commitTabletBatch(c,batch,ctx),receipt);
+  assert.deepEqual(await api.reconcileTabletTimeout(c,batch,ctx),receipt);
+  assert.equal(await api.reconcileTabletTimeout(c,{...batch,opId:'sync_other'},{}),null);
+  const saved=await api.readTabletDocument(c,state);
+  assert.deepEqual(saved.persons,base.persons);
+  assert.equal(saved.syncRevision,17550);
+  assert.equal(saved.clubCalendarData.calendarRevision,120);
+ }finally{await env.cleanup();}
+});

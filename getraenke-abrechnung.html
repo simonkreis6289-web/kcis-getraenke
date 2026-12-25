@@ -1610,7 +1610,7 @@
         <button type="button" class="secondary-btn" id="kc-wurf-open-login" hidden
                 onclick="showSideTab('verwaltung','einstellungen');document.getElementById('kc-operator').focus()">Zur Spielleitungs-Anmeldung</button>
         <div id="kc-wurf-management" hidden>
-          <label><input id="kc-wurf-enabled" type="checkbox"> KC Wurf im WLAN zulassen</label>
+          <label><input id="kc-wurf-enabled" type="checkbox"> KC Wurf über Firebase zulassen</label>
           <p>Letzter Kontakt <strong id="kc-wurf-last">—</strong></p>
           <div class="station-actions">
             <button class="primary-btn" type="button" id="kc-wurf-pair">Wurfgerät verbinden</button>
@@ -2601,17 +2601,16 @@
 <script src="js/seasonal-weather.js?v=20261218-v407"></script>
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
 <script src="js/seasonal-settings.js?v=20261218-v407"></script>
-<script src="js/dashboard-access.js?v=20261224-v414"></script>
-<script src="js/dashboard-admin.js?v=20261225-v417"></script>
+<script src="js/dashboard-access.js?v=20261225-v419"></script>
+<script src="js/dashboard-link.js?v=20261225-v417"></script>
+<script src="js/dashboard-admin.js?v=20261225-v419"></script>
 <script src="js/dashboard-layout.js?v=20261223-v413"></script>
-<script src="js/main-release.js?v=20261225-v418"></script>
+<script src="js/main-release.js?v=20261225-v419"></script>
 <script src="js/vendor/lz-string.min.js?v=20261216-v397"></script>
 <script src="js/local-store.js?v=20261216-v397"></script>
 <script src="js/state.js?v=20261216-v397"></script>
 <script src="js/shared-clock.js?v=20261223-v413"></script>
 <script src="js/game-stopwatch.js?v=20261216-v397"></script>
-<script src="js/dashboard-link.js?v=20261225-v417"></script>
-<script src="js/wurf-link.js?v=20261216-v397"></script>
 <script src="js/kranz-policy.js?v=20261218-v408"></script>
 <script src="js/player-colors.js?v=20261216-v397"></script>
 <script src="js/player-names.js?v=20261216-v397"></script>
@@ -2694,7 +2693,7 @@
 <script src="js/shared-sync-core.js?v=20261218-v410"></script>
 <script src="js/hotfix-recovery.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/evening-logbook.css?v=20261216-v397"><script src="js/evening-logbook.js?v=20261216-v397"></script><script src="js/evening-logbook-app.js?v=20261223-v413"></script>
-<script src="js/shared-sync-transport.js?v=20261216-v397"></script>
+<script src="js/shared-sync-transport.js?v=20261225-v419"></script>
 <script src="js/kranz-ui.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/station-booking-toast.css?v=20261223-v413">
 <link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261223-v413"></script>
@@ -2705,7 +2704,7 @@
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <script src="js/wurf-core.js?v=20261218-v408"></script>
 <script src="js/wurf-app.js?v=20261223-v413"></script>
-<script src="js/tablet-sync.js?v=20261225-v418"></script>
+<script src="js/tablet-sync.js?v=20261225-v419"></script>
 <script src="js/game-stopwatch-app.js?v=20261223-v413"></script>
 <script src="js/shared-sync-app.js?v=20261223-v413"></script>
 <script>
@@ -2716,11 +2715,11 @@
 </script>
 <script
   type="module"
-  src="js/firebase.js?v=20261223-v413"
+  src="js/firebase.js?v=20261225-v419"
 ></script>
 <script type="module">
-  import('./js/firebase.js?v=20261223-v413')
-    .then(() => import('./js/station-admin.js?v=20261223-v413')).catch(() => {
+  import('./js/firebase.js?v=20261225-v419')
+    .then(() => import('./js/station-admin.js?v=20261225-v419')).catch(() => {
     const message='Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.';
     for(const id of ['kc-operator-status','kc-operator-badge-status','kc-station-status','kc-wurf-status'])document.getElementById(id).textContent=message;
     for(const id of ['kc-operator','kc-operator-badge','kc-operator-status'])document.getElementById(id).dataset.state='error';

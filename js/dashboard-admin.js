@@ -85,7 +85,6 @@
    const item=node('article');item.append(node('h3',d.name+' · '+d.type),node('strong',mode==='direct'?'Direkt verbunden':mode==='firebase'?'Über Firebase':'Nicht verbunden',mode),
     node('p','Freigabe aktiv · Gekoppelt am '+display(d.paired)),node('p','Letzte Verbindung '+display(contact?.since)+' · Letzter Kontakt '+display(contact?.at)),
     button('Prüfen',async()=>{const r=await a.test(()=>{},d.uid);message(r?Math.round(r.ms)+' ms · '+r.via:'Keine Antwort',r?'success':'error');}),
-    button('WLAN-Diagnose',()=>a.diagnose(d.uid)),
     button('Umbenennen',()=>edit(a,d,true)),button('Austauschen',()=>edit(a,d)),
     button('Widerrufen',async()=>{if(confirm('Freigabe für '+d.name+' wirklich entziehen?'))await a.store.change(a.club,a.evening,d.uid,'revoke');},'no'));
    grid.append(item);
@@ -128,7 +127,6 @@
   let seen=new Set(),pendingProbe=null,retryAfter=0,sendAfter=0;
   const a=active={store,club:c,clubName,ready:false,screens:[],contacts:[],rows:[],gate:null,waiting:[],online:[],ended:[],away:[],
    label:'Kein Dashboard verbunden',mode:'disconnected',evening:'',close,confirm,authorize,test,
-   diagnose(uid){s.link?.showDiagnostics?.(uid);},
    modeFor(uid){
     if(!s.directConflict&&s.linkStatus?.devices?.includes(uid))return 'direct';
     const contact=a.contacts.find(x=>x.uid===uid);
@@ -240,15 +238,9 @@
    stop();
    if(!operatorId||closed)return;
    const token=epoch,guard=fn=>v=>{if(token===epoch&&!closed)fn(v);},error=guard(fault);
-   const allowed=uid=>token===epoch&&!closed&&a.screens.some(d=>d.uid===uid);
    offs.push(store.watchScreens(c,guard(rows=>{
     a.ready=true;a.error='';
-    const old=a.screens;a.screens=rows.filter(r=>r.active);
-    for(const d of old)if(!allowed(d.uid))s.link?.revoke?.(d.uid);
-    if(!s.link){
-     s.link=window.KCDashboardLink.create({role:'publisher',club:c,api:store.signalling('',allowed),eager:true,getBase:()=>s.root,
-      onStatus:guard(v=>{s.linkStatus=v;refresh();})});publish();
-    }
+    a.screens=rows.filter(r=>r.active);
     sync();refresh(true);
    }),error));
    offs.push(store.watchStatus(c,guard(rows=>{a.contacts=rows;pendingProbe?.(rows);refresh(true);}),error));

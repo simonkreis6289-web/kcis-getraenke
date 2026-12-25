@@ -314,7 +314,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/game-overview.css?v=20261216-v397"><script src="js/game-overview.js?v=20261216-v397"></script><script src="js/dashboard-carousel.js?v=20261216-v397"></script>
 <script src="js/table-alignment.js?v=20261216-v397"></script>
 <script src="js/shared-sync-core.js?v=20261218-v410"></script>
-<script src="js/shared-sync-transport.js?v=20261216-v397"></script>
+<script src="js/shared-sync-transport.js?v=20261225-v419"></script>
 <script src="js/dashboard-toast-stack.js?v=20261216-v397"></script>
 <script src="js/football-live.js?v=20261216-v397"></script>
 <script src="js/game-results.js?v=20261216-v397"></script>
@@ -330,11 +330,11 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261225-v418"></script>
-<script src="js/dashboard-access.js?v=20261224-v414"></script>
-<script src="js/dashboard-viewer.js?v=20261223-v413"></script>
+<script src="js/dashboard-release.js?v=20261225-v419"></script>
+<script src="js/dashboard-access.js?v=20261225-v419"></script>
+<script src="js/dashboard-viewer.js?v=20261225-v419"></script>
 <script type="module">
-import './js/firebase.js?v=20261223-v413';
+import './js/firebase.js?v=20261225-v419';
 const api=window.firestoreApi;
 const tresorPlayback=window.KCTresorPlayback?.create();
 document.addEventListener('visibilitychange',()=>{if(document.getElementById('game-body'))paintGame();});
@@ -1562,12 +1562,8 @@ async function pollState(epoch,refresh=false){
 }
 function connect(id,name,permission=null){
  unsubscribe();access=permission;
- tvLinkCheck.hidden=!!access?.guest;
- const diagnosticButton=$('kc-wlan-show');
- if(diagnosticButton){
-  diagnosticButton.hidden=!access||!!access.guest;
-  diagnosticButton.onclick=()=>{if(access&&!access.guest)dashboardLink?.showDiagnostics?.();};
- }
+ tvLinkCheck.hidden=true;
+ $('kc-wlan-show').hidden=true;
  if(access?.guest){document.body.classList.add('kc-guest');$('game-select').hidden=true;$('game-select').value='auto';}
  lastRootReceived=0;const epoch=connectionEpoch;clubId=id;channelStatus();
  if(!access)try{localStorage.setItem('kc_dashboard_club',JSON.stringify({id,name:name||id}));}catch{}
@@ -1618,32 +1614,6 @@ function connect(id,name,permission=null){
   if(firstSnapshot)received('live');try{paint()}catch(e){fail('Personenanzeige',e)}
  },e=>console.warn('Live-Personen',e))}catch(e){console.warn(e)}
  }
- if(!access?.guest)dashboardLink=window.KCDashboardLink?.create({role:'viewer',club:id,api:access?.transport||api,eager:true,getBase:()=>confirmedState,onFrame:(frame,via)=>{if(epoch===connectionEpoch)acceptDirect(frame,via);},onStatus:link=>{
-  if(epoch!==connectionEpoch)return;
-  const direct=link.direct&&(!access||acceptedDirect);
-  if(tvDirect===direct)return;
-  tvDirect=direct;
-  if(access){
-   access.onMode(tvDirect);
-   if(tvDirect){
-    cloudGeneration++;unsub?.();unsub=null;
-    clearTimeout(rootReconnectTimer);rootReconnectTimer=null;received('local');
-   }else{
-    acceptedDirect=false;lastDirect=null;firstSnapshot=false;connectStarted=Date.now();
-    status('Direktverbindung unterbrochen · Firebase wird geprüft',false,true);
-    attachRoot();
-   }
-   return;
-  }
-  if(tvDirect)received('local');
-  else{
-   lastDirect=null;directFrame=null;
-   if(confirmedState){state=confirmedState;window.KCSharedClock?.followTablet?.(state.tabletClock);paint();}
-   if(navigator.onLine&&lastRootReceived&&Date.now()-lastRootReceived<45000)received('live');
-   else status(directFrame?'Direktverbindung unterbrochen · Vorschau unbestätigt':'Direktverbindung unterbrochen · Firebase wird geprüft');
-  }
-  if(!tvDirect&&navigator.onLine)void pollState(epoch,true);
- }});
  fallbackTimer=setInterval(()=>{
   if(epoch!==connectionEpoch)return;
   if(!navigator.onLine){status(tvDirect?'Tablet direkt · Firebase offline':'Keine Internetverbindung');return}
