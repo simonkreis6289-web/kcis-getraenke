@@ -41,21 +41,39 @@
   }
   return address.includes(':')&&/^(?:f[cd][a-f0-9]{2}|fe[89ab][a-f0-9]):/i.test(address);
  }
- function lanDescription(description){
+ function lanDescription(description,preferV4=false){
   const lines=description?.sdp?.split(/\r?\n/);
   if(!lines)return null;
+  // Retry with private IPv4 when both address families are advertised.
+  // Never discard the only usable route (including mDNS-only browsers).
+  const v4=preferV4&&lines.some(line=>{
+   const parts=line.trim().split(/\s+/);
+   return line.startsWith('a=candidate:')&&parts[6]==='typ'&&parts[7]==='host'&&
+    parts[2].toLowerCase()==='udp'&&/^\d+\./.test(parts[4])&&localAddress(parts[4]);
+  });
   let count=0;
   const sdp=lines.filter(line=>{
    if(!line.startsWith('a=candidate:'))return !line.startsWith('a=remote-candidates:');
    const candidate=line.trim().split(/\s+/);
-   const allowed=candidate[6]==='typ'&&candidate[7]==='host'&&localAddress(candidate[4]||'');
+   const allowed=candidate[6]==='typ'&&candidate[7]==='host'&&localAddress(candidate[4]||'')&&(!v4||/^\d+\./.test(candidate[4]));
    if(allowed)count++;
    return allowed;
   }).join('\r\n');
   return count?{type:description.type,sdp}:null;
  }
  async function route(pc,{allowPeerReflexive=false}={}){
-  if(typeof pc?.getStats!=='function')return 'unknown';
+  // Some engines expose the selected ICE pair before the stats report is populated.
+  let native='unknown';
+  if(allowPeerReflexive)try{
+   const pair=pc.sctp?.transport?.iceTransport?.getSelectedCandidatePair?.();
+   if(pair?.local&&pair.remote){
+    const ends=[pair.local,pair.remote];
+    if(ends.some(c=>c.type==='relay'))return 'relay';
+    if(ends.some(c=>c.address&&!localAddress(c.address)))return 'public';
+    if(ends.every(c=>(c.type==='host'||c.type==='prflx')&&localAddress(c.address||'')))native='local';
+   }
+  }catch{}
+  if(typeof pc?.getStats!=='function')return native;
   try{
    const stats=await pc.getStats();let selected=null,nominated=null;
    stats.forEach(row=>{
@@ -71,8 +89,10 @@
    // Accept this only for the dashboard and only with two explicit LAN addresses.
    if(allowPeerReflexive&&[local,remote].every(type=>type==='host'||type==='prflx')&&
       [a,b].every(candidate=>localAddress(candidate.address||candidate.ip||'')))return 'local';
-   return local&&remote?'peer':'unknown';
-  }catch{return 'unknown';}
+   if([a,b].some(c=>c&&(c.address||c.ip)&&!localAddress(c.address||c.ip)))return 'public';
+   if([local,remote].some(t=>t&&t!=='host'&&t!=='prflx'))return 'peer';
+   return native;
+  }catch{return native;}
  }
  function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,projectState=project,eager=false}){
   const secure=!wurf&&!!api?.secure;
@@ -267,6 +287,11 @@
   function hello(peer){channelSend(peer,{kind:'hello',club,connectionId:peer.id,viewerId,...(eager?{avatarCache:!peer.avatarCacheDisabled}:{})});}
   function drop(peer,issue){
    const wasLocal=peer.local,wasViewer=peer===viewerPeer;
+   if(secure&&wasViewer&&peer.answering&&!peer.local&&['attempt-timeout','ice-failed','channel-closed'].includes(issue)){
+    if(viewerStep==='route')issue='route-unconfirmed';
+    else if(peer.iceReady)issue='transport-closed';
+    else issue=peer.mdns?'ice-mdns':'ice-unreachable';
+   }
    if(peer===viewerPeer){
     if(issue)viewerProgress(null,issue);
     viewerPeer=null;lastViaPeer=false;
@@ -281,6 +306,7 @@
    dc.onmessage=e=>input(e.data,peer);
    dc.onopen=()=>{void verifyRoute(peer);};
    dc.onclose=()=>drop(peer,'channel-closed');
+   if(secure&&dc.readyState==='open')void verifyRoute(peer);
    dc.onbufferedamountlow=()=>{if(peer.pending){const next=peer.pending;peer.pending=null;send(peer,next);}};
   }
   async function verifyRoute(peer){
@@ -307,6 +333,7 @@
   function makePeer(){
    const pc=new PC({iceServers:[]}),peer={pc,dc:null,pending:null,created:Date.now()};
    const check=()=>{
+    if(['connected','completed'].includes(pc.iceConnectionState)||pc.connectionState==='connected')peer.iceReady=true;
     const ended=eager?['failed','closed','disconnected']:['failed','closed'];
     if(ended.includes(pc.connectionState)||ended.includes(pc.iceConnectionState))drop(peer,'ice-failed');
     else if(eager)void verifyRoute(peer);
@@ -338,17 +365,19 @@
    try{
     await peer.pc.setRemoteDescription(remote);await peer.pc.setLocalDescription(await peer.pc.createAnswer());await gather(peer.pc);
     if(closed||peers.get(row.viewerId)!==peer)return;
-    const description=lanDescription(peer.pc.localDescription);if(!description){drop(peer);return;}
+    const description=lanDescription(peer.pc.localDescription,secure&&row.connectionId.startsWith('v4_'));if(!description){drop(peer);return;}
     peer.localLan=true;
     if(eager)void verifyRoute(peer);
-    if(!await signal({action:'answer',viewerId:row.viewerId,connectionId:row.connectionId,source,description}))drop(peer);
+    const accepted=await signal({action:'answer',viewerId:row.viewerId,connectionId:row.connectionId,source,description});
+    if(!accepted&&!(secure&&peer.hello&&api.allowed(row.viewerId)))drop(peer);
+    else if(secure&&!peer.local)peer.created=Date.now();
    }catch{drop(peer);}
   }
   async function offer(){
    const now=Date.now();
    if(closed||typeof PC!=='function'||busy||window.navigator?.onLine===false||viewerPeer||now<nextOfferAt)return;
    if(!eager&&!getBase()?.syncProtocol){if(viewerStep!=='club')viewerProgress('club');return;}
-   busy=true;nextOfferAt=now+(eager?Math.min(4000,250*2**Math.min(attempts++,4)):Math.min(12000,2000*2**Math.min(attempts++,3)));let peer;const connectionId=uid();
+   busy=true;nextOfferAt=now+(eager?Math.min(4000,250*2**Math.min(attempts++,4)):Math.min(12000,2000*2**Math.min(attempts++,3)));let peer;const connectionId=(secure&&attempts%2===0?'v4_':'')+uid();
    let sending=false;
    viewerProgress('network');
    try{
@@ -356,11 +385,11 @@
     attach(peer,peer.pc.createDataChannel('kcis-display',{ordered:true}));
     await peer.pc.setLocalDescription(await peer.pc.createOffer());await gather(peer.pc);
     if(closed||viewerPeer!==peer)return;
-    const description=lanDescription(peer.pc.localDescription);
+    const description=lanDescription(peer.pc.localDescription,connectionId.startsWith('v4_'));
     if(!description){drop(peer,'no-local-candidates');return;}
     peer.localLan=true;
     sending=true;viewerProgress('offer');
-    if(!await signal({action:'offer',viewerId,connectionId,description}))drop(peer,'firebase-write');
+    if(!await signal({action:'offer',viewerId,connectionId,description})&&!(secure&&peer.answering))drop(peer,'firebase-write');
     else if(viewerPeer===peer&&!peer.answering)viewerProgress('answer');
    }catch{
     if(peer)drop(peer,sending?'firebase-write':'browser-start');
@@ -378,6 +407,8 @@
      viewerProgress('answer','unusable-answer');return;
     }
     peer.source=row.source;peer.answering=true;peer.remoteLan=true;
+    peer.mdns=/^a=candidate:.*\.local\s/im.test(description.sdp+'\n'+peer.pc.localDescription?.sdp);
+    if(secure)peer.created=Date.now(); // Give ICE its own deadline after signalling.
     viewerProgress('channel');
     try{await peer.pc.setRemoteDescription(description);}catch{drop(peer,'answer-rejected');}
    },()=>viewerProgress(null,'firebase-read'));
@@ -433,11 +464,11 @@
    // Bandwidth changes alone need not interrupt a healthy local path.
    if(secure){
     for(const peer of [...peers.values(),...(viewerPeer?[viewerPeer]:[])]){
-     if(!peer.local||Date.now()-peer.heard>3500)drop(peer,'network-change');
+     if(Date.now()-(peer.heard||peer.created)>(peer.local?6500:12000))drop(peer,'network-change');
      else void verifyRoute(peer);
     }
    }
-   resume();
+   if(!viewerPeer)resume();
   }
   const network=window.navigator?.connection;
   window.addEventListener?.('online',resume);network?.addEventListener?.('change',networkChanged);

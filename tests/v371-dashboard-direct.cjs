@@ -4,7 +4,7 @@ const evening='2026-12-09T19:00:00Z',tick=()=>new Promise(resolve=>setImmediate(
 async function settle(){for(let i=0;i<20;i++)await tick();}
 
 // Intervals are deliberately never fired: opening a channel must be event driven.
-function peers({secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
+function peers({nativePair,secure=false,holdPublisher=false,routeType='host',remoteAddress='192.168.1.6'}={}){
  const pcs=new Map(),intervals=new Set(),messages=[],signals=[],statuses=[],frames=[];
  let id=0,offers,answers,record,releaseRoute,holdAcks=false;const pendingAcks=[];
  class Channel{
@@ -17,7 +17,7 @@ function peers({secure=false,holdPublisher=false,routeType='host',remoteAddress=
   close(){if(this.readyState==='closed')return;this.readyState='closed';this.onclose?.();}
  }
  class Peer{
-  constructor(){this.id=String(++id);pcs.set(this.id,this);this.iceGatheringState='complete';this.connectionState='new';}
+  constructor(){if(nativePair)this.sctp={transport:{iceTransport:{getSelectedCandidatePair:()=>nativePair}}};this.id=String(++id);pcs.set(this.id,this);this.iceGatheringState='complete';this.connectionState='new';}
   createDataChannel(){return this.channel=new Channel();}
   sdp(){return this.id+'\r\na=candidate:1 1 udp 1 192.168.1.5 47700 typ host\r\n';}
   async createOffer(){return {type:'offer',sdp:this.sdp()};}
@@ -328,4 +328,35 @@ test('a late receipt after LAN loss does not replay the preview or regress its s
  d.receive({...shot,syncRevision:2,syncOperation:'save_1'});
  assert.equal(d.c.paints,paints);assert.equal(d.run('confirmedState.syncRevision'),2);
  d.c.window.dashboardTest.unsubscribe();
+});
+
+test('V415 bandwidth notifications during route verification keep the authorized handshake alive',async()=>{
+ const p=peers({secure:true,holdPublisher:true});
+ try{
+  p.publisher.publish(root(),1,evening);await settle();
+  p.window.navigator.connection.dispatchEvent(new Event('change'));
+  p.release();await settle();
+  assert.equal(p.frames.at(-1)?.sequence,1);
+  assert.deepEqual(p.statuses.at(-1).devices,['device']);
+  assert.equal(p.signals.length,2);
+ }finally{p.close();}
+});
+test('V415 alternate offer keeps a private IPv4 route or the sole mDNS option, never a relay',()=>{
+ const win={};new Function('window',read('js/dashboard-link.js'))(win);
+ const describe=ips=>win.KCDashboardLink.lanDescription({type:'offer',sdp:ips.map(ip=>'a=candidate:1 1 udp 1 '+ip+' 12345 typ host').join('\r\n')},true);
+ assert.match(describe(['a.local']).sdp,/a\.local/);
+ assert.match(describe(['fd00::1']).sdp,/fd00/);
+ const mixed=describe(['192.168.1.1','fd00::1','203.0.113.1','a.local']);
+ assert.match(mixed.sdp,/192\.168/);assert.doesNotMatch(mixed.sdp,/fd00|203\.0|a\.local/);
+ assert.equal(describe(['203.0.113.1']),null);
+});
+test('V415 verified selected ICE pair supplements redacted statistics and rejects public or relayed paths',async()=>{
+ for(const [type,address,expected] of [['prflx','10.0.0.5',true],['prflx','203.0.113.5',false],['relay','10.0.0.5',false],['prflx','',false]]){
+  const nativePair={local:{type:'host',address:'10.0.0.4'},remote:{type,address}};
+  const p=peers({secure:true,nativePair,routeType:'prflx',remoteAddress:''});
+  try{
+   p.publisher.publish(root(),1,evening);await settle();
+   assert.equal(p.frames.length>0,expected);
+  }finally{p.close();}
+ }
 });
