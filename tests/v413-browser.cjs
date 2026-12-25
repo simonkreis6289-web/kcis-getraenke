@@ -175,7 +175,7 @@ test('real Chromium and local Firestore: tablet queue, two anonymous screens, fu
   assert(await tablet.evaluate(()=>document.documentElement.scrollWidth<=1033));
   assert.equal(await viewer.locator('#kc-wlan-show').isVisible(),false);
   for(const p of [tablet,screens[1],screens[0]]){
-   if(p===tablet)await p.locator('#devices article').filter({hasText:'laptop'}).getByText('WLAN-Diagnose').click();
+   if(p===tablet)await p.locator('#devices article').filter({has:p.locator('h3',{hasText:/^laptop ·/})}).getByText('WLAN-Diagnose').click();
    else {await p.locator('.dashboard-footer summary').click();await p.locator('#kc-wlan-show').click();}
    const panel=p.locator('.kc-wlan');
    const report=await panel.locator('textarea').inputValue();
