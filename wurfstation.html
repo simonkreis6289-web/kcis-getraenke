@@ -5,17 +5,17 @@
  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
  <meta name="theme-color" content="#101f37">
  <title>KC Wurfstation</title>
- <link rel="icon" href="wurf-icon-192.png">
- <link rel="apple-touch-icon" href="wurf-icon-192.png">
- <link rel="manifest" href="wurfstation.webmanifest?v=20261209-v370">
+ <link rel="icon" href="wurf-icon-192.png?v=421">
+ <link rel="apple-touch-icon" href="wurf-icon-192.png?v=421">
+ <link rel="manifest" href="wurfstation.webmanifest?v=20261226-v421">
  <link rel="stylesheet" href="css/station.css?v=20261209-v370">
  <link rel="stylesheet" href="css/game-inputs.css?v=20261209-v370">
  <link rel="stylesheet" href="css/club-games.css?v=20261209-v370">
  <link rel="stylesheet" href="css/wurfstation.css?v=20261209-v370">
-</head>
+<script src="js/firebase-usage.js?v=421"></script></head>
 <body class="station wurf-station">
  <header class="station-header">
-  <img src="wurf-icon-192.png" width="46" height="46" alt="">
+  <img src="wurf-icon-192.png?v=421" width="46" height="46" alt="">
   <div><p>KC Invaliden Schwadron</p><h1>Wurfstation</h1></div>
  </header>
  <main id="station-main">
@@ -42,11 +42,11 @@
  <script src="js/games/extra-core.js?v=20261209-v370"></script>
  <script src="js/games/sechstage-core.js?v=20261216-v400"></script>
  <script src="js/games/table-games-core.js?v=20261217-v403"></script>
- <script src="js/dashboard-link.js?v=20261209-v370"></script>
+ <script src="js/dashboard-link.js?v=20261226-v421"></script>
  <script src="js/wurf-link.js?v=20261209-v370"></script>
  <script src="js/wurf-core.js?v=20261218-v408"></script>
  <script type="module">
-  import './js/firebase.js?v=20261218-v408';
+  import './js/firebase.js?v=20261226-v421';
   import {startWurfStation} from './js/wurf-station.js?v=20261217-v403';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
   startWurfStation().catch(error=>{

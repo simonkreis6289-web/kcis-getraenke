@@ -14,7 +14,7 @@ import {
   query,
   where,
   runTransaction
-} from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+} from "./firebase-sdk.js";
 
 
 const firebaseConfig = {

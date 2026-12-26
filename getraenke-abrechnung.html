@@ -157,7 +157,7 @@
   <script defer src="js/tablet-workspace.js?v=20261216-v397"></script>
 <link rel="stylesheet" href="css/seasonal.css?v=20261218-v407">
 <link rel="stylesheet" href="css/penalty-settings.css?v=20261218-v410">
-</head>
+<link rel="stylesheet" href="css/firebase-usage.css?v=421"><script src="js/firebase-usage.js?v=421"></script><script src="js/firebase-usage-ui.js?v=421"></script></head>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
@@ -1577,8 +1577,9 @@
           <div class="drinks-table-wrap" id="personal-throws-live"></div>
           <p class="stats-help">Es werden ausschließlich Würfe mit eindeutiger Spielerzuordnung berücksichtigt. Teamwürfe ohne festen Werfer sind nicht enthalten.</p>
           </section></div></div>
-<div id="main-verwaltung" class="main-panel hidden"><nav class="kc-admin-tabs" aria-label="Verwaltung"><button type="button" class="kc-admin-tab" data-kc-tab="spiele" onclick="showSideTab('verwaltung','spiele',this)">🎲 Spiele & Rundengründe</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkepreise" onclick="showSideTab('verwaltung','getraenkepreise',this)">🍺 Getränkepreise</button><button type="button" class="kc-admin-tab" data-kc-tab="strafpreise" onclick="showSideTab('verwaltung','strafpreise',this)">🚨 Strafpreise</button><button type="button" class="kc-admin-tab" data-kc-tab="termingruende" onclick="showSideTab('verwaltung','termingruende',this)">📅 Termingründe</button><button type="button" class="kc-admin-tab" data-kc-tab="termine" onclick="showSideTab('verwaltung','termine',this)">🗓️ Termine</button><button type="button" class="kc-admin-tab" data-kc-tab="einstellungen" onclick="showSideTab('verwaltung','einstellungen',this)">⚙️ Einstellungen</button><button type="button" class="kc-admin-tab" data-kc-tab="notizen" onclick="showSideTab('verwaltung','notizen',this)">📝 Notizen</button><button type="button" class="kc-admin-tab" data-kc-tab="dashboard" onclick="showSideTab('verwaltung','dashboard',this)">🖥️ Dashboard</button><button type="button" class="kc-admin-tab" data-kc-tab="info" onclick="showSideTab('verwaltung','info',this)">📄 Vereinsdokumente</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkestation" onclick="showSideTab('verwaltung','getraenkestation',this)">🍺 Getränkestation</button><button type="button" class="kc-admin-tab" data-kc-tab="wurfstation" onclick="showSideTab('verwaltung','wurfstation',this)">🎳 Wurfstation</button></nav><div id="tab-kataloge"><div class="section-title">📚 Kataloge & Preise</div><p>Wähle oben einen Reiter, um Spiele, Preise und Termine zu bearbeiten.</p></div>
-      <section id="tab-getraenkestation" class="hidden kc-station-admin">
+<div id="main-verwaltung" class="main-panel hidden"><nav class="kc-admin-tabs" aria-label="Verwaltung"><button type="button" class="kc-admin-tab" data-kc-tab="spiele" onclick="showSideTab('verwaltung','spiele',this)">🎲 Spiele & Rundengründe</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkepreise" onclick="showSideTab('verwaltung','getraenkepreise',this)">🍺 Getränkepreise</button><button type="button" class="kc-admin-tab" data-kc-tab="strafpreise" onclick="showSideTab('verwaltung','strafpreise',this)">🚨 Strafpreise</button><button type="button" class="kc-admin-tab" data-kc-tab="termingruende" onclick="showSideTab('verwaltung','termingruende',this)">📅 Termingründe</button><button type="button" class="kc-admin-tab" data-kc-tab="termine" onclick="showSideTab('verwaltung','termine',this)">🗓️ Termine</button><button type="button" class="kc-admin-tab" data-kc-tab="einstellungen" onclick="showSideTab('verwaltung','einstellungen',this)">⚙️ Einstellungen</button><button type="button" class="kc-admin-tab" data-kc-tab="notizen" onclick="showSideTab('verwaltung','notizen',this)">📝 Notizen</button><button type="button" class="kc-admin-tab" data-kc-tab="dashboard" onclick="showSideTab('verwaltung','dashboard',this)">🖥️ Dashboard</button><button type="button" class="kc-admin-tab" data-kc-tab="info" onclick="showSideTab('verwaltung','info',this)">📄 Vereinsdokumente</button><button type="button" class="kc-admin-tab" data-kc-tab="getraenkestation" onclick="showSideTab('verwaltung','getraenkestation',this)">🍺 Getränkestation</button><button type="button" class="kc-admin-tab" data-kc-tab="wurfstation" onclick="showSideTab('verwaltung','wurfstation',this)">🎳 Wurfstation</button><button type="button" class="kc-admin-tab" data-kc-tab="firebase-diagnose" onclick="showSideTab('verwaltung','firebase-diagnose',this)">Firebase-Diagnose</button></nav><div id="tab-kataloge"><div class="section-title">📚 Kataloge & Preise</div><p>Wähle oben einen Reiter, um Spiele, Preise und Termine zu bearbeiten.</p></div>
+      <section id="tab-firebase-diagnose" class="hidden"><h2>Firebase-Diagnose</h2><p data-usage-device></p><p data-usage-reset></p><p>Die Messung erfasst ausschließlich lokal sichtbare SDK-Aktivität. Serverinterne Lesevorgänge, andere Geräte und tatsächliche Kontingentabrechnung sind nicht vollständig messbar. Längere Zeiträume werden stundenweise geschätzt.</p><a href="https://console.firebase.google.com/project/kegelclub-invaliden-schwadron/firestore/usage" target="_blank" rel="noopener">Tatsächlichen Projektverbrauch in Firebase öffnen</a><div class="usage-toolbar"><label>Zeitraum <select onchange="KCUsageUI.paint()"><option value="minute">Letzte Minute</option><option value="five">Letzte 5 Minuten</option><option value="hour">Letzte Stunde</option><option value="evening">Aktueller Kegelabend</option><option value="today" selected>Firebase-Kontingenttag</option><option value="yesterday">Gestern</option><option value="week">Letzte 7 Tage</option><option value="month">Letzte 30 Tage</option></select></label><button onclick="KCUsageUI.download('json')">JSON</button><button onclick="KCUsageUI.download('csv')">CSV</button></div><div class="usage-cards" data-usage-cards></div><p data-usage-active></p><h3>Zugriffe nach Funktionsbereich</h3><div class="usage-scroll"><table><thead><tr><th>Bereich</th><th>Aufrufe</th><th>Lesen</th><th>Schreiben</th><th>Löschen</th><th>Fehler</th><th>Retries</th><th>Ø ms</th><th>Bytes</th></tr></thead><tbody></tbody></table></div><h3>Zugriffe im Zeitverlauf (letzte 24 Stunden im gewählten Zeitraum)</h3><div data-usage-chart></div><h3>Vorher / Nachher</h3><p>Vergleiche gleich lange Messzeiträume dieses Geräts; die Vergleichswerte sind lokale Schätzungen.</p><div class="usage-toolbar"><button onclick="KCUsageUI.baseline()">Messwert als Vergleich speichern</button><button onclick="KCUsageUI.clearBaseline()">Vergleich löschen</button></div><p data-usage-compare>Kein Vergleich gespeichert.</p><h3>Warnschwellen</h3><div class="usage-toolbar"><label>Gelb % <input data-usage-threshold="yellow" type="number" min="1" max="99" value="50" onchange="KCUsageUI.thresholds()"></label><label>Orange % <input data-usage-threshold="orange" type="number" min="1" max="99" value="75" onchange="KCUsageUI.thresholds()"></label><label>Rot % <input data-usage-threshold="red" type="number" min="1" max="99" value="90" onchange="KCUsageUI.thresholds()"></label></div><p>Kritisch: 100 %. Lokale Schätzungen sperren keine Buchung.</p><h3>Lokales Ereignisprotokoll</h3><label>Filter <input data-usage-filter type="search" placeholder="Funktion, Operation, Fehlercode" oninput="KCUsageUI.paint()"></label><div class="usage-scroll"><table><thead><tr><th>Zeit</th><th>Funktion</th><th>Operation</th><th>Lesen</th><th>Schreiben</th><th>ms</th><th>Fehlercode</th></tr></thead><tbody data-usage-events></tbody></table></div></section>
+<section id="tab-getraenkestation" class="hidden kc-station-admin">
         <div class="section-title">🍺 Getränkestation</div>
         <p id="kc-station-status" class="kc-station-status" role="status">Geräteverwaltung wird geladen …</p>
         <button type="button" class="secondary-btn" id="kc-station-open-login" hidden
@@ -2599,13 +2600,13 @@
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
 <script src="js/seasonal-settings.js?v=20261218-v407"></script>
 <script src="js/dashboard-layout.js?v=20261222-v412"></script>
-<script src="js/main-release.js?v=20261222-v412"></script>
+<script src="js/main-release.js?v=20261226-v421"></script>
 <script src="js/vendor/lz-string.min.js?v=20261216-v397"></script>
 <script src="js/local-store.js?v=20261216-v397"></script>
 <script src="js/state.js?v=20261216-v397"></script>
 <script src="js/shared-clock.js?v=20261216-v397"></script>
 <script src="js/game-stopwatch.js?v=20261216-v397"></script>
-<script src="js/dashboard-link.js?v=20261216-v397"></script>
+<script src="js/dashboard-link.js?v=20261226-v421"></script>
 <script src="js/wurf-link.js?v=20261216-v397"></script>
 <script src="js/kranz-policy.js?v=20261218-v408"></script>
 <script src="js/player-colors.js?v=20261216-v397"></script>
@@ -2665,7 +2666,7 @@
 <script src="js/team-drink-games.js?v=20261216-v397"></script>
 <script src="js/drink-ledger.js?v=20261216-v397"></script>
 <script src="js/vendor/station-qr.js?v=20261216-v397"></script>
-<script src="js/penalty-categories.js?v=20261218-v410"></script><script src="js/app.js?v=20261218-v410"></script><script src="js/dashboard-layout-app.js?v=20261222-v412"></script><script src="js/club-termine.js?v=20261216-v397"></script>
+<script src="js/penalty-categories.js?v=20261218-v410"></script><script src="js/app.js?v=20261226-v421"></script><script src="js/dashboard-layout-app.js?v=20261222-v412"></script><script src="js/club-termine.js?v=20261216-v397"></script>
     
 <script src="js/live-games.js?v=20261216-v397"></script>
 <script src="js/strafe-pdf.js?v=20261218-v410"></script>
@@ -2699,22 +2700,22 @@
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <script src="js/wurf-core.js?v=20261218-v408"></script>
 <script src="js/wurf-app.js?v=20261216-v397"></script>
-<script src="js/tablet-sync.js?v=20261216-v397"></script>
+<script src="js/tablet-sync.js?v=20261226-v421"></script>
 <script src="js/game-stopwatch-app.js?v=20261216-v397"></script>
 <script src="js/shared-sync-app.js?v=20261216-v397"></script>
 <script>
   window.KCTabletAuth = async () => {
-    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261216-v397");
+    const {tabletFirebaseAuth} = await import("./js/station-client.js?v=20261226-v421");
     return tabletFirebaseAuth();
   };
 </script>
 <script
   type="module"
-  src="js/firebase.js?v=20261218-v408"
+  src="js/firebase.js?v=20261226-v421"
 ></script>
 <script type="module">
-  import('./js/firebase.js?v=20261218-v408')
-    .then(() => import('./js/station-admin.js?v=20261216-v397')).catch(() => {
+  import('./js/firebase.js?v=20261226-v421')
+    .then(() => import('./js/station-admin.js?v=20261226-v421')).catch(() => {
     const message='Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.';
     for(const id of ['kc-operator-status','kc-operator-badge-status','kc-station-status','kc-wurf-status'])document.getElementById(id).textContent=message;
     for(const id of ['kc-operator','kc-operator-badge','kc-operator-status'])document.getElementById(id).dataset.state='error';
