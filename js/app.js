@@ -5563,7 +5563,7 @@ const subTabMap = {
   getraenke: ['getraenke-statistik', 'getraenke-uebersicht', 'teamspiele', 'runden', 'getraenke-abrechnung'],
   spiele: ['spiele-hub', 'tannenbaum', 'darts', 'lotterie', 'tiberius', 'mensch', 'plusminus', 'haushoch', 'haustief', 'sichern', 'fuchsjagd', 'tor', 'sechstage', 'blackjack', 'gluecksspirale', 'siebener', 'hindernis', 'bergundtal', 'ballermann', 'lattenzaun', 'guterschnitt', 'parteienspiel', 'dreieuro', 'ebbeflut', 'hochsprung', 'poker', 'pfaelzer', 'tausend', 'abschreibung', 'lottokoenig', 'tageskurs', 'swingerclub', 'hektik', 'boesesieben', 'lasvegas', 'duell', 'boerse', 'viergewinnt', 'tresor', 'platteputzen','kuhstall','ansagen', 'spiele-einstellungen'],
   strafen: ['strafen-uebersicht', 'strafen-historie', 'strafen-abrechnung'],
-  verwaltung: ['kataloge', 'spiele', 'getraenkepreise', 'strafpreise', 'termingruende', 'termine', 'einstellungen', 'dashboard', 'info', 'notizen', 'getraenkestation', 'wurfstation']
+  verwaltung: ['kataloge', 'spiele', 'getraenkepreise', 'strafpreise', 'termingruende', 'termine', 'einstellungen', 'dashboard', 'info', 'notizen', 'getraenkestation', 'wurfstation', 'firebase-diagnose']
 };
 
 const defaultSubTab = {
@@ -5619,6 +5619,7 @@ function openActiveGame(el) {
 }
 
 function showSideTab(mainKey, subKey, el) {
+  if(subKey!=='firebase-diagnose')window.KCUsageUI?.hide();
   if(subKey!=='dashboard')window.KCSeasonalSettings?.stopPreview();
   if(mainKey==='logbuch'||mainKey==='strafen'&&subKey==='strafen-statistik')mainKey='auswertung';
   if(mainKey==='organisation'&&subKey==='gruppen')subKey='sitzordnung';
@@ -5648,6 +5649,7 @@ function showSideTab(mainKey, subKey, el) {
 
   const activeNode = document.getElementById('tab-' + subKey);
   if (activeNode) activeNode.classList.remove('hidden');
+  if(subKey==='firebase-diagnose')window.KCUsageUI?.show();
   window.KCGameStopwatchApp?.show(mainKey==='spiele'?subKey:'');
   if(subKey==='abschreibung'&&typeof renderIndividualGame==='function')renderIndividualGame('abschreibung');
   if(['getraenke-statistik','spiele-statistik'].includes(subKey)){refreshCashHistory();window.KCReportApp?.render();}

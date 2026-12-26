@@ -1,7 +1,7 @@
 /* Anzeige direkt übertragen. Empfangene Ansichten werden niemals zurück in die Kasse geschrieben. */
 (()=>{
  const games=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','sichern','fuchsjagd','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'];
- const fields=['personalThrows','eveningCounters','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
+ const fields=['personalThrows','eveningCounters','stationEvents','strafenHistory','spiele','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
  const uid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>('0'+n.toString(16)).slice(-2)).join(''),stamp=()=>window.KCSharedClock?.now()??Date.now();
  function lean(value){if(Array.isArray(value))return value.map(lean);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([k])=>!['undoStack','commands','receipts'].includes(k)).map(([k,v])=>[k,lean(v)]));return value;}
  function project(state){
@@ -82,7 +82,7 @@
   eager=eager&&!wurf;
   const created=Date.now(),monotonic=()=>window.performance?.now()??Date.now();
   const diagnosticOff=[];
-  let lastViaPeer=false,presence=null,lastPresence=0,presenceBusy=false,lastProbe='',probe=null,directCheck=null;
+  let lastReportedDirect=false,lastViaPeer=false,presence=null,lastPresence=0,presenceBusy=false,lastProbe='',probe=null,directCheck=null;
   let viewerStep='club',viewerIssue=null;
   function notifyViewer(listener){
    try{listener?.({step:viewerStep,issue:viewerIssue});}catch{}
@@ -112,6 +112,7 @@
    const acknowledged=[...acks.values()].sort((a,b)=>Number(!!b.peer)-Number(!!a.peer))[0];
    const cloud=!!(presence?.expiresAt>stamp()&&window.navigator?.onLine!==false);
    const direct=acknowledged?.peer?.local===true||role==='viewer'&&viewerDirect(now);
+   if(direct!==lastReportedDirect){lastReportedDirect=direct;window.KCUsage?.record('webrtc.status','WebRTC-Signalisierung',direct?{connected:1}:{disconnected:1});}
    if(directCheck&&direct)settleDirectCheck('direct');
    const mode=direct?'direct':cloud?'firebase':now-created<12000?'connecting':'disconnected';
    try{onStatus({mode,direct,peers:acks.size,webrtc:typeof PC==='function',
@@ -133,8 +134,8 @@
     for(const [name,key] of frame.avatarKeys)if(typeof persons.get(name)==='string')peer.avatars.set(key,persons.get(name));
     while(peer.avatars.size>64)peer.avatars.delete(peer.avatars.keys().next().value);
    }
+   if(onFrame(frame,via)===false)return;
    lastViaPeer=!!peer;
-   onFrame(frame,via);
    const ack={kind:'ack',club,viewerId,source:frame.source,sequence:frame.sequence,version:frame.version,webrtc:typeof PC==='function'};
    if(peer){peer.heard=Date.now();peer.sequence=frame.sequence;peer.version=frame.version;attempts=0;nextOfferAt=0;channelSend(peer,ack);}else post(ack);
    report();
@@ -207,7 +208,7 @@
   function sendPresence(){
    const now=Date.now();
    if(closed||!diagnosticAvailable||!getBase()?.syncProtocol||window.navigator?.onLine===false||
-      presenceBusy||now-lastPresence<45000)return;
+      presenceBusy||viewerDirect(now)||now-lastPresence<45000)return;
    presenceBusy=true;lastPresence=now;
    void Promise.resolve().then(()=>api.sendDashboardDiagnostic(club,{kind:'presence',id:viewerId,webrtc:typeof PC==='function'})).catch(()=>{}).finally(()=>presenceBusy=false);
   }
@@ -338,7 +339,8 @@
    const now=Date.now();
    if(closed||typeof PC!=='function'||busy||window.navigator?.onLine===false||viewerPeer||now<nextOfferAt)return;
    if(!eager&&!getBase()?.syncProtocol){if(viewerStep!=='club')viewerProgress('club');return;}
-   busy=true;nextOfferAt=now+(eager?Math.min(4000,250*2**Math.min(attempts++,4)):Math.min(12000,2000*2**Math.min(attempts++,3)));let peer;const connectionId=uid();
+   window.KCUsage?.record('webrtc.offer','WebRTC-Signalisierung',{attempts:1});
+   busy=true;nextOfferAt=now+(eager?Math.min(60000,2000*2**Math.min(attempts++,5)):Math.min(12000,2000*2**Math.min(attempts++,3)));let peer;const connectionId=uid();
    let sending=false;
    viewerProgress('network');
    try{
