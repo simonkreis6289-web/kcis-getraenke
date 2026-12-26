@@ -127,7 +127,13 @@ async function drain(){
  try{
   await flush();
   if(loggingOut||club!==target||selectedClub()!==target||busy||window.kcEveningResetBusy)return;
-  await window.firestoreApi.processDrinkStationCommand(target,id);
+  const result=await window.firestoreApi.processDrinkStationCommand(target,id);
+  // The tablet has already saved and projected the booking locally.
+  // Refresh the visible totals without waiting for the cloud receipt.
+  if(result?.status==='applied'&&target===club&&selectedClub()===target){
+   try{renderGetraenke();updateStats();}
+   catch(error){console.warn('Lokale Getränkeanzeige',error);}
+  }
   await flush();
   if(target===club&&selectedClub()===target)renderAll();
   queue=queue.filter(row=>row.id!==id||target!==club);
