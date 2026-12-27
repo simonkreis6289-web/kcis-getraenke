@@ -1,6 +1,7 @@
-const CACHE_NAME = 'kcis-cache-v422';
+const CACHE_NAME = 'kcis-cache-v423';
 
 const ASSETS = [
+  './js/game-fine-policy.js?v=20261227-v423',
   './js/firebase-usage.js?v=421',
   './js/firebase-sdk.js',
   './js/firebase-usage-ui.js?v=421',
@@ -14,7 +15,7 @@ const ASSETS = [
   './js/penalty-categories.js?v=20261218-v410',
   './js/penalty-statistics.js?v=20261218-v410',
   './js/shared-sync-core.js?v=20261218-v410',
-  './js/games/lotterie.js?v=20261218-v410',
+  './js/games/lotterie.js?v=20261227-v423',
   './js/strafe-pdf.js?v=20261218-v410',
   './js/historical-evenings.js?v=20261218-v410',
   './css/penalty-settings.css?v=20261218-v410',
@@ -60,8 +61,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261227-v422',
-  './js/dashboard-release.js?v=20261227-v422',
+  './js/main-release.js?v=20261227-v423',
+  './js/dashboard-release.js?v=20261227-v423',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

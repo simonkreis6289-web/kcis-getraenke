@@ -51,5 +51,19 @@
  function counted(person,state){return (state.STRAFEN||[]).reduce((sum,s)=>sum+(Number(person.strafen?.[s.key])||0)*cents(state.strafPrices?.[s.key]),0);}
  function base(person,state){if(person.gameFineBase&&['otherNormalCents','otherTopCents','kingCents'].every(k=>Number.isSafeInteger(person.gameFineBase[k])))return person.gameFineBase;const old=parts(person,state),known=Math.min(counted(person,state)+old.normal,cents(state.STRAFEN_LIMIT??30))+old.top;return {otherNormalCents:Math.max(0,cents(person.strafTotal)-known),otherTopCents:0,kingCents:0};}
  function applyTotals(people,state,previous=state){return people.map(person=>{const b=base(person,previous),p=parts(person,state),transfer=transfers(person,state).amountCents,normal=counted(person,state)+b.otherNormalCents+p.normal-transfer,top=b.otherTopCents+p.top+transfer,total=Math.min(normal,cents(state.STRAFEN_LIMIT??30))+top+b.kingCents,ledger=(state.individualGameLedger||[]).filter(x=>x.eveningStartedAt===state.currentEveningStartedAt&&name(x.personName)===name(person.name)).reduce((n,x)=>n+(Number(x.amountCents)||0),0);return {...person,gameFineBase:b,individualChargeCents:ledger,strafTotal:Math.round(total)/100};});}
- window.KCGameFinePolicy=Object.freeze({titles,icons,enabled,key,onTop,legacyMissing,charges,counterRows,transfers,parts,tableAmounts,counted,base,applyTotals,cents});
+ // A lottery column is settled only when every participating player has a valid score.
+ function lotteryColumn(state,names,colIndex){
+  const values=names.map(name=>({name,raw:state?.throws?.[name]?.[colIndex]}));
+  const complete=values.length>0&&values.every(({raw})=>(typeof raw==='number'||typeof raw==='string'&&raw.trim()!=='')&&Number.isFinite(Number(raw)));
+  if(!complete)return {complete:false,losers:[]};
+  const min=Math.min(...values.map(({raw})=>Number(raw)));
+  return {complete:true,losers:values.filter(({raw})=>Number(raw)===min).map(({name})=>name)};
+ }
+ function lotteryPenalty(state,names,personName,results){
+  // The actual receipt is the authority for a historical, already booked game.
+  const receipt=state?.finished===true&&state.history?.[0];
+  if(receipt&&Array.isArray(receipt.assignedTo))return receipt.assignedTo.reduce((sum,row)=>sum+(row.name===personName?(Number(row.amount)||0):0),0);
+  return (state?.columns||[]).reduce((sum,amount,i)=>sum+((results?.[i]||lotteryColumn(state,names,i)).losers.includes(personName)?(Number(amount)||0):0),0);
+ }
+ window.KCGameFinePolicy=Object.freeze({titles,icons,enabled,key,onTop,legacyMissing,charges,counterRows,transfers,parts,tableAmounts,counted,base,applyTotals,cents,lotteryColumn,lotteryPenalty});
 })();
