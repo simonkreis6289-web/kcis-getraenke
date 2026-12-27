@@ -180,14 +180,14 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
 #dashboard-seating.expanded-seating .tv-seats{grid-template-columns:minmax(0,1fr) 4% minmax(0,1fr);gap:4px}
 #dashboard-seating.expanded-seating .tv-table-center{font-size:clamp(9px,.8vw,15px);letter-spacing:.04em}
 #dashboard-seating.expanded-seating .tv-seat-counts{font-size:clamp(12px,1vw,18px);gap:4px;margin-bottom:3px}
-#dashboard-seating.expanded-seating .tv-seat {display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:2px;padding:2px 4px;min-width:0;min-height:0;border-left:4px solid var(--team-color,#aaa);font-size:var(--seat-name-font);overflow:hidden}
+#dashboard-seating.expanded-seating .tv-seat {display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:1px;padding:1px 3px;min-width:0;min-height:0;border-left:4px solid var(--team-color,#aaa);font-size:var(--seat-name-font);overflow:hidden}
 #dashboard-seating.expanded-seating .seat-stat-header{display:flex;flex-shrink:0;align-items:center;min-width:0;gap:4px;white-space:nowrap;line-height:1.04;padding-right:10px}
 #dashboard-seating.expanded-seating .seat-stat-header .seat-avatar{flex:0 0 1.15em;width:1.15em;height:1.15em}
 #dashboard-seating.expanded-seating .seat-stat-header .seat-avatar-initials{font-size:.68em}
 #dashboard-seating.expanded-seating .seat-stat-header .seat-name{flex:1;min-width:0;font-size:var(--seat-name-font)}
 #dashboard-seating.expanded-seating .seat-stat-header .seat-team-dot{display:none}
-#dashboard-seating.expanded-seating .seat-metrics{display:grid;flex-shrink:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px;min-width:0;font-size:var(--seat-stat-font);line-height:1.1}
-#dashboard-seating.expanded-seating .seat-metric{display:flex;align-items:center;gap:3px;border-radius:3px;white-space:nowrap;min-width:0;padding:1px 2px;color:#142e45;background:#e5edf5;font-variant-numeric:tabular-nums}
+#dashboard-seating.expanded-seating .seat-metrics{display:grid;flex-shrink:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;min-width:0;font-size:var(--seat-stat-font);line-height:1.1}
+#dashboard-seating.expanded-seating .seat-metric{display:flex;align-items:center;gap:3px;border-radius:3px;white-space:nowrap;min-width:0;padding:0 2px;color:#142e45;background:#e5edf5;font-variant-numeric:tabular-nums}
 #dashboard-seating.expanded-seating .seat-metric-icon{font-weight:800;flex:none}
 #dashboard-seating.expanded-seating .seat-metric strong{font-weight:750;min-width:0}
 #dashboard-seating.expanded-seating .seat-metric-drinks{background:#e2f1e8;color:#175230}
@@ -199,3 +199,5 @@ main.dashboard{height:100vh;height:100dvh;min-height:0;grid-template-rows:auto m
 #dashboard-seating.expanded-seating .seat-metric:only-child{grid-column:1/-1}
 #dashboard-seating.expanded-seating .seat-physical{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,.32fr) minmax(0,1fr);gap:2px;min-width:0}
 #dashboard-seating.expanded-seating .seat-physical>.seat-metric:only-child{grid-column:1/-1}
+
+#dashboard-seating.expanded-seating .seat-stat-header .seat-metric-paid{flex:none;font-size:var(--seat-stat-font);line-height:1.04}

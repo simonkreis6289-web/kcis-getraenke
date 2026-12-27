@@ -649,7 +649,7 @@ function renderDashboardSeating(people,drinkRows=[],fineRows=[],gutterRows=[]){
      if(options.gutters)add('gutters','G',metrics.gutters==null?'—':String(metrics.gutters),'Gossen wie Gossenkönig-Tabelle',physical);
      if(options.throws){const row=metrics.throws;add('throws','🎳',row?(row.partial?'≈ ':'')+row.count+' / '+row.pins+' / '+(row.average==null?'—':row.average.toLocaleString('de-DE',{maximumFractionDigits:1})):'—','Erfasste Würfe / Holz / Durchschnitt'+(row?.partial?' · unvollständige Erfassung':''),physical);}
     }
-    if((options.drinks||options.fines)&&metrics.paid>0)add('paid','✓',money(metrics.paid),'Bereits bezahlt · Betrag wie bestehende Getränketabelle');
+    if((options.drinks||options.fines)&&metrics.paid>0)add('paid','✓',money(metrics.paid),'Bereits bezahlt · Betrag wie bestehende Getränketabelle',header);
     if(grid.children.length)cell.append(grid);
    }
    column.append(cell);
