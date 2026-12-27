@@ -37,9 +37,10 @@
   return {seconds:seconds(value?.seconds,2,0,30),color:tickerColor(value?.color,'#ffd36a')};
  }
  function penaltyBookings(value){return {appSeconds:seconds(value?.appSeconds,5,0,60),tvSeconds:seconds(value?.tvSeconds,5,0,60)};}
- const defaults=()=>({carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
+ const seatingOptions=value=>({mode:value?.mode==='expanded'?'expanded':'classic',drinks:value?.drinks!==false,fines:value?.fines!==false,gutters:value?.gutters===true,throws:value?.throws===true,wide:value?.wide===true,hideDuplicates:value?.hideDuplicates!==false});
+ const defaults=()=>({expandedSeating:seatingOptions(),carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
  function normalize(value){
-  const out=defaults();if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
+  const out=defaults();out.expandedSeating=seatingOptions(value?.expandedSeating);if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
   for(const key of ['fines','drinks'])out.playerRowTint[key]=value?.playerRowTint?.[key]===true;
   out.playerRows=playerRows(value?.playerRows);out.abschreibungPause=abschreibungPause(value?.abschreibungPause);out.lottoAnimations=lottoAnimations(value?.lottoAnimations);out.menschPopup=menschPopup(value?.menschPopup);for(const key of keys){const p=value?.panels?.[key];if(typeof p?.enabled==='boolean')out.panels[key].enabled=p.enabled;if(slots.includes(p?.position))out.panels[key].position=p.position;out.panels[key].seconds=seconds(p?.seconds,5,1,300);}
   for(const side of ['left','right']){
@@ -79,6 +80,35 @@
   for(const key of active){groups[settings.panels[key].position].push(key);(settings.panels[key].position.startsWith('left')?left:right).push(key);}
   return {settings,left,right,groups,count:active.length};
  }
+ // The extended arrangement is a display-only override; classical settings survive unchanged.
+ function resolveDisplay(value){
+  const classic=resolve(value),settings=classic.settings,options=settings.expandedSeating;
+  if(options.mode!=='expanded')return classic;
+  const groups=Object.fromEntries(slots.map(slot=>[slot,[]]));
+  groups['left-top'].push('seating');
+  const duplicate={drinks:options.drinks,fines:options.fines,gutters:options.gutters,personal:options.throws};
+  for(const key of keys){
+   if(key==='seating'||!settings.panels[key].enabled||options.hideDuplicates&&duplicate[key])continue;
+   const slot=settings.panels[key].position.endsWith('top')?'right-top':'right-bottom';
+   groups[slot].push(key);
+  }
+  const right=[...groups['right-top'],...groups['right-bottom']];
+  const rightWidth=right.length?Math.min(settings.tableWidth.right,17):0;
+  settings.tableWidth={left:options.wide?(right.length?40:48):34,right:rightWidth};
+  return {settings,left:['seating'],right,groups,count:1+right.length};
+ }
+ // No queries or accounting recomputation: use the already calculated dashboard rows.
+ function seatMetrics(root,person,drinkRow,fineRow,gutterRow){
+  const options=seatingOptions(root?.dashboardSettings?.expandedSeating),p=person;
+  const sumCounts=(catalog,counts)=>(catalog||[]).reduce((sum,item)=>sum+(Number(counts?.[item.key])||0),0);
+  const stats=root?.personalThrows,record=stats?.schema===1&&p?(stats.rows||[]).find(row=>row.name===p.name):null;
+  const complete=stats?.schema===1&&!stats.partial&&!stats.unassigned?.length;
+  const valid=record&&Number.isFinite(record.throws)&&record.throws>=0&&Number.isFinite(record.pins)&&record.pins>=0;
+  const throws=valid?{count:record.throws,pins:record.pins,average:record.throws?record.pins/record.throws:null,partial:!complete}:p&&complete&&!record?{count:0,pins:0,average:null,partial:false}:null;
+  return {options,drinks:p&&drinkRow?{count:sumCounts(root.DRINKS,p.drinks),amount:drinkRow.amount}:null,
+   fines:p&&fineRow?{count:sumCounts(root.STRAFEN,p.strafen),amount:fineRow.amount}:null,
+   paid:drinkRow?drinkRow.paid:null,gutters:gutterRow?gutterRow.count:null,throws};
+ }
  function move(value,key,position){
   const s=normalize(value);
   if(keys.includes(key)&&s.panels[key].enabled&&slots.includes(position))s.panels[key].position=position;
@@ -108,5 +138,5 @@
   const tour=all.filter(e=>e.type==='tour'&&B.parse(e.date)&&(B.parse(e.endDate)&&e.endDate>=e.date?e.endDate:e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   return {kegeln,tour,birthdays:B.events(root?.persons||[],all,today,kegeln?.date||today)};
  }
- window.KCDashboardLayout=Object.freeze({keys,slots,labels,carouselLimits,carouselSeconds,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
+ window.KCDashboardLayout=Object.freeze({keys,slots,labels,carouselLimits,carouselSeconds,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,resolveDisplay,seatMetrics,seatingOptions,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
 })();

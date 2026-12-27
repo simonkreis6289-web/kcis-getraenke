@@ -55,6 +55,17 @@
   }
   let box=section('layout','Tabellen & Layout');
   box.append(element('p','Alle Tabellen mit derselben Position wechseln automatisch, unabhängig von ihrer Anzahl. Die Anzeigedauer gilt je Tabelle. Ist oben oder unten frei, nutzt der belegte Platz die ganze Höhe. Zwei aktivierte Tabellen stehen links.'));
+  const modeLabel=element('label','Sitzordnung · Anzeigemodus','dashboard-popup-option'),mode=element('select');mode.id='dashboard-seating-mode';mode.disabled=busy;
+  for(const [value,title] of [['classic','Klassisch'],['expanded','Erweiterte Sitzordnung']]){const opt=element('option',title);opt.value=value;mode.append(opt);}
+  mode.value=draft.expandedSeating.mode;mode.onchange=()=>{draft.expandedSeating.mode=mode.value;draw();};modeLabel.append(mode);box.append(modeLabel);
+  if(draft.expandedSeating.mode==='expanded'){
+   const options=element('div',undefined,'dashboard-layout-options');
+   for(const [key,title] of [['drinks','Getränke anzeigen'],['fines','Strafen anzeigen'],['gutters','Gossen anzeigen'],['throws','Wurfstatistik anzeigen'],['wide','Breite Darstellung'],['hideDuplicates','Doppelte Statistikbereiche rechts ausblenden']]){
+    const label=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.id='dashboard-expanded-'+key;check.checked=draft.expandedSeating[key];check.disabled=busy;
+    check.onchange=()=>{draft.expandedSeating[key]=check.checked;draw();};label.append(check,document.createTextNode(title));options.append(label);
+   }
+   box.append(options,element('p','Die erweiterte Sitzordnung nutzt links die volle Höhe. Andere aktivierte Tabellen stehen rechts; integrierte Werte können dort ausgeblendet werden. Beim Zurückwechseln gilt wieder die bisherige Anordnung. Änderungen mit „Speichern“ übernehmen.'));
+  }
   const rows=element('div',undefined,'dashboard-layout-options');
   for(const key of ['fines','drinks','gutters','seating','counters','personal']){
    const row=element('div',undefined,'dashboard-layout-option'),label=element('label'),check=element('input');check.type='checkbox';check.id='dashboard-show-'+key;check.checked=draft.panels[key].enabled;check.disabled=busy;check.onchange=()=>{draft.panels[key].enabled=check.checked;draw();};label.append(check,document.createTextNode(M.labels[key]));row.append(label);
@@ -62,7 +73,7 @@
    const positions=r.count===1?['left-top','right-top']:r.count===2?['left-top','left-bottom']:M.slots;
    for(const slot of positions){const option=element('option',r.count===1?(slot.startsWith('left')?'Links · volle Höhe':'Rechts · volle Höhe'):slotNames[slot]);option.value=slot;option.selected=slot===draft.panels[key].position;select.append(option);}select.value=draft.panels[key].position;select.onchange=()=>{draft=M.move(draft,key,select.value);draw();};row.append(select);
    const dwell=element('label',undefined,'dashboard-dwell');dwell.hidden=!check.checked;const input=duration('dashboard-seconds-'+key,draft.panels[key].seconds,1,300,v=>draft.panels[key].seconds=v);input.setAttribute('aria-label','Anzeigedauer '+M.labels[key]+' in Sekunden');dwell.append(input,document.createTextNode('Sekunden'));row.append(dwell);rows.append(row);
-  }box.append(rows,preview(r));
+  }box.append(rows,preview(M.resolveDisplay(draft)));
   for(const key of ['fines','drinks']){
    const label=element('label',undefined,'dashboard-popup-option');
    const check=element('input');
