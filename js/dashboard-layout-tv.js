@@ -34,13 +34,10 @@
   if(panel?.classList.contains('expanded-seating')){
    const cells=[...panel.querySelectorAll('.tv-seat')],h=Math.min(...cells.map(cell=>cell.getBoundingClientRect().height)),w=Math.min(...cells.map(cell=>cell.getBoundingClientRect().width));
    if(cells.length&&h>0&&w>0){
-    const lines=Math.max(...cells.map(cell=>{
-     const grid=cell.querySelector('.seat-metrics'),paid=!!grid?.querySelector('.seat-metric-paid'),physical=!!grid?.querySelector('.seat-physical'),count=grid?.children.length||0;
-     return 1+Math.ceil(Math.max(0,count-Number(paid)-Number(physical))/2)+Number(paid)+Number(physical);
-    }));
-    const font=Math.max(9,Math.min(19,Math.floor((h-8)/(Math.max(2,lines)*1.25)),Math.floor(w/14)));
+    const lines=1+Math.max(0,...cells.map(cell=>cell.querySelector('.seat-metrics')?.children.length||0));
+    const font=Math.max(8,Math.min(20,Math.floor((h-6)/(Math.max(1,lines)*1.17)),Math.floor(w/11)));
     panel.style.setProperty('--seat-stat-font',font+'px');
-    panel.style.setProperty('--seat-name-font',Math.max(11,Math.min(24,Math.floor((h-8)/(Math.max(2,lines)*1.17)),Math.floor(w/11)))+'px');
+    panel.style.setProperty('--seat-name-font',Math.max(10,Math.min(24,Math.floor((h-6)/(Math.max(1,lines)*1.10)),Math.floor(w/8)))+'px');
     // Measure real line heights (emoji fonts and active borders vary by browser).
     for(const cell of cells){
      cell.style.removeProperty('--seat-stat-font');cell.style.removeProperty('--seat-name-font');
@@ -65,13 +62,13 @@
   window.KCPersonalThrowsView?.fitTv?.();
  }
  function apply(settings){
-  const r=M.resolveDisplay(settings),stamp=JSON.stringify({expandedSeating:r.settings.expandedSeating,groups:r.groups,panels:r.settings.panels,transitionSeconds:r.settings.transitionSeconds,tableWidth:r.settings.tableWidth,tableHeight:r.settings.tableHeight});if(stamp===layoutStamp)return r;const main=document.querySelector('main.dashboard'),left=document.querySelector('.side.left'),right=document.querySelector('.side.right');if(!main||!left||!right)return r;layoutStamp=stamp;main.classList.toggle('dashboard-expanded-seating',r.settings.expandedSeating.mode==='expanded');clearFades();arrangement=r;rotationStart=Date.now();
+  const r=M.resolveDisplay(settings),stamp=JSON.stringify({expandedSeating:r.settings.expandedSeating,groups:r.groups,panels:r.settings.panels,transitionSeconds:r.settings.transitionSeconds,tableWidth:r.settings.tableWidth,tableHeight:r.settings.tableHeight,tableMiddleHeight:r.settings.tableMiddleHeight,slotsPerSide:r.settings.slotsPerSide});if(stamp===layoutStamp)return r;const main=document.querySelector('main.dashboard'),left=document.querySelector('.side.left'),right=document.querySelector('.side.right');if(!main||!left||!right)return r;layoutStamp=stamp;main.classList.toggle('dashboard-expanded-seating',r.settings.expandedSeating.mode==='expanded');clearFades();arrangement=r;rotationStart=Date.now();
   let parking=$('dashboard-panel-parking');if(!parking){parking=document.createElement('div');parking.id='dashboard-panel-parking';parking.hidden=true;main.append(parking);}
   const panels=new Map(M.keys.map(key=>[key,$('dashboard-panel-'+key)]));
   for(const key of M.keys){const panel=panels.get(key);if(panel){panel.hidden=true;parking.append(panel);}}
   for(const [side,box] of [['left',left],['right',right]]){
-   const occupied=M.slots.filter(slot=>slot.startsWith(side)&&r.groups[slot].length);box.replaceChildren();box.hidden=!occupied.length;box.classList.toggle('dashboard-side-full',occupied.length===1);const top=r.settings.tableHeight[side];
-   box.style.gridTemplateRows=occupied.length===2?'minmax(0,'+top+'fr) minmax(0,'+(100-top)+'fr)':'minmax(0,1fr)';
+   const occupied=M.slots.filter(slot=>slot.startsWith(side)&&r.groups[slot].length);box.replaceChildren();box.hidden=!occupied.length;box.classList.toggle('dashboard-side-full',occupied.length===1);const weights=M.rowWeights(r.settings,side,occupied.length);
+   box.style.gridTemplateRows=occupied.length>1?weights.map(weight=>'minmax(0,'+weight+'fr)').join(' '):'minmax(0,1fr)';
    for(const slot of occupied){const frame=document.createElement('div');frame.className='dashboard-panel-slot';frame.id='dashboard-slot-'+slot;
     for(const key of r.groups[slot])if(panels.get(key))frame.append(panels.get(key));
     if(r.groups[slot].length>1){const dots=document.createElement('div');dots.className='dashboard-rotation-dots';dots.setAttribute('aria-label','Wechselnde Anzeigen');for(const key of r.groups[slot]){const dot=document.createElement('span');dot.dataset.panelKey=key;dot.title=M.labels[key]+' · '+r.settings.panels[key].seconds+' Sekunden';dots.append(dot);}frame.append(dots);}box.append(frame);

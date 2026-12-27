@@ -12,14 +12,33 @@ test('classic defaults and custom positions survive every expanded option combin
  for(let mask=0;mask<64;mask++){
   const options=Object.fromEntries(['drinks','fines','gutters','throws','wide','hideDuplicates'].map((k,i)=>[k,!!(mask&(1<<i))]));
   const input={...classic,expandedSeating:{mode:'expanded',...options}},before=copy(input),r=M.resolveDisplay(input);
-  assert.deepEqual(copy(r.left),['seating']);assert.deepEqual(copy(r.groups['left-top']),['seating']);assert.equal(r.groups['left-bottom'].length,0);
+  assert(r.groups['left-top'].includes('seating'));assert.equal(r.left.filter(key=>key==='seating').length,1);
   assert.equal(new Set([...r.left,...r.right]).size,r.count);
-  assert(r.right.includes('counters'),'independent evening counters remain');
-  for(const [key,option] of Object.entries({drinks:'drinks',fines:'fines',gutters:'gutters',personal:'throws'}))assert.equal(r.right.includes(key),classic.panels[key].enabled&&!(options.hideDuplicates&&options[option]));
-  assert(r.settings.tableWidth.left+r.settings.tableWidth.right<=57,'game area keeps at least 43%');
+  assert(r.groups['left-bottom'].includes('counters'),'independent evening counters remain in their configured slot');
+  for(const [key,option] of Object.entries({drinks:'drinks',fines:'fines',gutters:'gutters',personal:'throws'}))assert.equal(r.groups[classic.panels[key].position].includes(key),classic.panels[key].enabled&&!(options.hideDuplicates&&options[option]));
+  assert(r.settings.tableWidth.left+r.settings.tableWidth.right<=75,'game area keeps at least 25%');
   assert.deepEqual(copy(input),before);
   assert.deepEqual(copy(M.resolveDisplay({...input,expandedSeating:{...options,mode:'classic'}}).groups),copy(M.resolve(classic).groups));
  }
+});
+test('expanded seating can occupy any slot and widths/heights can be adjusted without mutating settings',()=>{
+ for(const slot of M.slots){
+  const settings={slotsPerSide:3,expandedSeating:{mode:'expanded',position:slot,width:55,hideDuplicates:false},tableWidth:{left:35,right:35},tableHeight:{left:25,right:40},tableMiddleHeight:{left:55,right:35}};
+  const before=copy(settings),r=M.resolveDisplay(settings);
+  assert(r.groups[slot].includes('seating'));assert.equal(r.settings.tableWidth[slot.split('-')[0]],55);
+  assert.equal(r.settings.tableWidth.left+r.settings.tableWidth.right,75);
+  assert.deepEqual(copy(settings),before);
+  assert.deepEqual(copy(M.rowWeights(r.settings,'left',3)),[25,55,20]);
+  assert.deepEqual(copy(M.rowWeights(r.settings,'right',2)),[40,60]);
+  assert.deepEqual(copy(M.rowWeights(r.settings,'right',1)),[100]);
+ }
+ const s={slotsPerSide:2,expandedSeating:{mode:'expanded',position:'right-middle',width:60},tableHeight:{right:90},tableMiddleHeight:{right:80}};
+ const r=M.resolveDisplay(s);assert(r.groups['right-bottom'].includes('seating'));assert.equal(r.settings.expandedSeating.position,'right-middle');
+ assert.deepEqual(copy(M.rowWeights(r.settings,'right',3)),[80,10,10]);
+ assert(M.resolveDisplay({...s,slotsPerSide:3}).groups['right-middle'].includes('seating'));
+ const classic=M.defaults();classic.slotsPerSide=3;for(const key of M.keys)classic.panels[key].enabled=false;
+ Object.assign(classic.panels.seating,{enabled:true,position:'right-middle'});Object.assign(classic.panels.drinks,{enabled:true,position:'left-top'});
+ const flexible=M.resolveDisplay(classic);assert.deepEqual(copy(flexible.groups['right-middle']),['seating']);assert.deepEqual(copy(flexible.groups['left-top']),['drinks']);
 });
 test('existing monetary totals and payments are reused; physical data remains explicitly incomplete when necessary',()=>{
  const s=root(1),p=s.persons[0],drink={name:p.name,amount:19.75,paid:5},fine={name:p.name,amount:33.5},gutter={name:p.name,count:9},before=copy(s);
@@ -48,12 +67,12 @@ test('real dashboard paint updates 1–16 participants, payments, corrections an
   assert(d.document.querySelector('.side.left #dashboard-panel-seating'));assert(byName('Spieler 1').querySelector('.seat-metric-paid').textContent.includes('5,00'));
  }
  data.persons[0].drinks.beer=3;data.persons[0].strafTotal=11.2;data.persons[0].strafen.gosse=2;data.personalThrows.rows[0].throws=11;data.personalThrows.rows[0].pins=70;receive(data);
- let cell=byName('Spieler 1');assert(cell.querySelector('.seat-metric-drinks').textContent.includes('6,00'));assert(cell.querySelector('.seat-metric-fines').textContent.includes('11,20'));assert.equal(cell.querySelector('.seat-metric-gutters strong').textContent,'2');assert.match(cell.querySelector('.seat-metric-throws').textContent,/11 \/ 70/);
+ let cell=byName('Spieler 1');assert.deepEqual([...cell.querySelector('.seat-metrics').children].map(el=>el.className.split(' ')[1]),['seat-metric-drinks','seat-metric-fines','seat-metric-throws','seat-metric-gutters']);assert(cell.querySelector('.seat-metric-drinks').textContent.includes('6,00'));assert(cell.querySelector('.seat-metric-fines').textContent.includes('11,20'));assert.equal(cell.querySelector('.seat-metric-gutters strong').textContent,'2');assert.match(cell.querySelector('.seat-metric-throws').textContent,/11 \/ 70/);
  d.c.KCDashboardLayoutTV.highlight(data,'mensch',{active:true,players:['Spieler 1','Spieler 2'],currentIndex:0});assert(byName('Spieler 1').classList.contains('is-current-thrower'));
  d.c.KCDashboardLayoutTV.highlight(data,'darts',{active:true,currentTeam:'T2'});assert(byName('Spieler 1').classList.contains('is-current-team'));
  for(const key of ['drinks','fines','gutters','throws']){data.dashboardSettings.expandedSeating[key]=false;receive(data);assert(!byName('Spieler 1').querySelector('.seat-metric-'+key));}
  data.dashboardSettings.expandedSeating.mode='classic';receive(data);assert(d.document.querySelector('.side.right #dashboard-panel-seating'));assert(!d.document.querySelector('.seat-metrics'));assert.equal(subscriptions,baseSubscriptions);
- data.dashboardSettings.expandedSeating.mode='expanded';data.persons[0].left=true;receive(data);assert.equal(seats().length,15);
+ data.dashboardSettings.expandedSeating.mode='expanded';data.dashboardSettings.expandedSeating.position='right-middle';data.dashboardSettings.expandedSeating.width=53;data.dashboardSettings.slotsPerSide=3;data.dashboardSettings.panels={counters:{enabled:true,position:'right-top'},personal:{enabled:true,position:'right-bottom'}};data.persons[0].left=true;receive(data);assert.equal(seats().length,15);assert(d.document.querySelector('#dashboard-slot-right-middle #dashboard-panel-seating'));assert(d.document.querySelector('#dashboard-slot-right-top #dashboard-panel-counters'));assert(d.document.querySelector('#dashboard-slot-right-bottom #dashboard-panel-personal'));assert.equal(subscriptions,baseSubscriptions);
 });
 test('direct frames and canonical settings retain expanded mode without a new data source',()=>{
  new Function('window',read('js/dashboard-link.js'))(w);
@@ -70,10 +89,14 @@ test('app persists the selected expanded options through the existing club save 
  const select=d.getElementById('dashboard-seating-mode');
  for(const opt of select.querySelectorAll('option'))if(opt.value==='expanded')opt.setAttribute('selected','');else opt.removeAttribute('selected');
  select.onchange();
- for(const key of ['gutters','throws','wide']){const check=d.getElementById('dashboard-expanded-'+key);assert(check);check.checked=true;check.onchange();}
+ for(const key of ['gutters','throws']){const check=d.getElementById('dashboard-expanded-'+key);assert(check);check.checked=true;check.onchange();}
+ const width=d.getElementById('dashboard-expanded-width');width.value='46';width.oninput();
+ const third=d.getElementById('dashboard-three-rows');third.checked=true;third.onchange();
+ const position=d.getElementById('dashboard-position-seating');for(const opt of position.querySelectorAll('option'))if(opt.value==='right-middle')opt.setAttribute('selected','');else opt.removeAttribute('selected');position.onchange();
+ const middle=d.getElementById('dashboard-table-middle-height-right');middle.value='30';middle.oninput();
  assert(await a.c.KCDashboardSettingsApp.save());assert(await a.c.KCSharedSync.waitForUpload());
- const settings=copy(a.db.root().dashboardSettings);assert.deepEqual(settings.expandedSeating,{mode:'expanded',drinks:true,fines:true,gutters:true,throws:true,wide:true,hideDuplicates:true});
- assert.deepEqual(copy(a.db.root().persons),before);
+ const settings=copy(a.db.root().dashboardSettings);assert.deepEqual(settings.expandedSeating,{mode:'expanded',drinks:true,fines:true,gutters:true,throws:true,wide:false,width:46,position:'right-middle',hideDuplicates:true});
+ assert.deepEqual(copy(a.db.root().persons),before);assert.equal(settings.slotsPerSide,3);assert.equal(settings.tableMiddleHeight.right,30);
  const mode=d.getElementById('dashboard-seating-mode');
  for(const opt of mode.querySelectorAll('option'))if(opt.value==='classic')opt.setAttribute('selected','');else opt.removeAttribute('selected');
  mode.onchange();assert(await a.c.KCDashboardSettingsApp.save());assert(await a.c.KCSharedSync.waitForUpload());
@@ -97,13 +120,19 @@ test('Chromium: full seating and stage stay separate at laptop and TV resolution
     },data);
     const sizes=await page.evaluate(()=>{
      const panel=document.querySelector('#dashboard-seating'),stage=document.querySelector('.stage'),left=document.querySelector('.side.left'),rect=left.getBoundingClientRect(),game=stage.getBoundingClientRect(),cells=[...panel.querySelectorAll('.tv-seat')];
-     return {count:cells.length,active:cells.filter(c=>c.classList.contains('is-current-thrower')).length,overlap:rect.right-game.left,gameWidth:game.width,clipped:cells.filter(c=>c.scrollHeight>c.clientHeight+3||[...c.querySelectorAll('.seat-metric')].some(m=>m.scrollWidth>m.clientWidth+2)).map(c=>({name:c.dataset.seatName,height:c.clientHeight,scrollHeight:c.scrollHeight,metrics:[...c.querySelectorAll('.seat-metric')].map(m=>({text:m.textContent,width:m.clientWidth,scrollWidth:m.scrollWidth,font:getComputedStyle(m).fontSize}))}))};
+     return {stacked:cells.every(c=>{const rows=[c.querySelector('.seat-stat-header'),...c.querySelector('.seat-metrics').children];return rows.length===5&&rows.every((row,i)=>i===0||rows[i-1].getBoundingClientRect().bottom<=row.getBoundingClientRect().top+.5);}),count:cells.length,active:cells.filter(c=>c.classList.contains('is-current-thrower')).length,overlap:rect.right-game.left,gameWidth:game.width,clipped:cells.filter(c=>c.scrollHeight>c.clientHeight+3||[...c.querySelectorAll('.seat-metric')].some(m=>m.scrollWidth>m.clientWidth+2)).map(c=>({name:c.dataset.seatName,height:c.clientHeight,scrollHeight:c.scrollHeight,metrics:[...c.querySelectorAll('.seat-metric')].map(m=>({text:m.textContent,width:m.clientWidth,scrollWidth:m.scrollWidth,font:getComputedStyle(m).fontSize}))}))};
     });
-    assert.equal(sizes.count,count);assert.equal(sizes.active,1);assert(sizes.overlap<=0&&sizes.gameWidth>width*.40,JSON.stringify({width,height,wide,count,sizes}));assert.deepEqual(sizes.clipped,[],JSON.stringify({width,height,wide,count,sizes}));
+    assert.equal(sizes.count,count);assert(sizes.stacked,'five separate lines per seat');assert.equal(sizes.active,1);assert(sizes.overlap<=0&&sizes.gameWidth>width*.40,JSON.stringify({width,height,wide,count,sizes}));assert.deepEqual(sizes.clipped,[],JSON.stringify({width,height,wide,count,sizes}));
     if(count===16&&process.env.TABLET_SCREENSHOT_DIR){fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TABLET_SCREENSHOT_DIR,'v422-seating-'+width+'-'+(wide?'wide':'normal')+'.png')});}
    }
    await page.evaluate(()=>{state.dashboardSettings.expandedSeating.mode='classic';KCDashboardLayoutTV.apply(state.dashboardSettings);renderDashboardSeating(state.persons);});
    assert.equal(await page.locator('.side.right #dashboard-seating .tv-seat').count(),16);assert.equal(await page.locator('.seat-metrics').count(),0);
+   const compact=root(4);Object.assign(compact.dashboardSettings,{slotsPerSide:3,tableHeight:{right:20},tableMiddleHeight:{right:60},panels:{drinks:{enabled:false},fines:{enabled:false},gutters:{enabled:false},counters:{enabled:true,position:'right-top'},personal:{enabled:true,position:'right-bottom'}}});
+   Object.assign(compact.dashboardSettings.expandedSeating,{position:'right-middle',width:50,hideDuplicates:false});
+   await page.evaluate(input=>{state=input;KCDashboardLayoutTV.apply(input.dashboardSettings);renderDashboardSeating(input.persons,input.persons.map(p=>({name:p.name,amount:p.drinks.beer*2,paid:p.paid})),input.persons.map(p=>({name:p.name,amount:p.strafTotal})),input.persons.map(p=>({name:p.name,count:p.strafen.gosse})));KCDashboardLayoutTV.resizeSeating();},compact);
+   const positions=await page.evaluate(()=>{const boxes=[...document.querySelectorAll('.side.right .dashboard-panel-slot')],rects=boxes.map(box=>box.getBoundingClientRect()),sum=rects.reduce((n,r)=>n+r.height,0);return {ids:boxes.map(b=>b.id),fractions:rects.map(r=>r.height/sum),overlap:rects.slice(1).some((r,i)=>r.top<rects[i].bottom-.5),seat:!!document.querySelector('#dashboard-slot-right-middle #dashboard-seating'),stage:document.querySelector('.stage').getBoundingClientRect().right<=rects[0].left+.5};});
+   assert.deepEqual(positions.ids,['dashboard-slot-right-top','dashboard-slot-right-middle','dashboard-slot-right-bottom']);
+   assert(positions.seat&&positions.stage&&!positions.overlap);assert(Math.abs(positions.fractions[1]-.6)<.04,JSON.stringify(positions));
   }
  }finally{await browser.close();}
 });

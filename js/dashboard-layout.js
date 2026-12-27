@@ -1,6 +1,6 @@
 /* Gemeinsames Modell für Dashboard-Anordnung, Werfer und Termin-Ticker. */
 (() => {
- const keys=['drinks','fines','gutters','seating','counters','personal'],slots=['left-top','left-bottom','right-top','right-bottom'];
+ const keys=['drinks','fines','gutters','seating','counters','personal'],slots=['left-top','left-middle','left-bottom','right-top','right-middle','right-bottom'],defaultSlots=['left-top','left-bottom','right-top','right-bottom'];
  const labels={drinks:'Getränkestand',fines:'Strafenstand',gutters:'Gossenkönig',seating:'Sitzordnung',counters:'Kegelabend-Zähler',personal:'Spielerstatistik'};
  const tickerPalette=['#dbeafe','#fef3c7','#dcfce7','#fce7f3','#ede9fe','#cffafe','#ffedd5','#e2e8f0'];
  const tickerColor=(value,fallback)=>/^#[0-9a-fA-F]{6}$/.test(String(value||''))?String(value).toLowerCase():fallback;
@@ -37,15 +37,16 @@
   return {seconds:seconds(value?.seconds,2,0,30),color:tickerColor(value?.color,'#ffd36a')};
  }
  function penaltyBookings(value){return {appSeconds:seconds(value?.appSeconds,5,0,60),tvSeconds:seconds(value?.tvSeconds,5,0,60)};}
- const seatingOptions=value=>({mode:value?.mode==='expanded'?'expanded':'classic',drinks:value?.drinks!==false,fines:value?.fines!==false,gutters:value?.gutters===true,throws:value?.throws===true,wide:value?.wide===true,hideDuplicates:value?.hideDuplicates!==false});
- const defaults=()=>({expandedSeating:seatingOptions(),carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerTodayText:'Kegeln - HEUTE',tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
+ const seatingOptions=value=>({mode:value?.mode==='expanded'?'expanded':'classic',drinks:value?.drinks!==false,fines:value?.fines!==false,gutters:value?.gutters===true,throws:value?.throws===true,wide:value?.wide===true,width:seconds(value?.width,value?.wide===true?40:34,10,60),position:slots.includes(value?.position)?value.position:'left-top',hideDuplicates:value?.hideDuplicates!==false});
+ const defaults=()=>({expandedSeating:seatingOptions(),carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},slotsPerSide:2,tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},tableMiddleHeight:{left:25,right:25},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:defaultSlots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerTodayText:'Kegeln - HEUTE',tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
  function normalize(value){
-  const out=defaults();out.expandedSeating=seatingOptions(value?.expandedSeating);if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
+  const out=defaults();out.expandedSeating=seatingOptions(value?.expandedSeating);out.slotsPerSide=Number(value?.slotsPerSide)===3?3:2;if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
   for(const key of ['fines','drinks'])out.playerRowTint[key]=value?.playerRowTint?.[key]===true;
   out.playerRows=playerRows(value?.playerRows);out.abschreibungPause=abschreibungPause(value?.abschreibungPause);out.lottoAnimations=lottoAnimations(value?.lottoAnimations);out.menschPopup=menschPopup(value?.menschPopup);for(const key of keys){const p=value?.panels?.[key];if(typeof p?.enabled==='boolean')out.panels[key].enabled=p.enabled;if(slots.includes(p?.position))out.panels[key].position=p.position;out.panels[key].seconds=seconds(p?.seconds,5,1,300);}
   for(const side of ['left','right']){
    out.tableWidth[side]=seconds(value?.tableWidth?.[side],17,10,35);
-   out.tableHeight[side]=seconds(value?.tableHeight?.[side],50,20,80);
+   out.tableHeight[side]=seconds(value?.tableHeight?.[side],50,10,90);
+   out.tableMiddleHeight[side]=seconds(value?.tableMiddleHeight?.[side],25,10,80);
   }
   out.tickerEnabled=value?.tickerEnabled!==false;
   const streamSettings=value?.tickerStreams;
@@ -75,28 +76,37 @@
  }
  function resolve(value){
   const settings=normalize(value),active=keys.filter(key=>settings.panels[key].enabled),left=[],right=[],groups=Object.fromEntries(slots.map(slot=>[slot,[]]));
-  if(active.length===2)for(const key of active)settings.panels[key].position=settings.panels[key].position.replace(/^right-/,'left-');
-  if(active.length===1)settings.panels[active[0]].position=settings.panels[active[0]].position.startsWith('right')?'right-top':'left-top';
+  if(settings.expandedSeating.mode==='classic'&&settings.slotsPerSide===2&&active.length===2)for(const key of active)settings.panels[key].position=settings.panels[key].position.replace(/^right-/,'left-');
+  if(settings.expandedSeating.mode==='classic'&&settings.slotsPerSide===2&&active.length===1)settings.panels[active[0]].position=settings.panels[active[0]].position.startsWith('right')?'right-top':'left-top';
   active.sort((a,b)=>slots.indexOf(settings.panels[a].position)-slots.indexOf(settings.panels[b].position));
-  for(const key of active){groups[settings.panels[key].position].push(key);(settings.panels[key].position.startsWith('left')?left:right).push(key);}
+  for(const key of active){groups[displaySlot(settings,settings.panels[key].position)].push(key);(settings.panels[key].position.startsWith('left')?left:right).push(key);}
   return {settings,left,right,groups,count:active.length};
  }
- // The extended arrangement is a display-only override; classical settings survive unchanged.
+ // The third row is optional. Its saved position survives temporarily disabling it.
+ function displaySlot(settings,position){return settings.slotsPerSide===3?position:position.replace('-middle','-bottom');}
+ function rowWeights(settings,side,count){
+  if(count<=1)return [100];
+  const top=Math.max(10,Math.min(count===3?80:90,settings.tableHeight[side]));
+  if(count===2)return [top,100-top];
+  const middle=Math.max(10,Math.min(90-top,settings.tableMiddleHeight[side]));
+  return [top,middle,100-top-middle];
+ }
+ // Expanded seating chooses its own side, position and width. Other panels retain their slots.
  function resolveDisplay(value){
   const classic=resolve(value),settings=classic.settings,options=settings.expandedSeating;
   if(options.mode!=='expanded')return classic;
   const groups=Object.fromEntries(slots.map(slot=>[slot,[]]));
-  groups['left-top'].push('seating');
+  const seatSlot=displaySlot(settings,options.position),side=seatSlot.split('-')[0],opposite=side==='left'?'right':'left';
+  groups[seatSlot].push('seating');
   const duplicate={drinks:options.drinks,fines:options.fines,gutters:options.gutters,personal:options.throws};
   for(const key of keys){
    if(key==='seating'||!settings.panels[key].enabled||options.hideDuplicates&&duplicate[key])continue;
-   const slot=settings.panels[key].position.endsWith('top')?'right-top':'right-bottom';
-   groups[slot].push(key);
+   groups[displaySlot(settings,settings.panels[key].position)].push(key);
   }
-  const right=[...groups['right-top'],...groups['right-bottom']];
-  const rightWidth=right.length?Math.min(settings.tableWidth.right,17):0;
-  settings.tableWidth={left:options.wide?(right.length?40:48):34,right:rightWidth};
-  return {settings,left:['seating'],right,groups,count:1+right.length};
+  const left=slots.filter(slot=>slot.startsWith('left')).flatMap(slot=>groups[slot]),right=slots.filter(slot=>slot.startsWith('right')).flatMap(slot=>groups[slot]);
+  // Maintain a usable stage even when both sides are set very wide.
+  settings.tableWidth={...settings.tableWidth,[side]:options.width,[opposite]:Math.min(settings.tableWidth[opposite],75-options.width)};
+  return {settings,left,right,groups,count:left.length+right.length};
  }
  // No queries or accounting recomputation: use the already calculated dashboard rows.
  function seatMetrics(root,person,drinkRow,fineRow,gutterRow){
@@ -141,5 +151,5 @@
   const tour=all.filter(e=>e.type==='tour'&&B.parse(e.date)&&(B.parse(e.endDate)&&e.endDate>=e.date?e.endDate:e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
   return {kegeln,todayBowling,tour,birthdays:B.events(root?.persons||[],all,today,kegeln?.date||today)};
  }
- window.KCDashboardLayout=Object.freeze({keys,slots,labels,carouselLimits,carouselSeconds,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,resolveDisplay,seatMetrics,seatingOptions,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
+ window.KCDashboardLayout=Object.freeze({keys,slots,labels,carouselLimits,carouselSeconds,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,resolveDisplay,seatMetrics,seatingOptions,displaySlot,rowWeights,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
 })();

@@ -57,7 +57,7 @@ test('manual special throws are distinct from penalty recipients and reset on ne
 test('all 4096 assignments of six tables preserve their individually selected positions',()=>{
  for(let assignment=0;assignment<4096;assignment++){
   const settings=L.defaults();
-  for(const [i,key] of L.keys.entries()){settings.panels[key].enabled=true;settings.panels[key].position=L.slots[(assignment>>(2*i))&3];settings.panels[key].seconds=i+1;}
+  for(const [i,key] of L.keys.entries()){settings.panels[key].enabled=true;settings.panels[key].position=L.slots.filter(slot=>!slot.endsWith('-middle'))[(assignment>>(2*i))&3];settings.panels[key].seconds=i+1;}
   settings.rotationPair=['drinks','seating']; // ignored legacy V324 setting
   const resolved=L.resolve(settings);
   for(const slot of L.slots){
