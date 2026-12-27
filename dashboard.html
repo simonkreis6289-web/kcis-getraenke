@@ -592,7 +592,7 @@ function dashboardSeatAvatar(person,name){
 function renderDashboardSeating(people,drinkRows=[],fineRows=[],gutterRows=[]){
  const target=$('dashboard-seating');if(!target)return;
  target.replaceChildren();
- const options=window.KCDashboardLayout?.seatingOptions(state?.dashboardSettings?.expandedSeating)||{mode:'classic'},expanded=options.mode==='expanded';
+ const options=(typeof window!=='undefined'?window.KCDashboardLayout?.seatingOptions(state?.dashboardSettings?.expandedSeating):null)||{mode:'classic'},expanded=options.mode==='expanded';
  target.classList.toggle('expanded-seating',expanded);
  const order=!state?.syncProtocol&&Array.isArray(seatingLive?.seatingOrder)?seatingLive.seatingOrder:(Array.isArray(state?.seatingOrder)?state.seatingOrder:[]);
  const wrap=document.createElement('div');wrap.className='tv-seats';
