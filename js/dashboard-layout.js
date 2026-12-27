@@ -4,8 +4,8 @@
  const labels={drinks:'Getränkestand',fines:'Strafenstand',gutters:'Gossenkönig',seating:'Sitzordnung',counters:'Kegelabend-Zähler',personal:'Spielerstatistik'};
  const tickerPalette=['#dbeafe','#fef3c7','#dcfce7','#fce7f3','#ede9fe','#cffafe','#ffedd5','#e2e8f0'];
  const tickerColor=(value,fallback)=>/^#[0-9a-fA-F]{6}$/.test(String(value||''))?String(value).toLowerCase():fallback;
- const tickerTypes={birthdays:'Geburtstage',tour:'Kegeltour',kegeln:'Kegeltermin',bl1:'1. Bundesliga',bl2:'2. Bundesliga'};
- const tickerDefaults=()=>({birthdays:'#fce7f3',tour:'#fef3c7',kegeln:'#dcfce7',bl1:'#dbeafe',bl2:'#ede9fe'});
+ const tickerTypes={birthdays:'Geburtstage',tour:'Kegeltour',kegeln:'Kegeltermin',kegelnHeute:'Kegeln – HEUTE',bl1:'1. Bundesliga',bl2:'2. Bundesliga'};
+ const tickerDefaults=()=>({birthdays:'#fce7f3',tour:'#fef3c7',kegeln:'#dcfce7',kegelnHeute:'#ffd36a',bl1:'#dbeafe',bl2:'#ede9fe'});
  const eventToastColors=()=>({arrival:'#40cf88',departure:'#7ba3ed',round:'#f9ba3e',loser:'#df83e7',teamLoss:'#fc977d',station:'#76d5c2'});
  const seconds=(value,fallback,min,max)=>{const n=Number(value);return value!==''&&value!=null&&Number.isFinite(n)?Math.max(min,Math.min(max,Math.round(n))):fallback;};
  const carouselLimits=Object.freeze({min:2,max:20});
@@ -38,7 +38,7 @@
  }
  function penaltyBookings(value){return {appSeconds:seconds(value?.appSeconds,5,0,60),tvSeconds:seconds(value?.tvSeconds,5,0,60)};}
  const seatingOptions=value=>({mode:value?.mode==='expanded'?'expanded':'classic',drinks:value?.drinks!==false,fines:value?.fines!==false,gutters:value?.gutters===true,throws:value?.throws===true,wide:value?.wide===true,hideDuplicates:value?.hideDuplicates!==false});
- const defaults=()=>({expandedSeating:seatingOptions(),carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
+ const defaults=()=>({expandedSeating:seatingOptions(),carouselSeconds:carouselSeconds(),penaltyBookings:penaltyBookings(),playerRows:playerRows(),abschreibungPause:abschreibungPause(),lottoAnimations:lottoAnimations(),menschPopup:menschPopup(),playerRowTint:{fines:false,drinks:false},tableWidth:{left:17,right:17},tableHeight:{left:50,right:50},panels:Object.fromEntries(keys.map((key,i)=>[key,{enabled:!['counters','personal'].includes(key),position:slots[i]||'right-top',seconds:5}])),tickerMessages:[],tickerTodayText:'Kegeln - HEUTE',tickerColors:tickerDefaults(),tickerEnabled:true,tickerFontSize:18,tickerStreams:{club:{enabled:true,position:'left',seconds:8},football:{enabled:true,position:'right',seconds:8},leftPercent:50},popupSeconds:3,eventToasts:{arrival:true,departure:true,round:true,loser:true,teamLoss:true,station:true,stationSeconds:4,stationApp:true,stationAppSeconds:5,stationGradientEnd:eventToastColors().station,seconds:4,colors:eventToastColors()},transitionSeconds:0.6,football:{bl1:false,bl2:false,goalToastSeconds:5,events:{goal:true,kickoff:true,halftime:true,fulltime:true,red:false,secondYellow:false}}});
  function normalize(value){
   const out=defaults();out.expandedSeating=seatingOptions(value?.expandedSeating);if(window.KCSeasonalSchedule)out.seasonal=window.KCSeasonalSchedule.normalize(value?.seasonal);out.penaltyBookings=penaltyBookings(value?.penaltyBookings);out.carouselSeconds=carouselSeconds(value?.carouselSeconds);
   for(const key of ['fines','drinks'])out.playerRowTint[key]=value?.playerRowTint?.[key]===true;
@@ -57,6 +57,7 @@
   }
   out.tickerStreams.leftPercent=seconds(streamSettings?.leftPercent,50,25,75);
   for(const type of Object.keys(tickerTypes))out.tickerColors[type]=tickerColor(value?.tickerColors?.[type],out.tickerColors[type]);
+  out.tickerTodayText=Array.from(String(value?.tickerTodayText??'').replace(/\s+/g,' ').trim()).slice(0,200).join('')||out.tickerTodayText;
   out.tickerFontSize=seconds(value?.tickerFontSize,18,12,30);
   out.popupSeconds=seconds(value?.popupSeconds,3,0,30);
   out.milestoneToasts=window.KCEveningCounters?.milestoneSettings(value?.milestoneToasts)||{items:[],repeated:{enabled:false,text:"🥃 Schnapszahl!",color:"#f4c66a",seconds:4}};
@@ -134,9 +135,11 @@
  }
  function upcoming(root,now=new Date()){
   const B=window.KCBirthdays;if(!B)return {birthdays:[],tour:null,kegeln:null};const today=B.today(now),calendar=root?.clubCalendarData?.clubTermine||root?.clubTermine||[],all=Array.isArray(calendar)?calendar:[];
-  const kegeln=all.filter(e=>e.type==='kegeln'&&B.parse(e.date)&&(e.date>today||e.date===today&&(!e.time||new Date(e.date+'T'+e.time).getTime()>=now.getTime()))).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null;
+  const bowling=all.filter(e=>e.type==='kegeln'&&B.parse(e.date));
+  const todayBowling=root?.bowlingTickerClosedOn!==today&&bowling.some(e=>e.date===today);
+  const kegeln=bowling.filter(e=>e.date>today).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')))[0]||null;
   const tour=all.filter(e=>e.type==='tour'&&B.parse(e.date)&&(B.parse(e.endDate)&&e.endDate>=e.date?e.endDate:e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date))[0]||null;
-  return {kegeln,tour,birthdays:B.events(root?.persons||[],all,today,kegeln?.date||today)};
+  return {kegeln,todayBowling,tour,birthdays:B.events(root?.persons||[],all,today,kegeln?.date||today)};
  }
  window.KCDashboardLayout=Object.freeze({keys,slots,labels,carouselLimits,carouselSeconds,tickerTypes,tickerPalette,tickerColor,defaults,normalize,resolve,resolveDisplay,seatMetrics,seatingOptions,move,cycle,turn,upcoming,playerRows,rowTimingLimits,abschreibungPause,abschreibungPauseMax,lottoAnimations,lottoAnimationMax,menschPopup,penaltyBookings});
 })();

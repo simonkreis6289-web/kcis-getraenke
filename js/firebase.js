@@ -1595,6 +1595,16 @@ subscribeToLiveLotterie(
       const current=await transaction.get(ref),previous=current.exists()?current.data():{};
       if(current.exists()&&(previous.category!=='strafen'||expectedRevision===null||(previous.ledgerRevision||0)!==expectedRevision))throw new Error('Abschluss wurde inzwischen geändert. Bitte erneut öffnen.');
       if(!current.exists()&&expectedRevision!==null)throw new Error('Abschluss wurde inzwischen gelöscht. Bitte erneut öffnen.');
+      // The canonical root is already cached by the shared transaction/Tablet preview.
+      // Publish the date with the existing closure batch, not a second cloud operation.
+      if(syncContext&&window.KCBirthdays){
+        const root=doc(db,'clubs',clubId,'state','current'),snap=await transaction.get(root),state=snap.exists()?snap.data():{};
+        const closed=new Date(previous.closedAt||payload.closedAt||payload.date);
+        if(Number.isFinite(closed.getTime())&&(!state.currentEveningStartedAt||state.currentEveningStartedAt===payload.eveningStartedAt)){
+          const date=window.KCBirthdays.today(closed);
+          if((!current.exists()||!state.bowlingTickerClosedOn)&&(!state.bowlingTickerClosedOn||date>state.bowlingTickerClosedOn))transaction.set(root,{bowlingTickerClosedOn:date},{merge:true});
+        }
+      }
       const revision=(previous.ledgerRevision||0)+1;
       transaction.set(ref,{...previous,...payload,ledgerRevision:revision,updatedAt:serverTimestamp()});
       return revision;

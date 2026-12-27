@@ -172,6 +172,7 @@
   const club=[['kc-next-birthdays',data.birthdays.length?'🎂 Geburtstage bis zum nächsten Kegeln: '+data.birthdays.map(e=>e.date.slice(8,10)+'.'+e.date.slice(5,7)+'. '+(e.note||e.personName||'')).join(' · '):'',settings.tickerColors.birthdays],
    ['kc-next-tour',data.tour?'🚌 Kegeltour: '+when(data.tour):'',settings.tickerColors.tour],
    ['kc-next-kegeln',data.kegeln?'🎳 Nächstes Kegeln: '+when(data.kegeln):'🎳 Noch kein nächster Kegeltermin',settings.tickerColors.kegeln]];
+  if(data.todayBowling)club.splice(2,0,['kc-kegeln-heute',settings.tickerTodayText,settings.tickerColors.kegelnHeute]);
   for(const msg of settings.tickerMessages)if(msg.enabled&&msg.text)club.push(['dashboard-message-'+msg.id,msg.text,msg.color]);
   const football=(window.KCFootballLive?.ticker()||[]).map(([id,text,clock])=>[id,text,settings.tickerColors[id.includes('bl2')?'bl2':'bl1'],clock]);
   if(!football.length)football.push(['football-empty','⚽ Momentan keine laufenden Bundesliga-Ergebnisse',settings.tickerColors.bl1]);
