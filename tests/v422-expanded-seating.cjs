@@ -97,7 +97,7 @@ test('Chromium: full seating and stage stay separate at laptop and TV resolution
     },data);
     const sizes=await page.evaluate(()=>{
      const panel=document.querySelector('#dashboard-seating'),stage=document.querySelector('.stage'),left=document.querySelector('.side.left'),rect=left.getBoundingClientRect(),game=stage.getBoundingClientRect(),cells=[...panel.querySelectorAll('.tv-seat')];
-     return {count:cells.length,active:cells.filter(c=>c.classList.contains('is-current-thrower')).length,overlap:rect.right-game.left,gameWidth:game.width,clipped:cells.filter(c=>c.scrollHeight>c.clientHeight+3||[...c.querySelectorAll('.seat-metric')].some(m=>m.scrollWidth>m.clientWidth+2)).map(c=>c.dataset.seatName)};
+     return {count:cells.length,active:cells.filter(c=>c.classList.contains('is-current-thrower')).length,overlap:rect.right-game.left,gameWidth:game.width,clipped:cells.filter(c=>c.scrollHeight>c.clientHeight+3||[...c.querySelectorAll('.seat-metric')].some(m=>m.scrollWidth>m.clientWidth+2)).map(c=>({name:c.dataset.seatName,height:c.clientHeight,scrollHeight:c.scrollHeight,metrics:[...c.querySelectorAll('.seat-metric')].map(m=>({text:m.textContent,width:m.clientWidth,scrollWidth:m.scrollWidth,font:getComputedStyle(m).fontSize}))}))};
     });
     assert.equal(sizes.count,count);assert.equal(sizes.active,1);assert(sizes.overlap<=0&&sizes.gameWidth>width*.40,JSON.stringify({width,height,wide,count,sizes}));assert.deepEqual(sizes.clipped,[],JSON.stringify({width,height,wide,count,sizes}));
     if(count===16&&process.env.TABLET_SCREENSHOT_DIR){fs.mkdirSync(process.env.TABLET_SCREENSHOT_DIR,{recursive:true});await page.screenshot({path:path.join(process.env.TABLET_SCREENSHOT_DIR,'v422-seating-'+width+'-'+(wide?'wide':'normal')+'.png')});}

@@ -640,12 +640,15 @@ function renderDashboardSeating(people,drinkRows=[],fineRows=[],gutterRows=[]){
     const header=document.createElement('div');header.className='seat-stat-header';while(cell.firstChild)header.append(cell.firstChild);cell.append(header);
     const metrics=window.KCDashboardLayout.seatMetrics(state,person,drinkRows.find(r=>r.name===person?.name),fineRows.find(r=>r.name===person?.name),gutterRows.find(r=>r.name===person?.name));
     const grid=document.createElement('div');grid.className='seat-metrics';
-    const add=(key,caption,text,title)=>{const metric=document.createElement('div');metric.className='seat-metric seat-metric-'+key;metric.title=title;metric.setAttribute('aria-label',title);const icon=document.createElement('span');icon.className='seat-metric-icon';icon.textContent=caption;const val=document.createElement('strong');val.textContent=text;metric.append(icon,val);grid.append(metric);};
+    const add=(key,caption,text,title,host=grid)=>{const metric=document.createElement('div');metric.className='seat-metric seat-metric-'+key;metric.title=title;metric.setAttribute('aria-label',title);const icon=document.createElement('span');icon.className='seat-metric-icon';icon.textContent=caption;const val=document.createElement('strong');val.textContent=text;metric.append(icon,val);host.append(metric);};
     const money=n=>fmt.format(n).replace(/\s/g,'');
     if(options.drinks)add('drinks','🍺',metrics.drinks?metrics.drinks.count+' · '+money(metrics.drinks.amount):'—','Getränke · Anzahl laut Getränkezählern, Betrag wie Getränketabelle');
     if(options.fines)add('fines','€',metrics.fines?metrics.fines.count+' · '+money(metrics.fines.amount):'—','Strafen · Anzahl laut Strafzählern, gespeicherter Gesamtbetrag einschließlich Sonderbeträgen');
-    if(options.gutters)add('gutters','G',metrics.gutters==null?'—':String(metrics.gutters),'Gossen wie Gossenkönig-Tabelle');
-    if(options.throws){const row=metrics.throws;add('throws','🎳',row?(row.partial?'≈ ':'')+row.count+' / '+row.pins+' / '+(row.average==null?'—':row.average.toLocaleString('de-DE',{maximumFractionDigits:1})):'—','Erfasste Würfe / Holz / Durchschnitt'+(row?.partial?' · unvollständige Erfassung':''));}
+    if(options.gutters||options.throws){
+     const physical=document.createElement('div');physical.className='seat-physical';grid.append(physical);
+     if(options.gutters)add('gutters','G',metrics.gutters==null?'—':String(metrics.gutters),'Gossen wie Gossenkönig-Tabelle',physical);
+     if(options.throws){const row=metrics.throws;add('throws','🎳',row?(row.partial?'≈ ':'')+row.count+' / '+row.pins+' / '+(row.average==null?'—':row.average.toLocaleString('de-DE',{maximumFractionDigits:1})):'—','Erfasste Würfe / Holz / Durchschnitt'+(row?.partial?' · unvollständige Erfassung':''),physical);}
+    }
     if((options.drinks||options.fines)&&metrics.paid>0)add('paid','✓',money(metrics.paid),'Bereits bezahlt · Betrag wie bestehende Getränketabelle');
     if(grid.children.length)cell.append(grid);
    }

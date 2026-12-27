@@ -35,18 +35,27 @@
    const cells=[...panel.querySelectorAll('.tv-seat')],h=Math.min(...cells.map(cell=>cell.getBoundingClientRect().height)),w=Math.min(...cells.map(cell=>cell.getBoundingClientRect().width));
    if(cells.length&&h>0&&w>0){
     const lines=Math.max(...cells.map(cell=>{
-     const grid=cell.querySelector('.seat-metrics'),paid=!!grid?.querySelector('.seat-metric-paid'),throws=!!grid?.querySelector('.seat-metric-throws'),count=grid?.children.length||0;
-     return 1+Math.ceil(Math.max(0,count-Number(paid)-Number(throws))/2)+Number(paid)+Number(throws);
+     const grid=cell.querySelector('.seat-metrics'),paid=!!grid?.querySelector('.seat-metric-paid'),physical=!!grid?.querySelector('.seat-physical'),count=grid?.children.length||0;
+     return 1+Math.ceil(Math.max(0,count-Number(paid)-Number(physical))/2)+Number(paid)+Number(physical);
     }));
-    const font=Math.max(9,Math.min(19,Math.floor((h-7)/(Math.max(2,lines)*1.25)),Math.floor(w/14)));
+    const font=Math.max(9,Math.min(19,Math.floor((h-12)/(Math.max(2,lines)*1.42)),Math.floor(w/14)));
     panel.style.setProperty('--seat-stat-font',font+'px');
-    panel.style.setProperty('--seat-name-font',Math.max(11,Math.min(24,Math.floor((h-6)/(Math.max(2,lines)*1.13)),Math.floor(w/11)))+'px');
+    panel.style.setProperty('--seat-name-font',Math.max(11,Math.min(24,Math.floor((h-12)/(Math.max(2,lines)*1.32)),Math.floor(w/11)))+'px');
+    // Measure real line heights (emoji fonts and active borders vary by browser).
+    for(const cell of cells){
+     cell.style.removeProperty('--seat-stat-font');cell.style.removeProperty('--seat-name-font');
+     const header=cell.querySelector('.seat-stat-header'),grid=cell.querySelector('.seat-metrics');let stat=font,name=parseFloat(panel.style.getPropertyValue('--seat-name-font'));
+     if(!header||!grid)continue;
+     for(let i=0;i<32&&header.getBoundingClientRect().height+grid.getBoundingClientRect().height+6>cell.clientHeight&&stat>8;i++){
+      stat-=.5;name=Math.max(9,name-.5);cell.style.setProperty('--seat-stat-font',stat+'px');cell.style.setProperty('--seat-name-font',name+'px');
+     }
+    }
     // Keep larger values readable without spilling into the next player's card.
     for(const metric of panel.querySelectorAll('.seat-metric')){
-     metric.style.fontSize='';let size=font;while(metric.scrollWidth>metric.clientWidth+1&&size>8){size-=.5;metric.style.fontSize=size+'px';}
+     metric.style.fontSize='';let size=parseFloat(metric.closest('.tv-seat').style.getPropertyValue('--seat-stat-font'))||font;while(metric.scrollWidth>metric.clientWidth+1&&size>8){size-=.5;metric.style.fontSize=size+'px';}
     }
     for(const label of panel.querySelectorAll('.seat-stat-header .seat-name')){
-     label.style.fontSize='';let size=parseFloat(panel.style.getPropertyValue('--seat-name-font'));while(label.scrollWidth>label.clientWidth+1&&size>8){size-=.5;label.style.fontSize=size+'px';}
+     label.style.fontSize='';let size=parseFloat(label.closest('.tv-seat').style.getPropertyValue('--seat-name-font'))||parseFloat(panel.style.getPropertyValue('--seat-name-font'));while(label.scrollWidth>label.clientWidth+1&&size>8){size-=.5;label.style.fontSize=size+'px';}
     }
    }
   }
