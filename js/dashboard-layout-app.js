@@ -152,6 +152,11 @@
    const label=element('label',undefined,'dashboard-ticker-color-row'),color=element('input');color.type='color';color.id='dashboard-ticker-color-'+key;color.value=draft.tickerColors[key];color.disabled=busy;color.setAttribute('aria-label','Kachelfarbe '+name);color.oninput=()=>{draft.tickerColors[key]=color.value;};label.append(document.createTextNode(name),color);palette.append(label);
   }
   box.append(palette);
+  const todayLabel=element('label',undefined,'dashboard-popup-option dashboard-ticker-today'),todayText=element('input');
+  todayText.type='text';todayText.id='dashboard-ticker-today-text';todayText.maxLength=200;todayText.value=draft.tickerTodayText;todayText.disabled=busy;
+  todayLabel.htmlFor=todayText.id;todayLabel.append(document.createTextNode('Lauftext am Kegeltag (auch Emojis möglich)'),todayText);
+  todayText.oninput=()=>draft.tickerTodayText=todayText.value;
+  box.append(todayLabel);
   box.append(element('h3','Eigene Laufbandtexte'),element('p','Aktivierte Texte laufen nach den Terminen im Laufband. Bis zu 20 Texte mit jeweils 500 Zeichen.'));
   const messages=element('div',undefined,'dashboard-ticker-messages');
   for(const message of draft.tickerMessages){
