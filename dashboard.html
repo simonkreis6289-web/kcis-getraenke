@@ -617,7 +617,7 @@ function renderDashboardSeating(people,drinkRows=[],fineRows=[],gutterRows=[]){
  target.append(counts);
  if(expanded){
   const count=['drinks','fines','throws','gutters'].filter(key=>options[key]).length;
-  target.style.setProperty('--seat-min-height',Math.max(22,16+10*count)+'px');
+  target.style.setProperty('--seat-min-height',Math.max(24,22+11*count)+'px');
  }
  for(const [side,places,team] of [['left',leftSeats,'T2'],['right',rightSeats,'T1']]){
   const column=document.createElement('div');

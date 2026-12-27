@@ -35,15 +35,15 @@
    const cells=[...panel.querySelectorAll('.tv-seat')],h=Math.min(...cells.map(cell=>cell.getBoundingClientRect().height)),w=Math.min(...cells.map(cell=>cell.getBoundingClientRect().width));
    if(cells.length&&h>0&&w>0){
     const lines=1+Math.max(0,...cells.map(cell=>cell.querySelector('.seat-metrics')?.children.length||0));
-    const font=Math.max(8,Math.min(20,Math.floor((h-6)/(Math.max(1,lines)*1.17)),Math.floor(w/11)));
+    const font=Math.max(8,Math.min(20,Math.floor((h-12)/(Math.max(1,lines)*1.20)),Math.floor(w/11)));
     panel.style.setProperty('--seat-stat-font',font+'px');
-    panel.style.setProperty('--seat-name-font',Math.max(10,Math.min(24,Math.floor((h-6)/(Math.max(1,lines)*1.10)),Math.floor(w/8)))+'px');
+    panel.style.setProperty('--seat-name-font',Math.max(10,Math.min(24,Math.floor((h-12)/(Math.max(1,lines)*1.20)),Math.floor(w/8)))+'px');
     // Measure real line heights (emoji fonts and active borders vary by browser).
     for(const cell of cells){
      cell.style.removeProperty('--seat-stat-font');cell.style.removeProperty('--seat-name-font');
      const header=cell.querySelector('.seat-stat-header'),grid=cell.querySelector('.seat-metrics');let stat=font,name=parseFloat(panel.style.getPropertyValue('--seat-name-font'));
      if(!header||!grid)continue;
-     for(let i=0;i<32&&header.getBoundingClientRect().height+grid.getBoundingClientRect().height+3>cell.clientHeight&&stat>8;i++){
+     for(let i=0;i<32&&(header.getBoundingClientRect().height+grid.getBoundingClientRect().height+8>cell.clientHeight||cell.scrollHeight>cell.clientHeight)&&stat>8;i++){
       stat-=.5;name=Math.max(9,name-.5);cell.style.setProperty('--seat-stat-font',stat+'px');cell.style.setProperty('--seat-name-font',name+'px');
      }
     }
