@@ -45,7 +45,7 @@ test('settings migrate old values and normalize durations and safe bounded custo
 test('every selection and slot combination retains enabled tables exactly once without swapping shared positions',()=>{
  const {model:M}=setup();
  for(let mask=0;mask<16;mask++)for(let assignment=0;assignment<256;assignment++){
-  const s=M.defaults();M.keys.forEach((key,i)=>{s.panels[key].enabled=!!(mask&(1<<i));s.panels[key].position=M.slots[(assignment>>(2*i))&3];});const before=copy(s),r=M.resolve(s),enabled=M.keys.filter(k=>s.panels[k].enabled),visible=Object.values(r.groups).flat();
+  const s=M.defaults();M.keys.forEach((key,i)=>{s.panels[key].enabled=!!(mask&(1<<i));s.panels[key].position=M.slots.filter(slot=>!slot.endsWith('-middle'))[(assignment>>(2*i))&3];});const before=copy(s),r=M.resolve(s),enabled=M.keys.filter(k=>s.panels[k].enabled),visible=Object.values(r.groups).flat();
   assert.deepEqual([...visible].sort(),[...enabled].sort());assert.deepEqual(copy(s),before);if(enabled.length===2)assert.equal(r.right.length,0);if(enabled.length===1)assert.equal(Object.values(r.groups).filter(g=>g.length).length,1);
  }
  const stacked=M.move(M.defaults(),'seating','left-top');assert.equal(stacked.panels.drinks.position,'left-top');assert.equal(stacked.panels.seating.position,'left-top');

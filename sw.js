@@ -1,7 +1,7 @@
-const CACHE_NAME = 'kcis-cache-v424';
+const CACHE_NAME = 'kcis-cache-v425';
 
 const ASSETS = [
-  './css/dashboard-layout-settings.css?v=20261227-v424',
+  './css/dashboard-layout-settings.css?v=20261227-v425',
   './js/game-fine-policy.js?v=20261227-v423',
   './js/firebase-usage.js?v=421',
   './js/firebase-sdk.js',
@@ -11,8 +11,8 @@ const ASSETS = [
   './wurf-icon-v421-192.png',
   './wurf-icon-v421-512.png',
   './css/station-booking-toast.css?v=20261222-v412',
-  './js/dashboard-layout-app.js?v=20261227-v424',
-  './js/dashboard-layout.js?v=20261227-v424',
+  './js/dashboard-layout-app.js?v=20261227-v425',
+  './js/dashboard-layout.js?v=20261227-v425',
   './js/penalty-categories.js?v=20261218-v410',
   './js/penalty-statistics.js?v=20261218-v410',
   './js/shared-sync-core.js?v=20261227-v424',
@@ -62,8 +62,8 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261227-v424',
-  './js/dashboard-release.js?v=20261227-v424',
+  './js/main-release.js?v=20261227-v425',
+  './js/dashboard-release.js?v=20261227-v425',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',

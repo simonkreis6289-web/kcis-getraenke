@@ -2,7 +2,7 @@
 (() => {
  const M=window.KCDashboardLayout;let draft=null,stamp='',baseline='',busy=false,previewClub=null;
  const host=()=>document.getElementById('dashboard-layout-settings');
- const slotNames={'left-top':'Links oben','left-bottom':'Links unten','right-top':'Rechts oben','right-bottom':'Rechts unten'};
+ const slotNames={'left-top':'Links oben','left-middle':'Links Mitte','left-bottom':'Links unten','right-top':'Rechts oben','right-middle':'Rechts Mitte','right-bottom':'Rechts unten'};
  function element(tag,text,className){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;if(className)el.className=className;return el;}
  function preview(r){
   const box=element('div',undefined,'dashboard-layout-preview');box.setAttribute('aria-label','Vorschau der Dashboard-Anordnung');
@@ -10,7 +10,8 @@
    const occupied=side==='stage'?[]:M.slots.filter(slot=>slot.startsWith(side)&&r.groups[slot].length);if(side!=='stage'&&!occupied.length)continue;
    const column=element('div',undefined,'dashboard-preview-'+side);
    if(side==='stage')column.append(element('span','Spielfeld'));
-   else for(const slot of occupied){const item=element('span');item.append(element('b',slotNames[slot]));for(const key of r.groups[slot])item.append(element('small',M.labels[key]+(r.groups[slot].length>1?' · '+r.settings.panels[key].seconds+' s':'')));column.append(item);}box.append(column);
+   else{column.style.flex='0 0 '+r.settings.tableWidth[side]+'%';column.style.gridTemplateRows=M.rowWeights(r.settings,side,occupied.length).map(weight=>'minmax(0,'+weight+'fr)').join(' ');}
+   if(side!=='stage')for(const slot of occupied){const item=element('span');item.append(element('b',slotNames[slot]));for(const key of r.groups[slot])item.append(element('small',M.labels[key]+(r.groups[slot].length>1?' · '+r.settings.panels[key].seconds+' s':'')));column.append(item);}box.append(column);
   }return box;
  }
  function duration(id,value,min,max,oninput){const input=element('input');input.type='number';input.id=id;input.min=String(min);input.max=String(max);input.step='1';input.value=String(value);input.disabled=busy;input.oninput=()=>oninput(input.value);return input;}
@@ -54,24 +55,34 @@
    return panel;
   }
   let box=section('layout','Tabellen & Layout');
-  box.append(element('p','Alle Tabellen mit derselben Position wechseln automatisch, unabhängig von ihrer Anzahl. Die Anzeigedauer gilt je Tabelle. Ist oben oder unten frei, nutzt der belegte Platz die ganze Höhe. Zwei aktivierte Tabellen stehen links.'));
+  const refreshPreview=()=>{const old=frame.querySelector('.dashboard-layout-preview');if(old)old.replaceWith(preview(M.resolveDisplay(draft)));};
+  box.append(element('p','Alle Tabellen mit derselben Position wechseln automatisch, unabhängig von ihrer Anzahl. Die Anzeigedauer gilt je Tabelle. Die belegten Positionen teilen sich die verfügbare Höhe. Eine einzelne Tabelle nutzt die volle Höhe.'));
   const modeLabel=element('label','Sitzordnung · Anzeigemodus','dashboard-popup-option'),mode=element('select');mode.id='dashboard-seating-mode';mode.disabled=busy;
   for(const [value,title] of [['classic','Klassisch'],['expanded','Erweiterte Sitzordnung']]){const opt=element('option',title);opt.value=value;mode.append(opt);}
   mode.value=draft.expandedSeating.mode;mode.onchange=()=>{draft.expandedSeating.mode=mode.value;draw();};modeLabel.append(mode);box.append(modeLabel);
+  const thirdLabel=element('label',undefined,'dashboard-popup-option'),third=element('input');third.type='checkbox';third.id='dashboard-three-rows';third.checked=draft.slotsPerSide===3;third.disabled=busy;
+  third.onchange=()=>{draft.slotsPerSide=third.checked?3:2;draw();};thirdLabel.append(third,document.createTextNode('Drei Tabellenpositionen pro Seite (oben, Mitte, unten)'));box.append(thirdLabel);
   if(draft.expandedSeating.mode==='expanded'){
    const options=element('div',undefined,'dashboard-layout-options');
-   for(const [key,title] of [['drinks','Getränke anzeigen'],['fines','Strafen anzeigen'],['gutters','Gossen anzeigen'],['throws','Wurfstatistik anzeigen'],['wide','Breite Darstellung'],['hideDuplicates','Doppelte Statistikbereiche rechts ausblenden']]){
+   for(const [key,title] of [['drinks','Getränke anzeigen'],['fines','Strafen anzeigen'],['throws','Wurfstatistik anzeigen'],['gutters','Gossen anzeigen'],['hideDuplicates','Doppelte Statistikbereiche ausblenden']]){
     const label=element('label',undefined,'dashboard-popup-option'),check=element('input');check.type='checkbox';check.id='dashboard-expanded-'+key;check.checked=draft.expandedSeating[key];check.disabled=busy;
     check.onchange=()=>{draft.expandedSeating[key]=check.checked;draw();};label.append(check,document.createTextNode(title));options.append(label);
    }
-   box.append(options,element('p','Die erweiterte Sitzordnung nutzt links die volle Höhe. Andere aktivierte Tabellen stehen rechts; integrierte Werte können dort ausgeblendet werden. Beim Zurückwechseln gilt wieder die bisherige Anordnung. Änderungen mit „Speichern“ übernehmen.'));
+   box.append(options);
+   const width=element('label',undefined,'dashboard-popup-option');width.htmlFor='dashboard-expanded-width';
+   width.append(document.createTextNode('Breite der erweiterten Sitzordnung '),duration('dashboard-expanded-width',draft.expandedSeating.width,10,60,v=>{draft.expandedSeating.width=v;refreshPreview();}),document.createTextNode(' % der Dashboardbreite'));box.append(width);
+   box.append(element('p','Position der Sitzordnung und weiterer Tabellen unten auswählen. Bei gleicher Position wechseln sie; bei verschiedenen Positionen werden sie übereinander gezeigt. Mindestens 25 % des Dashboards bleiben für das Spielfeld frei.'));
   }
   const rows=element('div',undefined,'dashboard-layout-options');
   for(const key of ['fines','drinks','gutters','seating','counters','personal']){
-   const row=element('div',undefined,'dashboard-layout-option'),label=element('label'),check=element('input');check.type='checkbox';check.id='dashboard-show-'+key;check.checked=draft.panels[key].enabled;check.disabled=busy;check.onchange=()=>{draft.panels[key].enabled=check.checked;draw();};label.append(check,document.createTextNode(M.labels[key]));row.append(label);
+   const expandedSeat=key==='seating'&&draft.expandedSeating.mode==='expanded';
+   const row=element('div',undefined,'dashboard-layout-option'),label=element('label'),check=element('input');check.type='checkbox';check.id='dashboard-show-'+key;check.checked=expandedSeat||draft.panels[key].enabled;check.disabled=busy||expandedSeat;check.onchange=()=>{draft.panels[key].enabled=check.checked;draw();};label.append(check,document.createTextNode(M.labels[key]));row.append(label);
    const select=element('select');select.id='dashboard-position-'+key;select.setAttribute('aria-label','Position '+M.labels[key]);select.disabled=busy||!check.checked;select.hidden=!check.checked;
-   const positions=r.count===1?['left-top','right-top']:r.count===2?['left-top','left-bottom']:M.slots;
-   for(const slot of positions){const option=element('option',r.count===1?(slot.startsWith('left')?'Links · volle Höhe':'Rechts · volle Höhe'):slotNames[slot]);option.value=slot;option.selected=slot===draft.panels[key].position;select.append(option);}select.value=draft.panels[key].position;select.onchange=()=>{draft=M.move(draft,key,select.value);draw();};row.append(select);
+   const free=draft.expandedSeating.mode==='expanded'||draft.slotsPerSide===3;
+   const available=M.slots.filter(slot=>draft.slotsPerSide===3||!slot.endsWith('-middle'));
+   const positions=free?available:r.count===1?['left-top','right-top']:r.count===2?['left-top','left-bottom']:available;
+   const current=M.displaySlot(draft,expandedSeat?draft.expandedSeating.position:draft.panels[key].position);
+   for(const slot of positions){const option=element('option',!free&&r.count===1?(slot.startsWith('left')?'Links · volle Höhe':'Rechts · volle Höhe'):slotNames[slot]);option.value=slot;option.selected=slot===current;select.append(option);}select.value=current;select.onchange=()=>{if(expandedSeat)draft.expandedSeating.position=select.value;else draft=M.move(draft,key,select.value);draw();};row.append(select);
    const dwell=element('label',undefined,'dashboard-dwell');dwell.hidden=!check.checked;const input=duration('dashboard-seconds-'+key,draft.panels[key].seconds,1,300,v=>draft.panels[key].seconds=v);input.setAttribute('aria-label','Anzeigedauer '+M.labels[key]+' in Sekunden');dwell.append(input,document.createTextNode('Sekunden'));row.append(dwell);rows.append(row);
   }box.append(rows,preview(M.resolveDisplay(draft)));
   for(const key of ['fines','drinks']){
@@ -84,17 +95,19 @@
    box.append(label);
   }
   for(const [side,title] of [['left','links'],['right','rechts']]){
+   if(draft.expandedSeating.mode==='expanded'&&draft.expandedSeating.position.startsWith(side))continue;
    const id='dashboard-table-width-'+side,label=element('label',undefined,'dashboard-popup-option');
    label.htmlFor=id;
-   label.append(document.createTextNode('Tabellenbreite '+title+' '),duration(id,draft.tableWidth[side],10,35,v=>draft.tableWidth[side]=v),document.createTextNode(' % der Dashboardbreite'));
+   label.append(document.createTextNode('Tabellenbreite '+title+' '),duration(id,draft.tableWidth[side],10,35,v=>{draft.tableWidth[side]=v;refreshPreview();}),document.createTextNode(' % der Dashboardbreite'));
    box.append(label);
   }
-  box.append(element('p','Die Höhe gilt für die obere Tabelle. Die untere nutzt den übrigen Platz. Eine einzelne Tabelle nutzt die volle Höhe.'));
+  box.append(element('p','Die erste belegte Position erhält den oberen Höhenanteil. Bei drei belegten Positionen erhält die mittlere den zweiten Anteil; die unterste nutzt den Rest. Eine einzelne Tabelle nutzt die volle Höhe.'));
   for(const [side,title] of [['left','links'],['right','rechts']]){
    const id='dashboard-table-height-'+side,label=element('label',undefined,'dashboard-popup-option');
    label.htmlFor=id;
-   label.append(document.createTextNode('Tabellenhöhe '+title+' oben '),duration(id,draft.tableHeight[side],20,80,v=>draft.tableHeight[side]=v),document.createTextNode(' % der verfügbaren Höhe'));
+   label.append(document.createTextNode('Tabellenhöhe '+title+' oben '),duration(id,draft.tableHeight[side],10,90,v=>{draft.tableHeight[side]=v;refreshPreview();}),document.createTextNode(' % der verfügbaren Höhe'));
    box.append(label);
+   if(draft.slotsPerSide===3){const mid=element('label',undefined,'dashboard-popup-option'),midId='dashboard-table-middle-height-'+side;mid.htmlFor=midId;mid.append(document.createTextNode('Tabellenhöhe '+title+' Mitte '),duration(midId,draft.tableMiddleHeight[side],10,80,v=>{draft.tableMiddleHeight[side]=v;refreshPreview();}),document.createTextNode(' % bei drei belegten Positionen'));box.append(mid);}
   }
   const fadeLabel=element('label',undefined,'dashboard-popup-option');fadeLabel.htmlFor='dashboard-transition-seconds';const fade=element('input');fade.type='number';fade.id='dashboard-transition-seconds';fade.min='0';fade.max='3';fade.step='0.1';fade.value=String(draft.transitionSeconds);fade.disabled=busy;fade.oninput=()=>draft.transitionSeconds=fade.value;fadeLabel.append(document.createTextNode('Sanfter Tabellenwechsel · Übergangszeit '),fade,document.createTextNode(' Sekunden (0 = sofort, Standard 0,6 s)'));box.append(fadeLabel);
   box=section('games','Spiele');
