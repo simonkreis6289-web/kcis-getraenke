@@ -158,7 +158,7 @@
     }
     const first=s.inflight||s.pending;
     const basis={baseRevision:first?.baseRevision??s.cloudRevision,operations:[first?.baseOperation,s.inflight?.opId,s.pending?.opId,s.lastOperation].filter(Boolean),
-      conflict:s.directConflict===true};
+      conflict:s.directConflict===true,cloudSequence:s.cloudSequence,cloudRevision:s.cloudRevision};
     s.link?.publish(s.root,s.seq,s.cloudEvening,content,basis);
     try{window.KCWurfAdmin?.publish?.(s.club,s.root,s.directConflict===true);}catch{}
   }
@@ -179,6 +179,7 @@
       baseOperation:predecessor?.opId??s.pending?.baseOperation,expectedEvening:predecessor?predecessor.state.currentEveningStartedAt||'':s.cloudEvening,state:C.clean(s.root),documents:[...merged.values()]};
     try{store(s);}catch(error){s.seq=previous.seq;s.pending=previous.pending;s.root=previous.root;throw Error('Tablet-Speicher voll. Buchung wurde nicht übernommen.');}
     if(!clockOnly)s.ownsClock=true;
+    window.KCUsage?.record('local.stage',meta.method|| (clockOnly?'Zeitanker':'Lokale Eingabe'),{calls:1});
     server=s.root;publish(s);
     if(!clockOnly){
       window.KCPenaltyBookingToasts?.committed(previous.root,s.root);
@@ -191,6 +192,7 @@
     if(s.recovering)return false;
     if(s.uploading)return s.uploading;
     if(!force&&(s.retryStopped||Date.now()<(s.nextRetryAt||0)))return false;
+    if(s.quotaBackoff&&Date.now()<(s.nextRetryAt||0))return false;
     s.uploading=Promise.resolve().then(async()=>{
       while(s.inflight||s.pending){
         if(!navigator.onLine){s.error='Tablet ist offline';break;}
@@ -207,7 +209,7 @@
           try{store(s);}catch(error){s.inflight=batch;s.lastConfirmedAt=previousConfirmedAt;throw error;}
           s.cloudSequence=batch.sequence;
           if(Number.isSafeInteger(confirmed.revision))s.cloudRevision=confirmed.revision;
-s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagnostic=null;s.retryFailures=0;s.nextRetryAt=0;s.retryStopped=false;
+s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagnostic=null;s.retryFailures=0;s.nextRetryAt=0;s.retryStopped=false;s.quotaBackoff=false;
           s.lastOperation=batch.opId;
           s.eveningConflict=false;s.directConflict=false;
           if(!s.pending&&ctx.confirmedState){
@@ -233,7 +235,11 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
             :String(error?.message||error);
           s.error=(error?.code?'['+error.code+'] ':'')+message;
           s.retryStopped=['permission-denied','unauthenticated','sync-conflict','invalid-argument','failed-precondition'].includes(error?.code);
-          s.nextRetryAt=s.retryStopped?0:Date.now()+Math.min(300000,5000*Math.pow(2,Math.min(6,s.retryFailures-1)));
+          const quota=/resource[-_ ]exhausted|quota exceeded|\b429\b/i.test(String(error?.code||'')+' '+String(error?.message||''));
+          s.quotaBackoff=quota;
+          const wait=quota?Math.min(3600000,60000*Math.pow(2,Math.min(6,s.retryFailures-1))):Math.min(300000,5000*Math.pow(2,Math.min(6,s.retryFailures-1)));
+          s.nextRetryAt=s.retryStopped?0:Date.now()+wait+Math.floor(Math.random()*Math.min(10000,wait/4));
+          window.KCUsage?.record('tablet.retry','Hintergrundsynchronisierung',{errors:1,retries:1,code:String(error?.code||'unknown').slice(0,40)});
           console.error('Tablet-Cloudspeicherung gescheitert (lokale Warteschlange bleibt erhalten):',error);
           break;
         }
@@ -270,7 +276,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     s.root=C.normalizeGameData(saved);
     s.ownsClock=false;
     s.docCache.clear();
-    s.error='';s.failureDiagnostic=null;s.retryFailures=0;s.nextRetryAt=0;s.retryStopped=false;s.eveningConflict=false;
+    s.error='';s.failureDiagnostic=null;s.retryFailures=0;s.nextRetryAt=0;s.retryStopped=false;s.quotaBackoff=false;s.eveningConflict=false;
     server=s.root;
     project(s.root,true);
     window.KCClubToasts?.feedApp(s.root,s.club);
@@ -528,7 +534,7 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
   function persist(){if(!ready||unit||current?.recovering)return;try{const next={...current.root,...snapshot()};if(window.KCEveningCounters)next.eveningCounters=KCEveningCounters.transition(current.root,next,C.games);stage(next);if(window.KCEveningCounters&&typeof eveningCounters!=='undefined'){personalThrows=next.personalThrows;eveningCounters=next.eveningCounters;eveningCounterExcluded=next.eveningCounterExcluded;window.KCPersonalThrowsView?.live(personalThrows,persons);window.KCEveningCounterView?.paint(eveningCounters);}}catch(error){toast(error.message);}}
   async function flush(){if(unit)return true;persist();return ready;}
   async function waitForUpload(){await localTail;if(!ready)return false;persist();return drain(current,true);}
-  async function reconnect(){if(!current)return false;if(!ready)return prepare(current.club,createEmptyClubData());current.nextRetryAt=0;return drain(current,true);}
+  async function reconnect(){if(!current)return false;if(!ready)return prepare(current.club,createEmptyClubData());if(!current.quotaBackoff)current.nextRetryAt=0;return drain(current,true);}
   function install(value){api=value;raw={...value};for(const name of Object.keys(api.__syncArity||{}))if(name!=='commitTabletBatch')api[name]=(...args)=>write(name,args);installActions();status();}
   const wurfModalTurns=new Map();
   function installActions(){
@@ -628,5 +634,5 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     const running=C.games.some(key=>state[key+'State']?.active&&window.KCGameStopwatch?.clock(key,state[key+'State'],state.teamStopwatchActive)?.runningSince!=null);
     if(!running&&!state.teamStopwatchRunning&&!(ball?.active&&ball.timer?.running&&ball.timer.endsAt>now))return;
     try{stage({...state,tabletClock:{time:now}},[],true);}catch(error){toast(error.message);}
-  },10000);
+  },60000);
 })();

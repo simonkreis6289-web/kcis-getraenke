@@ -9,7 +9,7 @@
         ...value,...(value.tabletClock?.serverAt?._methodName==='serverTimestamp'?{tabletClock:{...value.tabletClock,serverAt:serverTimestamp()}}:{}),syncProtocol:1,syncRevision:revision,syncOperation:id,updatedAt:serverTimestamp()
       };
     }
-    const transact=handler=>runTransaction(db,handler,{maxAttempts:10});
+    const transact=(handler,label)=>runTransaction(db,handler,{maxAttempts:10,...(window.KCUsage&&label?{__kcUsageLabel:label}:{})});
     async function confirmedCommand(club,context,handler){
       for(let attempt=0;attempt<4;attempt++){
         let observedRevision=null,failedRead=null,planned=[];
@@ -23,7 +23,7 @@
             set(target,value){planned.push({path:path(target),operation:'set'});return tx.set(target,value);},
             delete(target){planned.push({path:path(target),operation:'delete'});return tx.delete(target);}
           },revision=>{observedRevision=revision;});
-        });}
+        },context?.method);}
         catch(error){
           const code=String(error.code||'').replace(/^firestore\//,''),transient=['aborted','unavailable','deadline-exceeded'].includes(code);
           if(!context||!transient&&code!=='permission-denied')throw error;

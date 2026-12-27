@@ -243,3 +243,16 @@ test('a known club starts the direct receiver without waiting for the Firestore 
   d.c.window.dashboardTest.unsubscribe();
  }
 });
+
+test('V421 confirmed direct link pauses root listener and reattaches without losing pending view',()=>{
+ const d=display();const api=d.c.window.firestoreApi;let callback,attached=0,stopped=0;
+ api.subscribeToClubState=(_,fn)=>{attached++;callback=fn;return ()=>stopped++;};
+ d.c.window.dashboardTest.connect('club','Club');callback(copy(d.base));
+ const opts=d.options(),local={...root(),menschState:{...root().menschState,scores:{A:9,B:0}}};
+ opts.onFrame({...frame(d.module.project(local)),cloudSequence:0,cloudRevision:1},'peer');opts.onStatus({direct:true});
+ assert.equal(stopped,1);assert.equal(d.run('state.menschState.scores.A'),9);assert.match(d.document.getElementById('connection').textContent,/Cloudbestätigung ausstehend/);
+ opts.onStatus({direct:false});assert.equal(attached,2);assert.equal(d.run('state.menschState.scores.A'),9);
+ callback({...copy(d.base),syncRevision:1,tabletSequence:0});assert.equal(d.run('state.menschState.scores.A'),9);
+ callback({...local,syncRevision:3,syncOperation:'save_1',tabletSequence:1});assert.equal(d.run('state.menschState.scores.A'),9);
+ d.c.window.dashboardTest.unsubscribe();
+});

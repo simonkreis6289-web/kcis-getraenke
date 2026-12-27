@@ -2,7 +2,7 @@ import {getApp, initializeApp} from 'https://www.gstatic.com/firebasejs/12.0.0/f
 import {getAuth, onIdTokenChanged, signInAnonymously, signInWithEmailAndPassword,
  signOut} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js';
 import {collection, doc, getDocFromServer, getFirestore, limit, onSnapshot, orderBy, query,
- runTransaction, serverTimestamp, setDoc, Timestamp, where} from 'https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js';
+ runTransaction, serverTimestamp, setDoc, Timestamp, where} from './firebase-sdk.js';
 
 export const validClub=club=>/^[a-zA-Z0-9_-]{1,120}$/.test(club||'');
 export const validCode=code=>/^[a-f0-9]{64}$/.test(code||'');
