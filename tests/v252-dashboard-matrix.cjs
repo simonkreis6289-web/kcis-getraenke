@@ -22,9 +22,10 @@ test('Tiberius scoreboard has three distinct equally wide stat rectangles',()=>{
  assert.equal(doc.querySelectorAll('.tv-stats strong').length,3);
  assert.equal(doc.querySelectorAll('table th').length,5);
 });
-test('lottery retains matrix markup and penalty column while using the shared layout',()=>{
+test('lottery retains matrix markup, with penalty directly under the name instead of a separate column',()=>{
  const part=html.slice(html.indexOf('function renderLottery('),html.indexOf('function renderTiberiusBoard('));
- assert.match(part,/class="tv-board tv-matrix-board"/);
- assert.match(part,/\['Spieler','Strafen'/);
+ assert.match(part,/class="tv-board tv-matrix-board tv-lottery-board"/);
+ assert.doesNotMatch(part,/\['Spieler','Strafen'/);
+ assert.match(part,/tv-lottery-name/);assert.match(part,/tv-lottery-penalty/);
  assert.match(part,/makeTable\(/);
 });

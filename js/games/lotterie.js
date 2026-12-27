@@ -916,37 +916,14 @@ function getGosseStrafeKey() {
 
 function getLotterieColumnLosers(colIndex) {
   ensureLotterieState();
-
-  const players = getLotteriePlayers();
-
-  const values = players
-    .map(p => ({
-      name: p.name,
-      value: lotterieState.throws[p.name]?.[colIndex]
-    }))
-    .filter(x => x.value !== null && x.value !== undefined && x.value !== '');
-
-  if (!values.length) return [];
-
-  const minValue = Math.min(...values.map(x => Number(x.value)));
-
-  return values
-    .filter(x => Number(x.value) === minValue)
-    .map(x => x.name);
+  return window.KCGameFinePolicy.lotteryColumn(lotterieState,getLotteriePlayers().map(p=>p.name),colIndex).losers;
 }
 
 function getLotterieLivePenalty(personName) {
   ensureLotterieState();
-
-  return (lotterieState.columns || []).reduce((sum, amount, colIndex) => {
-    const losers = getLotterieColumnLosers(colIndex);
-    if (losers.includes(personName)) {
-      return sum + (parseFloat(amount || 0) || 0);
-    }
-    return sum;
-  }, 0);
+  return window.KCGameFinePolicy.lotteryPenalty(lotterieState,getLotteriePlayers().map(p=>p.name),personName);
 }
-        
+
 function getLotterieColumnCountInput() {
   const input = document.getElementById('lotterie-column-count');
   return Math.max(1, parseInt(input?.value || '0', 10) || 0);
@@ -1165,11 +1142,10 @@ if (resetBtn) {
     });
   });
 
+  const names=players.map(p=>p.name);
+  const results=lotterieState.columns.map((_,i)=>window.KCGameFinePolicy.lotteryColumn(lotterieState,names,i));
   const headerCols = lotterieState.columns.map((amount, colIndex) => {
-    const isComplete = players.every(p => {
-      const value = lotterieState.throws[p.name]?.[colIndex];
-      return value !== null && value !== undefined && value !== '';
-    });
+    const isComplete = results[colIndex].complete;
 
     return `
     <th class="${isComplete ? 'lotterie-complete-col' : ''}">
@@ -1183,25 +1159,22 @@ if (resetBtn) {
   const bodyRows = players.map(p => {
     const cells = lotterieState.columns.map((amount, colIndex) => {
       const value = lotterieState.throws[p.name]?.[colIndex];
-      const losers = getLotterieColumnLosers(colIndex);
+      const losers = results[colIndex].losers;
       const isLoser = losers.includes(p.name);
 
       const label =
-        value === null || value === undefined
+        value === null || value === undefined || value === ''
           ? '—'
           : value === 12
             ? 'K'
             : value;
 
-      const isComplete = players.every(lp => {
-        const check = lotterieState.throws[lp.name]?.[colIndex];
-        return check !== null && check !== undefined && check !== '';
-      });
+      const isComplete = results[colIndex].complete;
 
       return `
         <td class="${isComplete ? 'lotterie-complete-cell' : ''}">
           <button
-            class="game-cell-btn ${value === null || value === undefined ? 'empty' : ''} ${isLoser ? 'loser' : ''}"
+            class="game-cell-btn ${value === null || value === undefined || value === '' ? 'empty' : ''} ${isLoser ? 'loser' : ''}"
             onclick="openLotterieThrowModal('${escapeForJs(p.name)}', ${colIndex})"
           >
             <span class="game-throw-big">${label}</span>
@@ -1210,7 +1183,7 @@ if (resetBtn) {
       `;
     }).join('');
 
-    const live = getLotterieLivePenalty(p.name);
+    const live = window.KCGameFinePolicy.lotteryPenalty(lotterieState,names,p.name,results);
 
     return `
       <tr${window.KCPlayerRows?.row(p.name)||''}>

@@ -1,2 +1,2 @@
 /* Dashboard UI release; station release metadata stay unchanged. */
-window.KCRelease = Object.freeze({version: '20261227-422', updated: '27.12.2026'});
+window.KCRelease = Object.freeze({version: '20261227-423', updated: '27.12.2026'});

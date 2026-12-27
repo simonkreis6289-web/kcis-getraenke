@@ -124,6 +124,16 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
  #game-body .tv-matrix-board .tv-stat strong{font-size:clamp(30px,5vw,60px)}
 }
 /* End V255 matrix dashboard layout. */
+/* V423: Lottery amount directly below the name, no separate penalty column. */
+#game-body .tv-lottery-board .tv-table th:first-child,
+#game-body .tv-lottery-board .tv-table td:first-child{width:23%}
+#game-body .tv-lottery-board .tv-table th:nth-child(2),
+#game-body .tv-lottery-board .tv-table td:nth-child(2){width:auto;font-size:inherit;letter-spacing:normal}
+#game-body .tv-lottery-board .tv-table .tv-name{font-size:clamp(17px,1.65vw,29px);line-height:1.04;padding-top:2px;padding-bottom:2px}
+#game-body .tv-lottery-board .tv-lottery-player{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:calc(100% - 1.8em);min-width:0;line-height:1.05}
+#game-body .tv-lottery-board .tv-lottery-name{font-size:1em;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game-body .tv-lottery-board .tv-lottery-penalty{display:block;color:#9b301f;font-size:.66em;font-weight:800;line-height:1.05}
+
 /* V134: dynamische Gruppenfarben und kompakter Tischplan */
 .fine-team-dot,.seat-team-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid #7776;background:var(--team-color,#aaa)}
 .fine-team-dot{margin-right:7px}
@@ -325,7 +335,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 
 
 
-<script src="tv-compat/polyfills.js?v=20261227-422"></script>
-<script src="tv-compat/firebase.js?v=20261227-422"></script>
-<script src="tv-compat/dashboard.js?v=20261227-422"></script>
+<script src="tv-compat/polyfills.js?v=20261227-423"></script>
+<script src="tv-compat/firebase.js?v=20261227-423"></script>
+<script src="tv-compat/dashboard.js?v=20261227-423"></script>
 </body></html>

@@ -130,6 +130,16 @@ header{grid-column:1/-1;background:var(--header);color:#fff;border:2px solid var
  #game-body .tv-matrix-board .tv-stat strong{font-size:clamp(30px,5vw,60px)}
 }
 /* End V255 matrix dashboard layout. */
+/* V423: Lottery amount directly below the name, no separate penalty column. */
+#game-body .tv-lottery-board .tv-table th:first-child,
+#game-body .tv-lottery-board .tv-table td:first-child{width:23%}
+#game-body .tv-lottery-board .tv-table th:nth-child(2),
+#game-body .tv-lottery-board .tv-table td:nth-child(2){width:auto;font-size:inherit;letter-spacing:normal}
+#game-body .tv-lottery-board .tv-table .tv-name{font-size:clamp(17px,1.65vw,29px);line-height:1.04;padding-top:2px;padding-bottom:2px}
+#game-body .tv-lottery-board .tv-lottery-player{display:inline-flex;flex-direction:column;vertical-align:middle;max-width:calc(100% - 1.8em);min-width:0;line-height:1.05}
+#game-body .tv-lottery-board .tv-lottery-name{font-size:1em;font-weight:850;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#game-body .tv-lottery-board .tv-lottery-penalty{display:block;color:#9b301f;font-size:.66em;font-weight:800;line-height:1.05}
+
 /* V134: dynamische Gruppenfarben und kompakter Tischplan */
 .fine-team-dot,.seat-team-dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex-shrink:0;border:1px solid #7776;background:var(--team-color,#aaa)}
 .fine-team-dot{margin-right:7px}
@@ -319,7 +329,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <script src="js/game-results.js?v=20261216-v397"></script>
 <script src="js/dashboard-event-toasts.js?v=20261222-v412"></script>
 <script src="js/dashboard-lotto-animations.js?v=20261216-v397"></script>
-<script src="js/game-fine-policy.js?v=20261216-v397"></script>
+<script src="js/game-fine-policy.js?v=20261227-v423"></script>
 <script src="js/penalty-categories.js?v=20261218-v410"></script>
 <link rel="stylesheet" href="css/station-booking-toast.css?v=20261222-v412">
 <link rel="stylesheet" href="css/penalty-booking-toasts.css?v=20261216-v397"><script src="js/penalty-booking-toasts.js?v=20261216-v397"></script>
@@ -329,7 +339,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261227-v422"></script>
+<script src="js/dashboard-release.js?v=20261227-v423"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -509,15 +519,7 @@ function withCount(p,key){return numeric((p.strafen||{})[key])}
 function metaKeys(pattern){return (state?.STRAFEN||[]).filter(x=>!x.bookingTarget&&pattern.test(String(x.label||''))).map(x=>x.key)}
 function gamePenalty(name,key,includeInactive=false){
  const d=gameState(key);if(!d||(!d.active&&!includeInactive))return 0;
- if(key==='lotterie'){
-  const players=activeNames(d.playerOrder);
-  return (d.columns||[]).reduce((sum,amount,i)=>{
-   const values=players.map(n=>({name:n,value:d.throws?.[n]?.[i]})).filter(x=>x.value!==null&&x.value!==undefined&&x.value!=='');
-   if(!values.length)return sum;
-   const min=Math.min(...values.map(x=>Number(x.value)));
-   return sum+(values.some(x=>x.name===name&&Number(x.value)===min)?numeric(amount):0);
-  },0);
- }
+ if(key==='lotterie')return window.KCGameFinePolicy.lotteryPenalty(d,activeNames(d.playerOrder),name);
  if(key==='tiberius')return Object.values(d.penalties||{}).reduce((sum,entry)=>sum+((entry.payers||[]).includes(name)?numeric(entry.amount):0),0);
  return 0;
 }
@@ -819,7 +821,7 @@ function chosenGame(){
 function node(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=String(text);if(cls)e.className=cls;return e}
 function safe(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function activeNames(order){const names=(state?.persons||[]).filter(p=>p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly).map(p=>p.name);const allowed=new Set(names);const ordered=Array.isArray(order)?order.filter(name=>allowed.has(name)):[];return [...new Set([...ordered,...names])].filter(Boolean)}
-function makeTable(headers,rows,cellFormatter=String,rowClass=()=> '',playerNames=[],starter=''){return `<table class="tv-table"><thead><tr>${headers.map(h=>`<th>${safe(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,rowIndex)=>`<tr class="${safe(rowClass(row,rowIndex))}"${playerNames[rowIndex]?dashboardPlayerAttr(playerNames[rowIndex]):''}>${row.map((v,i)=>i===0?`<td ${playerNames[rowIndex]?'data-solo-player-label="'+safe(playerNames[rowIndex])+'"':''} class="tv-name${starter?' player-start-slot':''}">${starter?globalThis.window?.KCPlayerRows?.marker(playerNames[rowIndex]===starter)||'':''}${safe(v)}</td>`:`<td>${cellFormatter(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
+function makeTable(headers,rows,cellFormatter=String,rowClass=()=> '',playerNames=[],starter='',nameFormatter=safe){return `<table class="tv-table"><thead><tr>${headers.map(h=>`<th>${safe(h)}</th>`).join('')}</tr></thead><tbody>${rows.map((row,rowIndex)=>`<tr class="${safe(rowClass(row,rowIndex))}"${playerNames[rowIndex]?dashboardPlayerAttr(playerNames[rowIndex]):''}>${row.map((v,i)=>i===0?`<td ${playerNames[rowIndex]?'data-solo-player-label="'+safe(playerNames[rowIndex])+'"':''} class="tv-name${starter?' player-start-slot':''}">${starter?globalThis.window?.KCPlayerRows?.marker(playerNames[rowIndex]===starter)||'':''}${nameFormatter(v,rowIndex)}</td>`:`<td>${cellFormatter(v)}</td>`).join('')}</tr>`).join('')}</tbody></table>`}
 function renderTree(d){
  const base=state?.TANNENBAUM_BASE||{1:1,2:2,3:3,4:4,5:5,6:4,7:3,8:2,9:1};
  const teams=d.teams||{};
@@ -867,7 +869,14 @@ function renderTree(d){
  ${Object.keys(base).map(n=>`<div class="tree-row"><div class="tree-lane tree-lane-left" data-team="T2"><div class="tree-side tree-side-left">${balls(t1,n,'T2')}</div>${strikeList(t1,n)}</div><div class="tree-number">${safe(n)}</div><div class="tree-lane tree-lane-right" data-team="T1"><div class="tree-side tree-side-right">${balls(t2,n,'T1')}</div>${strikeList(t2,n)}</div></div>`).join('')}</div>
  ${historyRow}</div>`;
 }
-function renderLottery(d){const columns=d.columns||[],names=activeNames(d.playerOrder);if(!columns.length)return null;const complete=columns.map((_,i)=>names.length>0&&names.every(n=>d.throws?.[n]?.[i]!=null));const losers=columns.map((_,i)=>{const arr=names.map(n=>({n,raw:d.throws?.[n]?.[i]})).filter(x=>x.raw!==null&&x.raw!==undefined&&x.raw!=='').map(x=>({n:x.n,v:Number(x.raw)})).filter(x=>Number.isFinite(x.v));const min=Math.min(...arr.map(x=>x.v));return arr.filter(x=>x.v===min).map(x=>x.n)});const heads=['Spieler','Strafen',...columns.map((c,i)=>`${fmt.format(Number(c)||0)}${complete[i]?' ✓':''}`)];const rows=names.map(n=>[n,fmt.format(gamePenalty(n,'lotterie',true)),...columns.map((_,i)=>({v:d.throws?.[n]?.[i],done:complete[i],lose:losers[i].includes(n)}))]);return `<div class="tv-board tv-matrix-board"><h2 class="tv-headline">🎰 Lotterie</h2>${makeTable(heads,rows,v=>typeof v==='string'?`<strong>${safe(v)}</strong>`:`<div class="tv-cell ${v.lose?'miss':v.done?'done':v.v==null?'pending':''}">${v.v==null?'–':v.v===12?'K':safe(v.v)}</div>`,undefined,names,globalThis.window?.KCPlayerRows?.starter(d))}</div>`}
+function renderLottery(d){
+ const columns=d.columns||[],names=activeNames(d.playerOrder);if(!columns.length)return null;
+ const policy=window.KCGameFinePolicy,results=columns.map((_,i)=>policy.lotteryColumn(d,names,i));
+ const heads=['Spieler',...columns.map((c,i)=>`${fmt.format(Number(c)||0)}${results[i].complete?' ✓':''}`)];
+ const rows=names.map(n=>[n,...columns.map((_,i)=>({v:d.throws?.[n]?.[i],done:results[i].complete,lose:results[i].losers.includes(n)}))]);
+ const nameCell=n=>`<span class="tv-lottery-player"><strong class="tv-lottery-name">${safe(n)}</strong><small class="tv-lottery-penalty">${safe(fmt.format(policy.lotteryPenalty(d,names,n,results)))}</small></span>`;
+ return `<div class="tv-board tv-matrix-board tv-lottery-board"><h2 class="tv-headline">🎰 Lotterie</h2>${makeTable(heads,rows,v=>`<div class="tv-cell ${v.lose?'miss':v.done?'done':v.v==null||v.v===''?'pending':''}">${v.v==null||v.v===''?'–':v.v===12?'K':safe(v.v)}</div>`,undefined,names,globalThis.window?.KCPlayerRows?.starter(d),nameCell)}</div>`;
+}
 function tiberiusFunnyName(name){
  const text=String(name||'');if(text.length<3)return text+'h';
  const letters=Array.from(text),at=letters.findIndex((v,i)=>i>0&&i<letters.length-1&&/[a-zäöü]/i.test(v)&&/[a-zäöü]/i.test(letters[i+1])&&v!==letters[i+1]);
