@@ -31,13 +31,41 @@
  function resizeSeating(){
   const panel=$('dashboard-seating'),width=panel?.getBoundingClientRect?.().width||0;
   if(width>0)panel.classList.toggle('seat-compact',width<244);
+  if(panel?.classList.contains('expanded-seating')){
+   const cells=[...panel.querySelectorAll('.tv-seat')],h=Math.min(...cells.map(cell=>cell.getBoundingClientRect().height)),w=Math.min(...cells.map(cell=>cell.getBoundingClientRect().width));
+   if(cells.length&&h>0&&w>0){
+    const lines=Math.max(...cells.map(cell=>{
+     const grid=cell.querySelector('.seat-metrics'),paid=!!grid?.querySelector('.seat-metric-paid'),physical=!!grid?.querySelector('.seat-physical'),count=grid?.children.length||0;
+     return 1+Math.ceil(Math.max(0,count-Number(paid)-Number(physical))/2)+Number(paid)+Number(physical);
+    }));
+    const font=Math.max(9,Math.min(19,Math.floor((h-8)/(Math.max(2,lines)*1.25)),Math.floor(w/14)));
+    panel.style.setProperty('--seat-stat-font',font+'px');
+    panel.style.setProperty('--seat-name-font',Math.max(11,Math.min(24,Math.floor((h-8)/(Math.max(2,lines)*1.17)),Math.floor(w/11)))+'px');
+    // Measure real line heights (emoji fonts and active borders vary by browser).
+    for(const cell of cells){
+     cell.style.removeProperty('--seat-stat-font');cell.style.removeProperty('--seat-name-font');
+     const header=cell.querySelector('.seat-stat-header'),grid=cell.querySelector('.seat-metrics');let stat=font,name=parseFloat(panel.style.getPropertyValue('--seat-name-font'));
+     if(!header||!grid)continue;
+     for(let i=0;i<32&&header.getBoundingClientRect().height+grid.getBoundingClientRect().height+3>cell.clientHeight&&stat>8;i++){
+      stat-=.5;name=Math.max(9,name-.5);cell.style.setProperty('--seat-stat-font',stat+'px');cell.style.setProperty('--seat-name-font',name+'px');
+     }
+    }
+    // Keep larger values readable without spilling into the next player's card.
+    for(const metric of panel.querySelectorAll('.seat-metric')){
+     metric.style.fontSize='';let size=parseFloat(metric.closest('.tv-seat').style.getPropertyValue('--seat-stat-font'))||font;while(metric.scrollWidth>metric.clientWidth+1&&size>8){size-=.5;metric.style.fontSize=size+'px';}
+    }
+    for(const label of panel.querySelectorAll('.seat-stat-header .seat-name')){
+     label.style.fontSize='';let size=parseFloat(label.closest('.tv-seat').style.getPropertyValue('--seat-name-font'))||parseFloat(panel.style.getPropertyValue('--seat-name-font'));while(label.scrollWidth>label.clientWidth+1&&size>8){size-=.5;label.style.fontSize=size+'px';}
+    }
+   }
+  }
   const counters=$('dashboard-panel-counters'),counterWidth=counters?.getBoundingClientRect?.().width||0;
   if(counterWidth>0)counters.classList.toggle('counter-compact',counterWidth<170);
   window.KCEveningCounterView?.fitTvCounters?.();
   window.KCPersonalThrowsView?.fitTv?.();
  }
  function apply(settings){
-  const r=M.resolve(settings),stamp=JSON.stringify({panels:r.settings.panels,transitionSeconds:r.settings.transitionSeconds,tableWidth:r.settings.tableWidth,tableHeight:r.settings.tableHeight});if(stamp===layoutStamp)return r;const main=document.querySelector('main.dashboard'),left=document.querySelector('.side.left'),right=document.querySelector('.side.right');if(!main||!left||!right)return r;layoutStamp=stamp;clearFades();arrangement=r;rotationStart=Date.now();
+  const r=M.resolveDisplay(settings),stamp=JSON.stringify({expandedSeating:r.settings.expandedSeating,groups:r.groups,panels:r.settings.panels,transitionSeconds:r.settings.transitionSeconds,tableWidth:r.settings.tableWidth,tableHeight:r.settings.tableHeight});if(stamp===layoutStamp)return r;const main=document.querySelector('main.dashboard'),left=document.querySelector('.side.left'),right=document.querySelector('.side.right');if(!main||!left||!right)return r;layoutStamp=stamp;main.classList.toggle('dashboard-expanded-seating',r.settings.expandedSeating.mode==='expanded');clearFades();arrangement=r;rotationStart=Date.now();
   let parking=$('dashboard-panel-parking');if(!parking){parking=document.createElement('div');parking.id='dashboard-panel-parking';parking.hidden=true;main.append(parking);}
   const panels=new Map(M.keys.map(key=>[key,$('dashboard-panel-'+key)]));
   for(const key of M.keys){const panel=panels.get(key);if(panel){panel.hidden=true;parking.append(panel);}}
@@ -184,5 +212,5 @@
  window.addEventListener('kc-football-clock',()=>{if(lastTickerRoot)ticker(lastTickerRoot);});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidePopup();else rotate();});
  window.addEventListener('resize',()=>{positionPopup();resizeSeating();if(!resizeQueued){resizeQueued=true;requestAnimationFrame(tickerFit);}});
- window.KCDashboardLayoutTV=Object.freeze({apply,rotate,highlight,ticker,tickerFit,feed});
+ window.KCDashboardLayoutTV=Object.freeze({apply,rotate,highlight,resizeSeating,ticker,tickerFit,feed});
 })();
