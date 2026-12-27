@@ -40,3 +40,11 @@ Die verbleibende rechnerische Reserve zu 50.000/20.000 Tagesoperationen ist nur 
 - Samsung-Kompatibilitätsbuild `npm run build:tv` erfolgreich. Kein realer Samsung-TV-Test. Browser-Layoutrun lokal nicht möglich: Chromium-Starter vorhanden, ausführbare Browserdatei fehlt.
 - Noch erforderlich: vollständige GitHub-CI inklusive Emulator/Browser, reale Lenovo-/Laptop-/Samsung-/Handy-Tests, WLAN-WebRTC mit Netzwechsel, Internetverlust, ausstehende Buchungen und 429, reale Tabellen- und Wurflatenz, vollständiger fünfstündiger Kegelabend (16 Teilnehmer, alle Aktionen und Unterbrechungen), projektweiter Wiederholungsmessvergleich aus der Firebase-Konsole. Aufschlüsselung nach konkreten Funktionen/anderen Geräten, automatischer LAN-Diagnoseabgleich, SDK-Serverbytes, echte Limits und projektweite Reserve bleiben nur teilweise messbar.
 - Alte Root-Listener können durch getrennte Clubunterlagen-/Kassenansichten ergänzt bleiben. Das ist bewusst kein Abschalten notwendiger Datenabos. Keine Freigabe für Merge mit offenen Risiken.
+
+## Nachkorrektur der ersten GitHub-CI
+
+- Diagnose unter Verwaltung → Einstellungen statt als zwölfte Navigationskachel; die bisherige 11-Kachel-Anordnung bleibt bestehen.
+- Zeitanker-Test prüft den 60-Sekunden-Takt mit laufendem Countdown und unveränderter Idempotenz.
+- Direkte Ansichten übertragen die für Strafberechnung, Ergebnisübersicht und Benachrichtigungen benötigten Felder der aktuellen Abendhistorie, nicht die redundante Spiele-Buchungsliste. Stationsereignisse sind bereits auf 20 begrenzt.
+- Versionsspezifische reale PNG-Dateinamen für das Wurfstations-Icon statt URL-Abfrageparameter. Alte Icon-Pfade bleiben für bisherige Clients verfügbar.
+- Neuer TV-Kompatibilitätsbuild. Der korrigierte Stand muss erneut die vollständige CI und anschließend den Geräte-Praxistest bestehen.

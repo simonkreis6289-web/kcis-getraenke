@@ -1,13 +1,19 @@
 /* Anzeige direkt übertragen. Empfangene Ansichten werden niemals zurück in die Kasse geschrieben. */
 (()=>{
  const games=['tannenbaum','darts','lotterie','tiberius','mensch','plusminus','haushoch','haustief','sichern','fuchsjagd','tor','sechstage','blackjack','gluecksspirale','siebener','hindernis','bergundtal','ballermann','lattenzaun','guterschnitt','parteienspiel','dreieuro','ebbeflut','hochsprung','poker','pfaelzer','tausend','abschreibung','lottokoenig','tageskurs','swingerclub','hektik','boesesieben','lasvegas','duell','boerse','viergewinnt','tresor','platteputzen','kuhstall','ansagen'];
- const fields=['personalThrows','eveningCounters','stationEvents','strafenHistory','spiele','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
+ const fields=['personalThrows','eveningCounters','stationEvents','strafenHistory','dashboardSettings','persons','DRINKS','prices','STRAFEN','strafPrices','STRAFEN_LIMIT','timePenaltySettings','wurfSettings','TANNENBAUM_BASE','hausnummerSettings','seatingOrder','groupSettings','clubCalendarData','clubTermine','clubKegelSerie','dashboardActiveGame','dashboardGameOverview','dashboardCashView','dashboardClubContent','dashboardRules','dashboardDraw','dashboardRandomDraw','dashboardAnnouncement','gameOptions','bahnTimerStart','bahnTimerRunning','bahnElapsedSeconds','bahnPreisProStunde','teamStopwatchActive','teamStopwatchRunning','teamStopwatchStart','teamCountdownDuration','teamCountdownRemainingBefore','currentEveningStartedAt','eveningResetRevision',...games.map(k=>k+'State')];
  const uid=()=>typeof crypto.randomUUID==='function'?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>('0'+n.toString(16)).slice(-2)).join(''),stamp=()=>window.KCSharedClock?.now()??Date.now();
  function lean(value){if(Array.isArray(value))return value.map(lean);if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([k])=>!['undoStack','commands','receipts'].includes(k)).map(([k,v])=>[k,lean(v)]));return value;}
  function project(state){
   const out={};
   for(const key of ['syncProtocol','extraGameSettings','cashBookSettings','cashStandingOrders','penaltyStatsSettings'])if(state[key]!==undefined)out[key]=lean(state[key]);
   for(const key of fields)if(state[key]!==undefined)out[key]=lean(state[key]);
+  // The current evening's result history is reset when an evening closes.
+  // Project only fields consumed by TV totals, result summaries and notifications.
+  if(Array.isArray(state.strafenHistory)){
+   const keys=['id','type','date','createdAt','title','gameKey','spieltyp','teamName','loser','members','assigned','assignedTo','winnerNames','winners','winner','ranking'];
+   out.strafenHistory=state.strafenHistory.filter(row=>row&&row.type).map(row=>Object.fromEntries(keys.filter(key=>row[key]!==undefined).map(key=>[key,lean(row[key])])));
+  }
   if(state.eveningMilestones)out.eveningMilestones={events:lean(state.eveningMilestones.events||[])};
   const log=Array.isArray(state.penaltyStatsLog)?state.penaltyStatsLog:[];
   // Quick bookings prepend entries, while some game transactions append them.

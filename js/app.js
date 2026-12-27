@@ -5640,7 +5640,7 @@ function showSideTab(mainKey, subKey, el) {
   });
 
   if (el) el.classList.add('active');
-  document.querySelectorAll('.kc-admin-tab').forEach(btn=>btn.classList.toggle('active',btn.dataset.kcTab===subKey));
+  document.querySelectorAll('.kc-admin-tab').forEach(btn=>btn.classList.toggle('active',btn.dataset.kcTab===(subKey==='firebase-diagnose'?'einstellungen':subKey)));
 
   Object.values(subTabMap).flat().forEach(id => {
     const node = document.getElementById('tab-' + id);
