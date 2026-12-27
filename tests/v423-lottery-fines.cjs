@@ -69,10 +69,10 @@ test('Chromium lottery name and amount are stacked in one widened column',{skip:
      state={persons:names.map(name=>({name,present:true}))};
      const area=document.getElementById('game-body');area.innerHTML=renderLottery({columns:Array(cols).fill(1),playerOrder:names,throws:Object.fromEntries(names.map((n,i)=>[n,Array(cols).fill(i%9)]))});
      KCPlayerRows.styleSoloRows(area,state.persons);fitTvBoard();
-     const table=area.querySelector('table'),cell=table.querySelector('tbody td'),name=cell.querySelector('strong'),fine=cell.querySelector('small'),r=cell.getBoundingClientRect(),a=name.getBoundingClientRect(),b=fine.getBoundingClientRect();
-     return {headers:table.querySelectorAll('th').length,rows:table.querySelectorAll('tbody tr').length,fraction:r.width/table.getBoundingClientRect().width,stacked:a.bottom<=b.top+.5&&b.bottom<=r.bottom+.5,amount:b.width>0&&b.height>0};
+     const table=area.querySelector('table'),headers=Array.from(table.querySelectorAll('thead th')).slice(1),cell=table.querySelector('tbody td'),name=cell.querySelector('strong'),fine=cell.querySelector('small'),r=cell.getBoundingClientRect(),a=name.getBoundingClientRect(),b=fine.getBoundingClientRect();
+     return {headers:table.querySelectorAll('th').length,rows:table.querySelectorAll('tbody tr').length,fraction:r.width/table.getBoundingClientRect().width,stacked:a.bottom<=b.top+.5&&b.bottom<=r.bottom+.5,amount:b.width>0&&b.height>0,headerFont:parseFloat(getComputedStyle(headers[0]).fontSize),headerFits:headers.every(th=>th.scrollWidth<=th.clientWidth+2)};
     },{count,cols});
-    assert.equal(results.headers,cols+1);assert.equal(results.rows,count);assert(results.fraction>=.20&&results.stacked&&results.amount,JSON.stringify({width,height,count,cols,results}));
+    assert.equal(results.headers,cols+1);assert.equal(results.rows,count);assert(results.fraction>=.20&&results.stacked&&results.amount&&results.headerFits&&(cols!==2||results.headerFont>=28),JSON.stringify({width,height,count,cols,results}));
    }
   }
  }finally{await browser.close();}
