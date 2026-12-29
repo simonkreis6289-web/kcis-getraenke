@@ -191,3 +191,16 @@
   html[data-kc-application="main"][data-app-width] #main-verwaltung #club-penalties-stage .penalty-table-section h3 { font-size:24px; }
   html[data-kc-application="main"][data-app-width] #main-verwaltung #club-penalties-stage :is(.penalty-editor-tools,.penalty-editor-group-heading label) { font-size:18px; }
 }
+
+/* V428: larger touch targets for the Kegel-Börse stake entry only. */
+@media (min-width:1000px) {
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake { width:100%; max-width:760px; margin:12px 0 16px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake label { font-size:20px; font-weight:700; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry,
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-quick { display:grid; gap:8px; margin-top:8px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry { grid-template-columns:64px minmax(0,1fr) 64px minmax(0,1.3fr); }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-quick { grid-template-columns:repeat(5,minmax(0,1fr)); }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake :is(button,input) { box-sizing:border-box; width:100%; min-width:0; max-width:100%; min-height:72px; height:72px; margin:0; padding:8px 4px; font-size:24px; font-weight:750; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry input { font-size:30px; text-align:center; }
+  html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry button:not(.primary-btn) { font-size:36px; }
+}
