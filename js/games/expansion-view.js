@@ -1,11 +1,33 @@
+// Each entry comes from the existing per-player throw ledger; no scoring or persistence occurs here.
+function stockThrowArrow(result,stake,num,esc){
+ const used=result?.stake??stake,kind=result?.kind;
+ const label=kind==='pins'?String(result.pins):kind==='gosse'?'Gosse':kind==='miss'?'0':kind==='kranz'?'Kranz':'—';
+ const tone=result?.delta>0?'exp-gain':result?.delta<0?'exp-loss':'exp-neutral';
+ return '<td class="stock-throw-cell '+tone+'">'+(used==null&&!result?'—':'<span class="stock-throw-detail"><small class="stock-throw-stake">'+(used==null?'—':num(used))+'</small><span class="stock-throw-arrow" aria-hidden="true">⟶</span><small class="stock-throw-pins">'+esc(label)+'</small></span>')+'</td>';
+}
+function stockValueCell(value,num,extra=''){
+ return '<td class="stock-value-cell '+extra+'"><strong class="exp-number">'+(value==null?'—':num(value))+'</strong></td>';
+}
 function renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor}){
- const g=window.KCExpansionGames,current=g.current(s),names=window.KCPlayerRows?.order(s.players,current,{running:!!current})||s.players;
- const turns=s.history.filter(event=>event.action==='throw').length;
- const group=window.KCPlayerRows?.group('boerse',s,{turn:turns})||'';
+ const g=window.KCExpansionGames,current=g.current(s),names=window.KCPlayerRows?.order(s.players,current,{running:!!s.active&&!!current})||s.players;
+ const turns=s.history.filter(event=>event.action==='throw').length,group=window.KCPlayerRows?.group('boerse',s,{turn:turns})||'';
  const header='<div class="exp-stock-stake"><div><small>'+(s.finished?'Spiel beendet':'Aktueller Einsatz')+'</small><strong class="stock-stake-value">'+(s.stake===null?'—':num(s.stake)+' <span>Punkte</span>')+'</strong></div><div class="stock-turn-meta">'+(!s.finished?person(current):'<strong>🏆 '+s.winners.map(esc).join(' · ')+'</strong>')+'<span>Runde '+Math.min(s.round,s.config.rounds)+' / '+s.config.rounds+'</span></div></div>';
- const table='<div class="exp-stock-table stock-score-table"><table><thead><tr><th>Name</th><th>Kapital</th></tr></thead><tbody'+group+(group.includes('data-solo-player-rows')?'':' data-solo-player-rows')+'>'+names.map(n=>{
-  const capital=s.scores[n],delta=Math.round((capital-s.config.startCapital)*100)/100,color=playerColor?.(n)||window.KCPlayerColors?.defaultColor(n)||'#405ab0';
-  return '<tr'+(window.KCPlayerRows?.row(n)||'')+' data-exp-row="'+esc(n)+'" class="'+(s.active&&n===current?'is-current':'')+'"><th class="player-start-slot stock-name-cell" style="--solo-player-color:'+color+'">'+(window.KCPlayerRows?.marker(n===window.KCPlayerRows?.starter(s))||'')+person(n)+'</th><td><strong class="exp-number">'+num(capital)+'</strong><small class="stock-capital-delta '+(delta>0?'exp-gain':delta<0?'exp-loss':'exp-neutral')+'">'+(delta<0?'−':delta>0?'+':'')+num(Math.abs(delta))+'</small></td></tr>';
+ const rounds=Math.max(1,Math.min(s.config.rounds,Math.max(s.round,...names.map(n=>(s.rows?.[n]||[]).length))));
+ const columns=dashboard?'<th>Name</th><th>Vorher</th><th>Einsatz / Wurf</th><th>Danach</th>':'<th class="stock-name-heading">Name</th><th class="stock-start-heading">Start</th>'+Array.from({length:rounds},(_,i)=>'<th colspan="2" class="stock-history-heading">Runde '+(i+1)+'</th>').join('');
+ const colgroup=dashboard?'<colgroup><col class="stock-name-col"><col class="stock-value-col"><col class="stock-arrow-col"><col class="stock-value-col"></colgroup>':'<colgroup><col class="stock-name-col"><col class="stock-start-col">'+Array.from({length:rounds},()=>'<col class="stock-arrow-col"><col class="stock-value-col">').join('')+'</colgroup>';
+ const table='<div class="exp-stock-table stock-score-table '+(dashboard?'stock-last-throw':'stock-round-table')+'"><table style="--stock-round-min:'+(190+rounds*120)+'px">'+colgroup+'<thead><tr>'+columns+'</tr></thead><tbody'+group+(group.includes('data-solo-player-rows')?'':' data-solo-player-rows')+'>'+names.map(n=>{
+  const capital=s.scores[n],rows=s.rows?.[n]||[],active=s.active&&n===current,color=playerColor?.(n)||window.KCPlayerColors?.defaultColor(n)||'#405ab0';
+  let cells;
+  if(dashboard){
+   const last=rows.at(-1),before=active||!last?capital:rows.length>1?rows.at(-2).capital:s.config.startCapital;
+   cells=stockValueCell(before,num,'stock-before')+stockThrowArrow(active?null:last,active&&g.stakeValid(s,s.stake)?s.stake:null,num,esc)+stockValueCell(active||!last?null:last.capital,num,'stock-after');
+  }else{
+   cells=stockValueCell(s.config.startCapital,num,'stock-round-start')+Array.from({length:rounds},(_,i)=>{
+    const result=rows[i],pending=active&&i===rows.length&&g.stakeValid(s,s.stake)?s.stake:null;
+    return stockThrowArrow(result,pending,num,esc)+stockValueCell(result?.capital,num,'stock-round-value'+(result&&i===rows.length-1?' stock-latest-value':''));
+   }).join('');
+  }
+  return '<tr'+(window.KCPlayerRows?.row(n)||'')+' data-exp-row="'+esc(n)+'" class="'+(active?'is-current':'')+'"><th class="player-start-slot stock-name-cell" style="--solo-player-color:'+color+'">'+(window.KCPlayerRows?.marker(n===window.KCPlayerRows?.starter(s))||'')+person(n)+'</th>'+cells+'</tr>';
  }).join('')+'</tbody></table></div>';
  return header+'<div class="exp-stock-layout">'+table+(dashboard?'<aside class="exp-stock-chart" aria-label="Kapitalentwicklung"></aside>':'')+'</div>';
 }
