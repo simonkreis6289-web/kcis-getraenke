@@ -8,19 +8,48 @@ function stockThrowArrow(result,stake,num,esc){
 function stockValueCell(value,num,extra=''){
  return '<td class="stock-value-cell '+extra+'"><strong class="exp-number">'+(value==null?'—':num(value))+'</strong></td>';
 }
+// Read-only minimum stake in hundredths of a point. Use the same two
+// roundings as the throw ledger, including the strict (not tied) comparison.
+function stockOvertakeMinimum(s,target,rate){
+ const g=window.KCExpansionGames,capital=s.scores[g.current(s)],range=g.range(s);
+ if(!Number.isFinite(capital)||!Number.isFinite(target)||!(rate>0))return null;
+ const round=n=>Math.round((n+Number.EPSILON)*100)/100;
+ const score=cents=>round(capital+round((cents/100)*rate/100));
+ let low=Math.max(1,Math.round(range.min*100)),high=Math.round(range.max*100);
+ if(!Number.isSafeInteger(high)||low>high||score(high)<=target)return null;
+ while(low<high){const mid=low+Math.floor((high-low)/2);if(score(mid)>target)high=mid;else low=mid+1;}
+ const stake=low/100,total=score(low);
+ return g.stakeValid(s,stake)&&Number.isFinite(total)&&total<=Number.MAX_SAFE_INTEGER/100&&total>target?stake:null;
+}
+function renderStockOvertake(s,current,esc,num){
+ const g=window.KCExpansionGames;
+ if(!s.active||s.finished||s.paused||!current||g.stakeValid(s,s.stake))return '';
+ const capital=s.scores[current],{min,max}=g.range(s);
+ const targets=s.players.filter(n=>n!==current&&s.scores[n]>=capital).sort((a,b)=>s.scores[a]-s.scores[b]).slice(0,3);
+ const labels={gosse:'Gosse',miss:'0',kranz:'Kranz'},rates=[];
+ for(const key of ['gosse','miss',...Array.from({length:9},(_,i)=>String(i+1)),'kranz']){
+  const rate=s.config.rates[key];if(!(rate>0))continue;
+  const group=rates.find(r=>r.rate===rate);if(group)group.keys.push(labels[key]||key);else rates.push({rate,keys:[labels[key]||key]});
+ }
+ const table=targets.length&&rates.length&&max>=.01?'<div role="table" class="stock-overtake-table" style="--stock-overtake-cols:'+rates.length+'"><div role="row" class="stock-overtake-row"><b role="columnheader">Vorbei an</b>'+rates.map(({keys,rate})=>'<b role="columnheader">'+esc(keys.join('/'))+'<small>+'+num(rate)+' %</small></b>').join('')+'</div>'+targets.map(n=>'<div role="row" class="stock-overtake-row stock-overtake-target" data-stock-target="'+esc(n)+'"><b role="rowheader">'+esc(n)+'<small>'+num(s.scores[n])+'</small></b>'+rates.map(({rate})=>{const stake=stockOvertakeMinimum(s,s.scores[n],rate);return '<span role="cell" data-stock-overtake-rate="'+rate+'">'+(stake===null?'—':num(stake))+'</span>';}).join('')+'</div>').join('')+'</div>':'<p class="stock-overtake-note">'+(max<.01?'Kein Einsatz möglich.':!targets.length?'Du führst!':'Mit der aktuellen Wurfwertung nicht möglich.')+'</p>';
+ return '<aside class="stock-overtake" aria-label="Überholhilfe"><header><strong>Überholhilfe · '+esc(current)+'</strong><span>Kapital '+num(capital)+' · Einsatz '+num(Math.max(.01,min))+'–'+num(max)+'</span></header>'+table+(targets.length&&rates.length&&max>=.01?'<footer>Mindesteinsatz in Punkten · — nicht erreichbar</footer>':'')+'</aside>';
+}
 function renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor}){
  const g=window.KCExpansionGames,current=g.current(s),names=window.KCPlayerRows?.order(s.players,current,{running:!!s.active&&!!current})||s.players;
  const turns=s.history.filter(event=>event.action==='throw').length,group=window.KCPlayerRows?.group('boerse',s,{turn:turns})||'';
  const header='<div class="exp-stock-stake"><div><small>'+(s.finished?'Spiel beendet':'Aktueller Einsatz')+'</small><strong class="stock-stake-value">'+(s.stake===null?'—':num(s.stake)+' <span>Punkte</span>')+'</strong></div><div class="stock-turn-meta">'+(!s.finished?person(current):'<strong>🏆 '+s.winners.map(esc).join(' · ')+'</strong>')+'<span>Runde '+Math.min(s.round,s.config.rounds)+' / '+s.config.rounds+'</span></div></div>';
  const rounds=Math.max(1,Math.min(s.config.rounds,Math.max(s.round,...names.map(n=>(s.rows?.[n]||[]).length))));
- const columns=dashboard?'<th>Name</th><th>Vorher</th><th>Einsatz / Wurf</th><th>Danach</th>':'<th class="stock-name-heading">Name</th><th class="stock-start-heading">Start</th>'+Array.from({length:rounds},(_,i)=>'<th colspan="2" class="stock-history-heading">Runde '+(i+1)+'</th>').join('');
+ const columns=dashboard?'<th>Name</th><th>Vorher</th><th>Einsatz / Wurf</th><th>Aktuell</th>':'<th class="stock-name-heading">Name</th><th class="stock-start-heading">Start</th>'+Array.from({length:rounds},(_,i)=>'<th colspan="2" class="stock-history-heading">Runde '+(i+1)+'</th>').join('');
  const colgroup=dashboard?'<colgroup><col class="stock-name-col"><col class="stock-value-col"><col class="stock-arrow-col"><col class="stock-value-col"></colgroup>':'<colgroup><col class="stock-name-col"><col class="stock-start-col">'+Array.from({length:rounds},()=>'<col class="stock-arrow-col"><col class="stock-value-col">').join('')+'</colgroup>';
  const table='<div class="exp-stock-table stock-score-table '+(dashboard?'stock-last-throw':'stock-round-table')+'"><table style="--stock-round-min:'+(190+rounds*120)+'px">'+colgroup+'<thead><tr>'+columns+'</tr></thead><tbody'+group+(group.includes('data-solo-player-rows')?'':' data-solo-player-rows')+'>'+names.map(n=>{
   const capital=s.scores[n],rows=s.rows?.[n]||[],active=s.active&&n===current,color=playerColor?.(n)||window.KCPlayerColors?.defaultColor(n)||'#405ab0';
   let cells;
   if(dashboard){
-   const last=rows.at(-1),before=active||!last?capital:rows.length>1?rows.at(-2).capital:s.config.startCapital;
-   cells=stockValueCell(before,num,'stock-before')+stockThrowArrow(active?null:last,active&&g.stakeValid(s,s.stake)?s.stake:null,num,esc)+stockValueCell(active||!last?null:last.capital,num,'stock-after');
+   // Keep the last transition visible while the next player's overtake hint is open.
+   // Confirming the stake closes that hint and starts the next transition.
+   const last=rows.at(-1),ready=active&&g.stakeValid(s,s.stake);
+   const before=ready?capital:last?(rows.length>1?rows.at(-2).capital:s.config.startCapital):null;
+   cells=stockValueCell(before,num,'stock-before')+stockThrowArrow(ready?null:last,ready?s.stake:null,num,esc)+stockValueCell(ready?null:capital,num,'stock-after');
   }else{
    cells=stockValueCell(s.config.startCapital,num,'stock-round-start')+Array.from({length:rounds},(_,i)=>{
     const result=rows[i],pending=active&&i===rows.length&&g.stakeValid(s,s.stake)?s.stake:null;
@@ -29,7 +58,7 @@ function renderStockScoreBoard(s,{dashboard,person,esc,num,playerColor}){
   }
   return '<tr'+(window.KCPlayerRows?.row(n)||'')+' data-exp-row="'+esc(n)+'" class="'+(active?'is-current':'')+'"><th class="player-start-slot stock-name-cell" style="--solo-player-color:'+color+'">'+(window.KCPlayerRows?.marker(n===window.KCPlayerRows?.starter(s))||'')+person(n)+'</th>'+cells+'</tr>';
  }).join('')+'</tbody></table></div>';
- return header+'<div class="exp-stock-layout">'+table+(dashboard?'<aside class="exp-stock-chart" aria-label="Kapitalentwicklung"></aside>':'')+'</div>';
+ return header+'<div class="exp-stock-layout">'+table+(dashboard?'<aside class="exp-stock-chart" aria-label="Kapitalentwicklung"></aside>'+renderStockOvertake(s,current,esc,num):'')+'</div>';
 }
 function gameSideColor(id,teamColor){
  const resolve=teamColor||(typeof getGroupColor==='function'?getGroupColor:null),color=resolve?.(id);

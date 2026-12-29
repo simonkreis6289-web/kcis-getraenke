@@ -236,3 +236,30 @@ test('Hochsprung TV animates the new height once and keeps the animation phase o
  const undone=fill('a','0%');ctx.animateJumpMeter(after,undone,1250);assert(!undone.classList.contains('jump-tv-fill-moving'));
  assert.match(read('css/individual-games.css'),/#game-body \.jump-tv-fit-board/);
 });
+
+test('Börse TV hint follows row rotation; confirmed capital animates right to left once',()=>{
+ const {document}=parseHTML('<html><body><main></main></body></html>'),window={};
+ let time=0,id=0;const timers=new Map(),slides=[];
+ vm.runInNewContext(read('js/game-player-rows.js'),{window,document});
+ const {group,row,createMotion}=window.KCPlayerRows;
+ const update=createMotion({now:()=>time,schedule(fn,delay){timers.set(++id,{fn,at:time+delay});return id;},cancel:i=>timers.delete(i),timing:()=>({holdSeconds:1,moveSeconds:.5})});
+ const paint=(order,turn,hint,confirmed=false)=>{
+  document.querySelector('main').innerHTML='<div class="exp-boerse exp-tv"><table><tbody'+group('boerse',{id:'stock'},{turn})+'>'+order.map(name=>'<tr'+row(name)+'><th>'+name+'</th><td class="stock-before"><strong class="exp-number">'+(name==='B'&&confirmed?'110':'100')+'</strong></td><td>—</td><td class="stock-after"><strong class="exp-number">'+(name==='B'&&confirmed?'—':'110')+'</strong></td></tr>').join('')+'</tbody></table>'+(hint?'<aside class="stock-overtake"></aside>':'')+'</div>';
+  const parent=document.querySelector('tbody');parent.getClientRects=()=>[{}];
+  for(const el of parent.children){
+   el.getBoundingClientRect=()=>({left:0,top:[...parent.children].indexOf(el)*40});
+   el.querySelector('.stock-after strong').getBoundingClientRect=()=>({left:200,width:50});
+   const left=el.querySelector('.stock-before strong');left.getBoundingClientRect=()=>({left:50,width:50});
+   left.animate=(frames)=>{slides.push([el.dataset.playerRow,frames]);};
+  }
+  update(parent);return parent;
+ };
+ const runAt=t=>{time=t;for(const [i,timer] of [...timers])if(timer.at<=time){timers.delete(i);timer.fn();}};
+ paint(['A','B'],0,true);assert(!document.querySelector('.stock-overtake').hidden);
+ const moved=paint(['B','A'],1,true);assert(document.querySelector('.stock-overtake').hidden);
+ assert.equal(moved.firstElementChild.dataset.playerRow,'A');runAt(1000);
+ assert.equal(moved.firstElementChild.dataset.playerRow,'B');assert(document.querySelector('.stock-overtake').hidden);
+ runAt(1500);assert(!document.querySelector('.stock-overtake').hidden);
+ paint(['B','A'],1,false,true);assert.equal(slides.length,1);assert.equal(slides[0][0],'B');assert.equal(slides[0][1][0].transform,'translateX(150px)');
+ paint(['B','A'],1,false,true);assert.equal(slides.length,1);
+});

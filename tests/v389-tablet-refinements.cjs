@@ -51,6 +51,9 @@ test('tablet number choices, booking feedback, avatar insets and status position
     const rows=[...table.querySelectorAll('tbody tr')].map(row=>[...row.cells].map(cell=>cell.getBoundingClientRect().left));
     return rows.every(row=>row.length===rows[0].length&&row.every((x,i)=>Math.abs(x-rows[0][i])<1));
    });assert(aligned,'fixed round columns align across players');
+   const rowSize=await page.locator('#boerse-board .stock-round-table tbody tr').first().evaluate(row=>({name:row.cells[0].getBoundingClientRect().width,height:row.getBoundingClientRect().height,points:parseFloat(getComputedStyle(row.querySelector('.stock-value-cell .exp-number')).fontSize)}));
+   assert(rowSize.name>=118&&rowSize.name<=135&&rowSize.height>=58&&rowSize.points>=20,JSON.stringify({width,rowSize}));
+
    for(const [view,selector,count]of [['siebener','.ind-place button',7],['tausend','.thousand-arrange button',6],['poker','.poker-cards label',5],['kuhstall','.exp-udder button',1]]){
     await page.evaluate(view=>displaySample(view),view);const targets=await page.locator('#tab-'+view+' '+selector).evaluateAll(nodes=>nodes.filter(e=>e.getBoundingClientRect().width).map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),left:r.left,right:r.right};}));
     assert(targets.length>=count&&targets.every(t=>t.w>=48&&t.h>=48&&t.font>=26&&t.left>=0&&t.right<=width+1),JSON.stringify({view,width,targets}));

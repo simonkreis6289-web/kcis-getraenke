@@ -200,3 +200,45 @@ test('V356 tablet actions propagate through shared state to a live dashboard and
  assert.equal(db.root().eveningCounters.throws,3);
  assert.equal(db.root().eveningCounters.wreaths,2);
 });
+
+test('Börse TV overtake hint calculates strict rounded minimum, respects limits and disappears on confirmation',()=>{
+ const {parseHTML}=require('linkedom'),g=game('boerse',{},['A','B','C']);
+ const tv=()=>parseHTML(c.renderExtraGameBoard(g.s,{dashboard:true})).document;
+ const snapshot=JSON.stringify(g.s);
+ assert(tv().querySelector('.stock-overtake'));
+ assert.equal(tv().querySelector('[data-stock-target="B"] [data-stock-overtake-rate="25"]').textContent,'2');
+ assert.equal(JSON.stringify(g.s),snapshot,'hint is read-only');
+ assert(!parseHTML(c.renderExtraGameBoard(g.s)).document.querySelector('.stock-overtake'));
+ g.stake(50);assert(!tv().querySelector('.stock-overtake'));
+ g.roll('pins',7);assert(tv().querySelector('.stock-overtake'));
+ assert.equal(g.s.scores.A,125);assert.equal(M.current(g.s),'B');
+ assert.equal(c.stockOvertakeMinimum(g.s,125,25),null);
+ assert.equal(c.stockOvertakeMinimum(g.s,125,50),50.01);
+ assert.equal(c.stockOvertakeMinimum(g.s,125,100),25.01);
+ assert.equal(tv().querySelector('[data-stock-target="A"] [data-stock-overtake-rate="50"]').textContent,'50,01');
+ g.stake(50.01);assert(!tv().querySelector('.stock-overtake'));g.roll('pins',7);assert.equal(g.s.scores.B,125.01);
+ g.run('undo');assert(!tv().querySelector('.stock-overtake'));g.run('undo');assert(tv().querySelector('.stock-overtake'));
+ const state=plain(g.s);state.config.maxStake=10;assert.equal(c.stockOvertakeMinimum(state,125,50),null);
+ state.config.maxStake=0;state.scores.B=100;state.config.minStake=.01;assert.equal(c.stockOvertakeMinimum(state,100,.01),50);
+ state.scores.B=125;state.scores.A=100;state.scores.C=90;g.setState(state);assert.match(tv().querySelector('.stock-overtake').textContent,/Du führst/);
+});
+
+test('V431 stock TV: retain the last result until the next stake is confirmed, then rotate after the throw',()=>{
+ const {parseHTML}=require('linkedom'),g=game('boerse',{},['A','B','C']);
+ const previous=c.KCPlayerRows;
+ vm.runInContext(read('js/game-player-rows.js'),c);
+ try{
+  const tv=()=>parseHTML(c.renderExtraGameBoard(g.s,{dashboard:true})).document;
+  const values=(doc,name)=>{const row=doc.querySelector('[data-exp-row="'+name+'"]');return ['.stock-before','.stock-throw-stake','.stock-throw-pins','.stock-after'].map(sel=>row.querySelector(sel)?.textContent||'—');};
+  const order=doc=>[...doc.querySelectorAll('.stock-last-throw tbody tr')].map(row=>row.dataset.expRow);
+  let d=tv();assert(d.querySelector('.stock-overtake'));assert.deepEqual(values(d,'A'),['—','—','—','100']);
+  g.stake(20);d=tv();assert(!d.querySelector('.stock-overtake'));assert.deepEqual(values(d,'A'),['100','20','—','—']);
+  g.roll('pins',7);d=tv();assert.deepEqual(order(d),['B','C','A']);assert.deepEqual(values(d,'A'),['100','20','7','110']);assert(d.querySelector('.stock-overtake'));
+  g.stake(10);g.roll('pins',4);g.stake(10);g.roll('pins',4);d=tv();
+  assert.deepEqual(order(d),['A','B','C']);assert(d.querySelector('.stock-overtake'));assert.deepEqual(values(d,'A'),['100','20','7','110']);
+  g.stake(30);d=tv();assert(!d.querySelector('.stock-overtake'));assert.deepEqual(values(d,'A'),['110','30','—','—']);
+  g.roll('pins',8);d=tv();assert.deepEqual(order(d),['B','C','A']);assert.deepEqual(values(d,'A'),['110','30','8','140']);
+  g.run('undo');d=tv();assert.deepEqual(values(d,'A'),['110','30','—','—']);
+  g.run('undo');d=tv();assert(d.querySelector('.stock-overtake'));assert.deepEqual(values(d,'A'),['100','20','7','110']);
+ }finally{if(previous)c.KCPlayerRows=previous;else delete c.KCPlayerRows;}
+});

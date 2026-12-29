@@ -130,6 +130,31 @@
       view.movement={paths,duration,startedAt:now()};
       play(view);
     }
+    // Stock TV only: reveal the next hint after the existing row movement,
+    // and animate the settled balance across the row once the stake is confirmed.
+    function showStockHint(view,at=0){
+      view.hintAt=at;
+      const hint=view.stockHint;
+      if(!hint)return;
+      const remaining=at-now();
+      hint.hidden=remaining>0;
+      if(remaining>0)view.hintTimer=schedule(()=>{
+        if(views.get(view.parent.dataset.playerRows)===view&&hint.isConnected)hint.hidden=false;
+      },remaining);
+    }
+    function stockBalances(view,previous,animate){
+      view.stockRight=new Map();
+      for(const [name,row] of view.rows){
+        const right=row.querySelector('.stock-after .exp-number'),left=row.querySelector('.stock-before .exp-number');
+        if(!right||!left)continue;
+        const bounds=right.getBoundingClientRect();
+        view.stockRight.set(name,{text:right.textContent,x:bounds.left+bounds.width/2});
+        const old=previous?.stockRight?.get(name);
+        if(!animate||!old||old.text==='—'||right.textContent!=='—'||old.text!==left.textContent||typeof left.animate!=='function')continue;
+        const before=left.getBoundingClientRect(),distance=old.x-before.left-before.width/2;
+        if(Math.abs(distance)>1)left.animate([{transform:'translateX('+distance+'px)'},{transform:'translateX(0)'}],{duration:420,easing:'ease-out'});
+      }
+    }
     function showGains(view,previous,stable){
       cancel(previous?.gainTimer);
       if(!view.gainNodes.size)return;
@@ -170,7 +195,7 @@
       markStarter(parent);
       const key=parent.dataset.playerRows,previous=views.get(key);
       const rows=new Map([...parent.children].map(element=>[element.dataset.playerRow,element]));
-      if(rows.has(undefined)||rows.size!==parent.children.length){cancel(previous?.timer);cancel(previous?.gainTimer);cancel(previous?.pulseTimer);views.delete(key);return;}
+      if(rows.has(undefined)||rows.size!==parent.children.length){cancel(previous?.timer);cancel(previous?.gainTimer);cancel(previous?.pulseTimer);cancel(previous?.hintTimer);views.delete(key);return;}
       const keys=[...rows.keys()],game=parent.dataset.playerGame,turn=parent.dataset.playerTurn;
       const visible=!!parent.getClientRects().length&&!reduced();
       const stable=previous?.game===game&&keys.length===previous.keys.length&&keys.every(name=>previous.rows.has(name));
@@ -179,6 +204,14 @@
         [...rows.get(name).children].slice(1).map(cell=>cell.textContent).join('\u0000')])),
         gainNodes:new Map(),counts:new Map(),gains:new Map(),pulses:new Map()};
       views.set(key,view);
+      if(key==='boerse'){
+        const board=parent.closest('.exp-boerse.exp-tv');
+        if(board){
+          view.stockHint=board.querySelector('.stock-overtake');
+          cancel(previous?.hintTimer);
+          stockBalances(view,previous,stable&&visible&&turn===previous.turn);
+        }
+      }
       const pulseMs=showPulses(view,previous,stable&&visible);
       if(parent.hasAttribute('data-player-static')){cancel(previous?.timer);positions(view);return;}
       if(key==='pfaelzer'){
@@ -201,6 +234,7 @@
           view.movement=previous.movement;
           play(view);
         }
+        if(view.stockHint)showStockHint(view,stable&&visible&&turn===previous.turn?previous.hintAt||0:0);
         return;
       }
       const motionOnly=parent.hasAttribute('data-player-motion-only');
@@ -212,10 +246,13 @@
       if(!motionOnly&&!booked&&!continuing){view.shown=keys;return;}
       const {holdSeconds,moveSeconds}=timing();
       place(parent,rows,shown);positions(view);
+      if(view.stockHint)view.stockHint.hidden=true;
       const release=()=>{
         if(views.get(key)!==view)return;
         view.shown=keys;
-        move(view,parent.hasAttribute('data-player-simple-motion')?Math.min(moveSeconds*1000,220):moveSeconds*1000);
+        const duration=parent.hasAttribute('data-player-simple-motion')?Math.min(moveSeconds*1000,220):moveSeconds*1000;
+        move(view,duration);
+        if(view.stockHint)showStockHint(view,now()+duration);
       };
       view.releaseAt=continuing?previous.releaseAt:now()+(motionOnly?0:Math.max(holdSeconds*1000,pulseMs)+Math.max(0,Number(parent.dataset.playerExtraHold)||0));
       view.timer=schedule(release,Math.max(0,view.releaseAt-now()));
