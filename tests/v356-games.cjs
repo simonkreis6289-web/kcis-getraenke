@@ -67,7 +67,7 @@ test('custom stock rates remain in the app, the TV uses its compact table and on
  for(const dashboard of [false,true]){
   const render=()=>parseHTML(c.renderExpansionGameBoard(g.s,{dashboard})).document;
   const before=render();
-  if(dashboard){assert.equal(before.querySelector('[data-exp-rate]'),null);assert.equal(before.querySelectorAll('.exp-stock-table thead th').length,2);}
+  if(dashboard){assert.equal(before.querySelector('[data-exp-rate]'),null);assert.equal(before.querySelectorAll('.exp-stock-table thead th').length,4);}
   else{
    assert.equal(before.querySelector('[data-exp-rate="1"]').textContent,'1−30 %');
    assert.equal(before.querySelector('[data-exp-rate="8"]').textContent,'8+77,5 %');
