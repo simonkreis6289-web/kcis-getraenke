@@ -204,3 +204,40 @@
   html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry input { font-size:30px; text-align:center; }
   html[data-kc-application="main"][data-app-width] #main-spiele .exp-stake-entry button:not(.primary-btn) { font-size:36px; }
 }
+
+/* V429: Kegel-Börse – local stake shortcuts, outcome preview and per-player history. */
+#tab-boerse .exp-stake { width:100%; max-width:1100px; }
+#tab-boerse .exp-stake-shortcuts { display:flex; flex-wrap:wrap; gap:8px 14px; margin:8px 0; }
+#tab-boerse .exp-stake-choice { flex:1 1 300px; min-width:0; }
+#tab-boerse .exp-stake-caption { display:block; font-size:14px; font-weight:700; color:#42536a; margin-top:5px; }
+#tab-boerse .exp-stake-quick,#tab-boerse .exp-stake-fixed,#tab-boerse .exp-stake-steps { display:grid; gap:5px; margin-top:5px; }
+#tab-boerse .exp-stake-quick { grid-template-columns:repeat(5,minmax(0,1fr)); }
+#tab-boerse .exp-stake-fixed { grid-template-columns:repeat(4,minmax(0,1fr)); }
+#tab-boerse .exp-stake-steps { grid-template-columns:repeat(6,minmax(0,1fr)); max-width:760px; }
+#tab-boerse .exp-stake :is(.exp-stake-quick,.exp-stake-fixed,.exp-stake-steps) button { min-width:0; width:100%; margin:0; padding:6px 2px; min-height:44px; font-weight:750; }
+#tab-boerse .stock-preview-status { margin:8px 0 3px; font-weight:700; color:#42536a; font-size:14px; }
+#tab-boerse .stock-rate-preview { display:block; font-size:1em; font-weight:800; margin-top:5px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+#tab-boerse .stock-score-table th:first-child { width:26%; }
+#tab-boerse .stock-score-table th.stock-history-heading { width:54%; text-align:left; }
+#tab-boerse .stock-score-table th:last-child { width:20%; }
+#tab-boerse .stock-score-table td.stock-round-history { border-radius:0; text-align:left; }
+#tab-boerse .stock-round-sequence { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; line-height:1.15; font-variant-numeric:tabular-nums; }
+#tab-boerse .stock-round-step { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; max-width:100%; }
+#tab-boerse .stock-round-arrow { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; min-width:2em; }
+#tab-boerse .stock-round-arrow small { font-size:.75em; line-height:1; }
+#tab-boerse .stock-round-arrow>span { font-size:1.4em; line-height:.7; }
+#tab-boerse .stock-round-sequence strong { font-weight:800; }
+@media (min-width:1000px) {
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .exp-stake { max-width:1100px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .exp-stake-entry { max-width:760px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .exp-stake-caption { font-size:17px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse :is(.exp-stake-quick,.exp-stake-fixed,.exp-stake-steps) { gap:8px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .exp-stake :is(.exp-stake-quick,.exp-stake-fixed,.exp-stake-steps) button { min-height:72px; height:72px; font-size:24px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .stock-rate-preview { font-size:18px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .stock-preview-status { font-size:18px; }
+  html[data-kc-application="main"][data-app-width] #main-spiele #tab-boerse .stock-round-sequence { font-size:20px; }
+}
+@media (max-width:599px) {
+  #tab-boerse .exp-stake-steps { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #tab-boerse .stock-round-history { font-size:12px; }
+}
