@@ -300,10 +300,10 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/club-games.css?v=20261222-v412">
 <link rel="stylesheet" href="css/player-charts.css?v=20261216-v397">
 <script src="js/games/club-games-core.js?v=20261217-v403"></script><script src="js/games/club-games-view.js?v=20261222-v412"></script>
-<link rel="stylesheet" href="css/expansion-games.css?v=20261218-v408"><link rel="stylesheet" href="css/stock-chart.css?v=20261216-v397">
+<link rel="stylesheet" href="css/expansion-games.css?v=20261218-v408"><link rel="stylesheet" href="css/stock-chart.css?v=20261229-v430">
 <script src="js/games/additional-core.js?v=20261218-v408"></script>
 <script src="js/games/additional-view.js?v=20261216-v397"></script>
-<script src="js/games/expansion-core.js?v=20261216-v397"></script><script src="js/stock-chart.js?v=20261216-v397"></script><script src="js/game-headings.js?v=20261216-v397"></script><script src="js/games/expansion-view.js?v=20261216-v397"></script>
+<script src="js/games/expansion-core.js?v=20261216-v397"></script><script src="js/stock-chart.js?v=20261216-v397"></script><script src="js/game-headings.js?v=20261216-v397"></script><script src="js/games/expansion-view.js?v=20261229-v430"></script>
 <script src="js/games/extra-core.js?v=20261216-v397"></script><script src="js/games/extra-view.js?v=20261217-v402"></script>
 <script src="js/games/individual-core.js?v=20261216-v397"></script><script src="js/games/individual-view.js?v=20261216-v397"></script>
 <script src="js/game-rules.js?v=20261217-v403"></script>
@@ -340,7 +340,7 @@ header{position:relative} @media(max-width:900px){#tv-countdown{top:auto;bottom:
 <link rel="stylesheet" href="css/dashboard-tresor.css?v=20261216-v397">
 <link rel="stylesheet" href="css/dashboard-seven.css?v=20261218-v407">
 <script src="js/dashboard-tresor.js?v=20261216-v397"></script>
-<script src="js/dashboard-release.js?v=20261227-v427"></script>
+<script src="js/dashboard-release.js?v=20261229-v430"></script>
 <script type="module">
 import './js/firebase.js';
 const api=window.firestoreApi;
@@ -1282,11 +1282,12 @@ function fitExpansionBoard(area,board){
   }
   return;
  }
+ if(s.gameKey==='boerse')game.classList.toggle('stock-narrow',w<650);
  const count=s.gameKey==='platteputzen'?(s.teams?.length||s.players.length):s.teams?.length?Math.max(...s.teams.map(t=>t.players.length)):s.players.length;
  let row=Math.max(1,h-140)/Math.max(1,count),font=Math.max(8,Math.min(24,(row-4)*.65,w/65));
  const table=game.querySelector('.exp-stock-table');
  if(table){const sheet=table.querySelector('table');sheet.style.zoom='1';sheet.style.width='100%';row=Math.max(1,table.clientHeight-(table.querySelector('thead')?.offsetHeight||24))/count;font=Math.max(7,Math.min(23,(row-4)*.7,w/65));}
- if(s.gameKey==='boerse'){font=Math.max(8,Math.min(24,row*.44,w*.012));game.style.setProperty('--stock-capital-size',Math.max(9,Math.min(36,row*.44))+'px');game.style.setProperty('--stock-delta-size',Math.max(7,Math.min(18,row*.26))+'px');}game.style.setProperty('--exp-font',font+'px');game.style.setProperty('--exp-avatar',Math.max(9,Math.min(36,row-6))+'px');game.style.setProperty('--exp-spark-height',Math.max(8,Math.min(30,row-7))+'px');
+ if(s.gameKey==='boerse'){font=Math.max(8,Math.min(24,row*.44,w*.012));game.style.setProperty('--stock-capital-size',Math.max(9,Math.min(36,row*.44))+'px');game.style.setProperty('--stock-delta-size',Math.max(7,Math.min(18,row*.26))+'px');game.style.setProperty('--stock-throw-size',Math.max(7,Math.min(22,row*.38,w*.017))+'px');game.style.setProperty('--stock-header-size',Math.max(8,Math.min(16,w*.015))+'px');}game.style.setProperty('--exp-font',font+'px');game.style.setProperty('--exp-avatar',Math.max(9,Math.min(36,row-6))+'px');game.style.setProperty('--exp-spark-height',Math.max(8,Math.min(30,row-7))+'px');
  const udder=game.querySelector('.exp-udder');
  if(udder){
   const grid=udder.closest('.exp-cows'), slots=parseInt(grid.style.getPropertyValue('--exp-cow-slots'))||1;
