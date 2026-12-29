@@ -97,3 +97,42 @@
 .exp-boerse.exp-tv.stock-narrow .stock-last-throw { flex:1 1 0; height:auto; }
 .exp-boerse.exp-tv.stock-narrow .exp-stock-chart { flex:0 0 19%; height:auto; }
 .exp-boerse.exp-tv.stock-narrow .stock-value-cell .exp-number { white-space:normal; overflow-wrap:anywhere; }
+
+/* V431: readable full names, generous throw rows and an ephemeral TV hint. */
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table { overflow-x:auto; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-name-col,
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-name-heading { width:240px!important; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-start-col,
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-start-heading { width:90px!important; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-history-heading { width:auto!important; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table tbody tr { height:70px; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table tbody tr>* { padding-top:6px; padding-bottom:6px; font-size:18px; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-name-cell .exp-person strong { font-size:18px; white-space:normal!important; overflow-wrap:break-word; overflow:visible; text-overflow:clip; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-stake,
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-pins { font-size:19px; line-height:1.15; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-arrow { font-size:26px; line-height:.85; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-detail { gap:2px; }
+.exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-value-cell .exp-number { font-size:20px; }
+.exp-boerse.exp-tv .exp-stock-layout { position:relative; }
+.exp-boerse.exp-tv .stock-overtake { position:absolute; z-index:2; right:0; top:0; box-sizing:border-box; width:calc(38% - 12px); max-height:100%; overflow:auto; border:2px solid #8eafc9; border-radius:12px; background:#f9fcff; color:#18324b; padding:8px; box-shadow:0 3px 12px #203c5933; font-size:14px; font-size:clamp(10px,1vw,18px); font-variant-numeric:tabular-nums; }
+.stock-overtake header { display:flex; flex-direction:column; gap:3px; margin-bottom:6px; }
+.stock-overtake header strong { font-size:1.15em; overflow-wrap:anywhere; }
+.stock-overtake header span,.stock-overtake footer { font-size:.8em; color:#43566d; }
+.stock-overtake-table { width:100%; min-width:0; }
+.stock-overtake-row { display:grid; grid-template-columns:minmax(0,1.8fr) repeat(var(--stock-overtake-cols),minmax(0,1fr)); align-items:stretch; }
+.stock-overtake-row > * { text-align:center; border-bottom:1px solid #d5e0eb; padding:5px 2px; overflow-wrap:anywhere; line-height:1.12; }
+.stock-overtake-row > :first-child { text-align:left; }
+.stock-overtake-row small { display:block; font-size:.78em; font-weight:normal; }
+.stock-overtake-row [role=cell] { font-weight:800; color:#137542; }
+.stock-overtake footer { margin-top:5px; }
+.stock-overtake-note { margin:4px 0; font-weight:700; }
+.exp-boerse.exp-tv.stock-narrow .stock-overtake { top:auto; bottom:0; width:100%; max-height:19%; border-radius:6px; padding:2px 4px; font-size:10px; }
+.stock-narrow .stock-overtake header { flex-direction:row; justify-content:space-between; margin-bottom:1px; }
+.stock-narrow .stock-overtake-row > * { padding:1px 2px; }
+.stock-narrow .stock-overtake-target ~ .stock-overtake-target { display:none; }
+.stock-narrow .stock-overtake footer { margin-top:1px; }
+@media(max-width:599px){
+ .exp-board.exp-boerse:not(.exp-tv) .stock-round-table tbody tr { height:62px; }
+ .exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-stake,
+ .exp-board.exp-boerse:not(.exp-tv) .stock-round-table .stock-throw-pins { font-size:17px; }
+}
