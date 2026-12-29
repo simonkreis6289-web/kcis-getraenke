@@ -85,7 +85,7 @@ test('Tannenbaum table fills the stage below the scores and above the throw hist
  const fitSource=html.slice(html.indexOf('function fitTvBoard('),html.indexOf("if(typeof ResizeObserver!=='undefined')"));
  const table={style:{},get offsetHeight(){return Math.max(Number.parseFloat(this.style.minHeight)||0,540);}};
  let otherHeight=160;
- const board={style:{},dataset:{},scrollWidth:850,get scrollHeight(){return table.offsetHeight+otherHeight;},querySelector:selector=>selector==='.tree-table-v138'?table:null};
+ const board={style:{},dataset:{},classList:{contains:()=>false},scrollWidth:850,get scrollHeight(){return table.offsetHeight+otherHeight;},querySelector:selector=>selector==='.tree-table-v138'?table:null};
  const area={clientWidth:1000,clientHeight:940,querySelector:selector=>selector==='.tv-board'?board:null};
  const fit=new Function('document','getComputedStyle','let fitInProgress=false;'+fitSource+';return fitTvBoard;')(
   {getElementById:()=>area},()=>({paddingTop:'10px',paddingBottom:'10px',paddingLeft:'10px',paddingRight:'10px'})
@@ -170,7 +170,7 @@ test('Mensch TV expands the equal-field grid to the available height and refits 
  assert.match(css,/grid-template-rows:repeat\(10,minmax\(2rem,1fr\)\)/);
  const fitSource=html.slice(html.indexOf('function fitTvBoard('),html.indexOf("if(typeof ResizeObserver!=='undefined')"));
  const track={style:{},get offsetHeight(){return Math.max(Number.parseFloat(this.style.height)||0,480);}};
- const board={style:{},dataset:{},scrollWidth:850,get scrollHeight(){return track.offsetHeight+28;},querySelector:selector=>selector==='.mensch-track'?track:null};
+ const board={style:{},dataset:{},classList:{contains:()=>false},scrollWidth:850,get scrollHeight(){return track.offsetHeight+28;},querySelector:selector=>selector==='.mensch-track'?track:null};
  const area={clientWidth:1000,clientHeight:880,querySelector:selector=>selector==='.tv-board'?board:null};
  const fit=new Function('document','getComputedStyle','let fitInProgress=false;'+fitSource+';return fitTvBoard;')(
   {getElementById:()=>area},()=>({paddingTop:'10px',paddingBottom:'10px',paddingLeft:'10px',paddingRight:'10px'})
