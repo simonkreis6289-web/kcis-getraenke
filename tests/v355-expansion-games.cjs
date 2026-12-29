@@ -36,7 +36,7 @@ test('Börse draft shortcuts and prediction use the actual rule, and round histo
  const g=game('boerse',{startCapital:150.25,minStake:2,maxStake:100,rates:{...G.defaults('boerse').rates,6:33.33}},['A','B']);
  const writes=[],u={document,KCExpansionGames:G,indGet:()=>g.s,indBusy:{},indPending:{},indAction:(...args)=>writes.push(args)};
  vm.createContext(u);vm.runInContext(read('js/games/expansion-ui.js'),u);
- function paint(){const board=document.getElementById('boerse-board');board.innerHTML=c.renderExtraGameBoard(g.s,{dashboard:false});u.expansionStockHistory(board,g.s);return board;}
+ function paint(){const board=document.getElementById('boerse-board');board.innerHTML=c.renderExtraGameBoard(g.s,{dashboard:false});return board;}
  let board=paint(),input=document.getElementById('exp-stake');input.value='2';
  u.expansionSelectStake(25);assert.equal(input.value,'25');u.expansionStepStake(50);assert.equal(input.value,'75');u.expansionStepStake(50);assert.equal(input.value,'100');u.expansionStepStake(-50);assert.equal(input.value,'50');u.expansionStepStake(-50);assert.equal(input.value,'2');u.expansionSelectStake(1000);assert.equal(input.value,'2');
  u.expansionSelectStake(25);assert.match(board.querySelector('.stock-preview-status').textContent,/noch nicht bestätigt/);
@@ -48,8 +48,10 @@ test('Börse draft shortcuts and prediction use the actual rule, and round histo
   const rate=scenario.s.config.rates[kind==='pins'?pins:kind],prediction=u.expansionStockOutcome(scenario.s.scores.A,scenario.s.stake,rate);scenario.roll(kind,pins);assert.equal(prediction.total,scenario.s.scores.A);assert.equal(prediction.delta,scenario.s.rows.A[0].delta);
  }
  g.stake(25);g.roll('pins',6);g.stake(10);g.roll('pins',7);g.stake(50);g.roll('pins',1);board=paint();
- let a=board.querySelector('[data-exp-row="A"] .stock-round-history');assert.equal(a.querySelectorAll('.stock-round-step').length,2);assert.match(a.textContent,/150,25.*\+8,33.*158,58.*−25.*133,58/);
- g.run('undo');board=paint();a=board.querySelector('[data-exp-row="A"] .stock-round-history');assert.equal(a.querySelectorAll('.stock-round-step').length,1);assert.equal(board.querySelectorAll('.stock-history-heading').length,1);
+ let a=board.querySelector('[data-exp-row="A"]');assert.deepEqual([...a.querySelectorAll('.stock-value-cell')].map(n=>n.textContent),['150,25','158,58','133,58']);assert.deepEqual([...a.querySelectorAll('.stock-throw-stake')].map(n=>n.textContent),['25','50']);assert.deepEqual([...a.querySelectorAll('.stock-throw-pins')].map(n=>n.textContent),['6','1']);
+ let tv=parseHTML(c.renderExtraGameBoard(g.s,{dashboard:true})).document;let last=tv.querySelector('[data-exp-row="A"]');assert.equal(last.querySelector('.stock-before').textContent,'158,58');assert.equal(last.querySelector('.stock-after').textContent,'133,58');assert.equal(last.querySelector('.stock-throw-stake').textContent,'50');assert.equal(last.querySelector('.stock-throw-pins').textContent,'1');assert.equal(last.querySelectorAll('.stock-throw-cell').length,1);
+ g.run('undo');board=paint();a=board.querySelector('[data-exp-row="A"]');assert.deepEqual([...a.querySelectorAll('.stock-value-cell')].map(n=>n.textContent),['150,25','158,58','—']);assert.equal(board.querySelectorAll('.stock-history-heading').length,2);
+ tv=parseHTML(c.renderExtraGameBoard(g.s,{dashboard:true})).document;last=tv.querySelector('[data-exp-row="A"]');assert.equal(last.querySelector('.stock-before').textContent,'158,58');assert.equal(last.querySelector('.stock-after').textContent,'—');assert.equal(last.querySelector('.stock-throw-stake').textContent,'50');assert.equal(last.querySelector('.stock-throw-pins').textContent,'—');
  input.value='999';u.expansionPreviewStock(g.s,input,board);assert.match(board.querySelector('.stock-preview-status').textContent,/gültigen Einsatz/);
 });
 for(const [kind,pins] of [['miss',0],['gosse',0],...Array.from({length:9},(_,i)=>['pins',i+1]),['kranz',8]])test('Vier gewinnt physical result '+kind+' '+pins,()=>{
@@ -96,7 +98,7 @@ test('all new states use central managed sync, safe persistence, conflict checks
  const {parseHTML}=require('linkedom');
  for(const key of G.keys){const g=game(key);if(key==='boerse')g.stake(24);g.roll('kranz');const snapshot=plain(g.s);g.setState(snapshot);noNestedArrays(c.KCSharedCore.normalizeGameData(g.s));assert(c.KCSharedCore.games.includes(key));
   assert.throws(()=>M.command(g.s,{...g.request,opId:'ind_other',expectedRevision:0},ctx),/inzwischen/);
-  for(const dashboard of [false,true]){const html=c.renderExtraGameBoard(g.s,{dashboard}),d=parseHTML(html).document;assert(d.querySelector('.exp-board'));assert(!html.includes('undefined'));if(key==='viergewinnt'){assert.equal(d.querySelectorAll('.exp-slot').length,42);assert.equal(d.querySelectorAll('.exp-columns button:not(:disabled)').length,dashboard?0:7);}if(key==='boerse'){assert.equal(d.querySelectorAll('.exp-stock-table thead th').length,2);assert.equal(!!d.querySelector('.exp-stock-chart'),dashboard);assert(!d.querySelector('.exp-capital-bar'));}if(key==='tresor')assert.equal(d.querySelectorAll('.exp-safe').length,2);}
+  for(const dashboard of [false,true]){const html=c.renderExtraGameBoard(g.s,{dashboard}),d=parseHTML(html).document;assert(d.querySelector('.exp-board'));assert(!html.includes('undefined'));if(key==='viergewinnt'){assert.equal(d.querySelectorAll('.exp-slot').length,42);assert.equal(d.querySelectorAll('.exp-columns button:not(:disabled)').length,dashboard?0:7);}if(key==='boerse'){assert.equal(d.querySelectorAll('.exp-stock-table thead th').length,dashboard?4:2+Math.min(g.s.round,g.s.config.rounds));assert.equal(!!d.querySelector('.exp-stock-chart'),dashboard);assert(!d.querySelector('.exp-capital-bar'));}if(key==='tresor')assert.equal(d.querySelectorAll('.exp-safe').length,2);}
  }
 });
 function appFixture(){
