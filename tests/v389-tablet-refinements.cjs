@@ -41,10 +41,12 @@ test('tablet number choices, booking feedback, avatar insets and status position
    await page.evaluate(()=>displaySample('boerse'));
    const stake=await page.locator('#tab-boerse .exp-stake').evaluate(e=>{
     const controls=[...e.querySelectorAll('button,input')].map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(n).fontSize),left:r.left,right:r.right};});
-    return {controls,quick:e.querySelector('.exp-stake-quick').children.length,overflow:e.scrollWidth-e.clientWidth};
+    return {controls,quick:e.querySelector('.exp-stake-quick').children.length,fixed:e.querySelector('.exp-stake-fixed').children.length,steps:e.querySelector('.exp-stake-steps').children.length,overflow:e.scrollWidth-e.clientWidth};
    });
-   assert.equal(stake.quick,5);assert.equal(stake.controls.length,9);
+   assert.equal(stake.quick,5);assert.equal(stake.fixed,4);assert.equal(stake.steps,6);assert.equal(stake.controls.length,19);
    assert(stake.controls.every(t=>t.w>=48&&t.h>=70&&t.font>=22&&t.left>=0&&t.right<=width+1)&&stake.overflow<2,JSON.stringify({width,stake}));
+   assert(await page.locator('#boerse-board .stock-rate-preview').count()>=9);
+   assert(await page.locator('#boerse-board .stock-round-history').count()>=2);
    for(const [view,selector,count]of [['siebener','.ind-place button',7],['tausend','.thousand-arrange button',6],['poker','.poker-cards label',5],['kuhstall','.exp-udder button',1]]){
     await page.evaluate(view=>displaySample(view),view);const targets=await page.locator('#tab-'+view+' '+selector).evaluateAll(nodes=>nodes.filter(e=>e.getBoundingClientRect().width).map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),left:r.left,right:r.right};}));
     assert(targets.length>=count&&targets.every(t=>t.w>=48&&t.h>=48&&t.font>=26&&t.left>=0&&t.right<=width+1),JSON.stringify({view,width,targets}));
