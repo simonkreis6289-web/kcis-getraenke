@@ -66,3 +66,34 @@
 #game-body .classic-tv-fit-board [data-extra-game=tausend] .ind-help{display:none}
 .thousand-score-table+.extra-result{margin:4px 0;font-size:12px}
 @media(max-height:550px){.thousand-live-panel{padding:4px 8px;gap:4px}.thousand-digit strong{font-size:25px}.thousand-mode-arrow{font-size:30px}.thousand-choices strong{font-size:19px;padding:2px 8px}}
+
+/* V430: point columns stay vertically aligned; each throw has the stake above
+   and physical result below the arrow. The TV displays just one transition. */
+.exp-boerse .stock-score-table th,.exp-boerse .stock-score-table td { text-align:center; }
+.exp-boerse .stock-score-table th:first-child { text-align:left; width:auto; }
+.exp-boerse .stock-score-table th:nth-child(2) { width:auto; }
+.exp-boerse .stock-score-table tbody td { border-radius:0; text-align:center; }
+.exp-boerse .stock-score-table tbody td:last-child { border-radius:0 7px 7px 0; }
+.exp-boerse .stock-score-table .stock-value-cell .exp-number { max-width:100%; font-variant-numeric:tabular-nums; }
+.exp-boerse .stock-throw-cell { padding:2px 3px; vertical-align:middle; }
+.exp-boerse .stock-throw-detail { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; line-height:1; font-variant-numeric:tabular-nums; }
+.exp-boerse .stock-throw-stake,.exp-boerse .stock-throw-pins { display:block; font-size:.8em; line-height:1.05; font-weight:800; max-width:100%; overflow-wrap:anywhere; }
+.exp-boerse .stock-throw-arrow { display:block; font-size:1.55em; line-height:.68; font-weight:800; }
+.exp-boerse .stock-round-table { overflow-x:auto; }
+.exp-boerse .stock-round-table table { min-width:var(--stock-round-min,310px)!important; }
+.exp-boerse .stock-round-table .stock-name-col { width:120px; }
+.exp-boerse .stock-round-table .stock-start-col { width:70px; }
+.exp-boerse .stock-round-table .stock-value-cell .exp-number { font-size:1.1em; overflow-wrap:anywhere; white-space:normal; }
+.exp-boerse .stock-round-table .stock-latest-value .exp-number { color:#173d70; font-weight:900; }
+.exp-boerse .stock-round-table .stock-history-heading { font-size:.9em; }
+.exp-boerse.exp-tv .stock-last-throw { flex:0 0 62%; }
+.exp-boerse.exp-tv .stock-last-throw .stock-name-col { width:32%; }
+.exp-boerse.exp-tv .stock-last-throw .stock-value-col { width:23%; }
+.exp-boerse.exp-tv .stock-last-throw .stock-arrow-col { width:22%; }
+.exp-boerse.exp-tv .stock-last-throw th { font-size:var(--stock-header-size,12px); line-height:1.05; overflow-wrap:anywhere; padding:2px 1px; }
+.exp-boerse.exp-tv .stock-last-throw td { padding:1px 3px; }
+.exp-boerse.exp-tv .stock-throw-detail { font-size:var(--stock-throw-size,14px); }
+.exp-boerse.exp-tv.stock-narrow .exp-stock-layout { flex-direction:column; gap:4px; }
+.exp-boerse.exp-tv.stock-narrow .stock-last-throw { flex:1 1 0; height:auto; }
+.exp-boerse.exp-tv.stock-narrow .exp-stock-chart { flex:0 0 19%; height:auto; }
+.exp-boerse.exp-tv.stock-narrow .stock-value-cell .exp-number { white-space:normal; overflow-wrap:anywhere; }
