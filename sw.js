@@ -69,6 +69,7 @@ const ASSETS = [
   './js/release.js?v=20261213-v385',
   './js/stock-chart.js?v=20261216-v397',
   './js/game-headings.js?v=20261216-v397',
+  './js/game-player-rows.js?v=20261229-v431',
   './css/stock-chart.css?v=20261229-v431',
   './icon-192.png',
   './icon-512.png',
