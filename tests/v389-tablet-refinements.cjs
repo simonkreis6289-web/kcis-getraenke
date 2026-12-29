@@ -38,6 +38,13 @@ test('tablet number choices, booking feedback, avatar insets and status position
    const positions=()=>page.locator('.status-bar .stat').evaluateAll(nodes=>nodes.map(e=>{const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height]}));
    const initial=await positions();const dividers=await page.addStyleTag({content:'.status-bar .stat::after{content:""!important;display:block!important;position:absolute;top:8%;bottom:8%;right:-5px;border-right:1px solid #293d6e30}'});assert.deepEqual(await positions(),initial,'removing decorative lines never shifts a metric');await dividers.evaluate(e=>e.remove());
    assert(await page.locator('.status-bar .stat').first().evaluate(e=>getComputedStyle(e,'::after').display==='none'));
+   await page.evaluate(()=>displaySample('boerse'));
+   const stake=await page.locator('#tab-boerse .exp-stake').evaluate(e=>{
+    const controls=[...e.querySelectorAll('button,input')].map(n=>{const r=n.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(n).fontSize),left:r.left,right:r.right};});
+    return {controls,quick:e.querySelector('.exp-stake-quick').children.length,overflow:e.scrollWidth-e.clientWidth};
+   });
+   assert.equal(stake.quick,5);assert.equal(stake.controls.length,9);
+   assert(stake.controls.every(t=>t.w>=48&&t.h>=70&&t.font>=22&&t.left>=0&&t.right<=width+1)&&stake.overflow<2,JSON.stringify({width,stake}));
    for(const [view,selector,count]of [['siebener','.ind-place button',7],['tausend','.thousand-arrange button',6],['poker','.poker-cards label',5],['kuhstall','.exp-udder button',1]]){
     await page.evaluate(view=>displaySample(view),view);const targets=await page.locator('#tab-'+view+' '+selector).evaluateAll(nodes=>nodes.filter(e=>e.getBoundingClientRect().width).map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),left:r.left,right:r.right};}));
     assert(targets.length>=count&&targets.every(t=>t.w>=48&&t.h>=48&&t.font>=26&&t.left>=0&&t.right<=width+1),JSON.stringify({view,width,targets}));
