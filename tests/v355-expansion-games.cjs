@@ -31,6 +31,27 @@ test('Börse stake boundaries, bankrupt seats, final round, ties and selected lo
  assert.equal(physical(remainder.s).length,2);
 });
 test('Börse rates and decimal gains have deterministic rounding',()=>{const g=game('boerse',{rates:{...G.defaults('boerse').rates,6:33.33}});g.stake(10);g.roll('pins',6);assert.equal(g.s.scores.A,103.33);g.run('undo');g.roll('pins',6);assert.equal(g.s.scores.A,103.33);assert(!G.validSettings('boerse',{...G.defaults('boerse'),rates:{miss:-101}}));});
+test('Börse draft shortcuts and prediction use the actual rule, and round history reflects undo without writing',()=>{
+ const {parseHTML}=require('linkedom'),{document}=parseHTML('<html><body><input id="exp-stake"><div id="boerse-board"></div></body></html>');
+ const g=game('boerse',{startCapital:150.25,minStake:2,maxStake:100,rates:{...G.defaults('boerse').rates,6:33.33}},['A','B']);
+ const writes=[],u={document,KCExpansionGames:G,indGet:()=>g.s,indBusy:{},indPending:{},indAction:(...args)=>writes.push(args)};
+ vm.createContext(u);vm.runInContext(read('js/games/expansion-ui.js'),u);
+ function paint(){const board=document.getElementById('boerse-board');board.innerHTML=c.renderExtraGameBoard(g.s,{dashboard:false});u.expansionStockHistory(board,g.s);return board;}
+ let board=paint(),input=document.getElementById('exp-stake');input.value='2';
+ u.expansionSelectStake(25);assert.equal(input.value,'25');u.expansionStepStake(50);assert.equal(input.value,'75');u.expansionStepStake(50);assert.equal(input.value,'100');u.expansionStepStake(-50);assert.equal(input.value,'50');u.expansionStepStake(-50);assert.equal(input.value,'2');u.expansionSelectStake(1000);assert.equal(input.value,'2');
+ u.expansionSelectStake(25);assert.match(board.querySelector('.stock-preview-status').textContent,/noch nicht bestätigt/);
+ assert.equal(board.querySelector('[data-exp-rate="6"] .stock-rate-preview').textContent,'+8,33 → 158,58');
+ assert.equal(writes.length,0);assert.equal(g.s.stake,null);
+ u.expansionStake();assert.equal(writes.length,1);assert.equal(writes[0][2].stake,25);
+ for(const [kind,pins] of [['gosse',0],['miss',0],...Array.from({length:9},(_,i)=>['pins',i+1]),['kranz',8]]){
+  const scenario=game('boerse',{startCapital:150.25,rates:{...G.defaults('boerse').rates,6:33.33}},['A','B']);scenario.stake(25.15);
+  const rate=scenario.s.config.rates[kind==='pins'?pins:kind],prediction=u.expansionStockOutcome(scenario.s.scores.A,scenario.s.stake,rate);scenario.roll(kind,pins);assert.equal(prediction.total,scenario.s.scores.A);assert.equal(prediction.delta,scenario.s.rows.A[0].delta);
+ }
+ g.stake(25);g.roll('pins',6);g.stake(10);g.roll('pins',7);g.stake(50);g.roll('pins',1);board=paint();
+ let a=board.querySelector('[data-exp-row="A"] .stock-round-history');assert.equal(a.querySelectorAll('.stock-round-step').length,2);assert.match(a.textContent,/150,25.*\+8,33.*158,58.*−25.*133,58/);
+ g.run('undo');board=paint();a=board.querySelector('[data-exp-row="A"] .stock-round-history');assert.equal(a.querySelectorAll('.stock-round-step').length,1);assert.equal(board.querySelectorAll('.stock-history-heading').length,1);
+ input.value='999';u.expansionPreviewStock(g.s,input,board);assert.match(board.querySelector('.stock-preview-status').textContent,/gültigen Einsatz/);
+});
 for(const [kind,pins] of [['miss',0],['gosse',0],...Array.from({length:9},(_,i)=>['pins',i+1]),['kranz',8]])test('Vier gewinnt physical result '+kind+' '+pins,()=>{
  const g=game('viergewinnt'),e=g.roll(kind,pins);assert.equal(physical(g.s).length,1);assert.equal(physical(g.s)[0].pins,pins);const count=g.s.grid.flatMap(r=>r.cells).filter(Boolean).length;
  if(kind==='pins'&&pins<=7){assert.equal(count,1);assert.equal(g.s.grid[5].cells[pins-1],'T1');assert.equal(M.current(g.s),'B');}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'kcis-cache-v428';
+const CACHE_NAME = 'kcis-cache-v429';
 
 const ASSETS = [
   './css/dashboard-layout-settings.css?v=20261227-v427',
@@ -34,7 +34,7 @@ const ASSETS = [
   './css/extra-games.css?v=20261217-v403',
   './js/games/extra-view.js?v=20261217-v402',
   './js/games/plusminus.js?v=20261217-v406',
-  './js/games/expansion-ui.js?v=20261218-v408',
+  './js/games/expansion-ui.js?v=20261229-v429',
   './css/expansion-games.css?v=20261218-v408',
   './js/kranz-policy.js?v=20261218-v408',
   './js/games/additional-core.js?v=20261218-v408',
@@ -49,7 +49,7 @@ const ASSETS = [
   './js/seasonal-settings.js?v=20261218-v407',
   './js/dashboard-six-days.js?v=20261216-v400',
 
-  './css/tablet-workspace.css?v=20261229-v428',
+  './css/tablet-workspace.css?v=20261229-v429',
   './css/thrower-picker.css?v=20261216-v397',
   './css/app-readability.css?v=20261219-v411',
   './css/las-vegas-app.css?v=20261216-v397',
@@ -62,7 +62,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261229-v428',
+  './js/main-release.js?v=20261229-v429',
   './js/dashboard-release.js?v=20261227-v427',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
