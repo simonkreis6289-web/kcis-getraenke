@@ -19,7 +19,7 @@ for(const count of [2,7,16])test('stock table uses the established cyclic row mo
    const section=parseHTML(f.c.renderExtraGameBoard(g.s,{dashboard})).document;
    const rows=[...section.querySelectorAll('tbody tr')].map(row=>row.dataset.playerRow);
    assert.deepEqual(rows,[...initial.slice(i),...initial.slice(0,i)]);
-   assert.equal(section.querySelectorAll('thead th').length,2);
+   assert.equal(section.querySelectorAll('thead th').length,dashboard?4:3);assert([...section.querySelectorAll('tbody tr')].every(row=>row.children.length===4));
    assert(!section.querySelector('[data-player-static]'));
    assert.equal(section.querySelector('tbody').dataset.playerTurn,String(i));
    assert.equal(!!section.querySelector('.exp-stock-chart'),dashboard);
