@@ -57,26 +57,6 @@ function expansionPreviewStock(s=indGet('boerse'),input=document.getElementById(
   preview.textContent=result?expansionSignedPoints(result.delta)+' → '+expansionPointText(result.total):valid?'Punktegrenze':'—';
  }
 }
-function expansionStockHistory(box,s){
- const table=box.querySelector('.stock-score-table table');
- if(!table||table.querySelector('.stock-round-history'))return;
- const heading=document.createElement('th');heading.textContent='Rundenverlauf';heading.className='stock-history-heading';
- const header=table.querySelector('thead tr');header.insertBefore(heading,header.lastElementChild);
- for(const row of table.querySelectorAll('tbody tr[data-exp-row]')){
-  const cell=document.createElement('td');cell.className='stock-round-history';
-  const sequence=document.createElement('div');sequence.className='stock-round-sequence';
-  const start=document.createElement('strong');start.className='stock-round-start';start.textContent=expansionPointText(s.config.startCapital);start.title='Startkapital';sequence.append(start);
-  for(const [index,result] of (s.rows?.[row.dataset.expRow]||[]).entries()){
-   const step=document.createElement('span');step.className='stock-round-step';step.title='Runde '+(index+1);
-   const arrow=document.createElement('span');arrow.className='stock-round-arrow '+(result.delta>0?'exp-gain':result.delta<0?'exp-loss':'exp-neutral');
-   const delta=document.createElement('small');delta.textContent=expansionSignedPoints(result.delta);
-   const line=document.createElement('span');line.textContent='⟶';line.setAttribute('aria-hidden','true');arrow.append(delta,line);
-   const capital=document.createElement('strong');capital.textContent=expansionPointText(result.capital);
-   step.append(arrow,capital);sequence.append(step);
-  }
-  cell.append(sequence);row.insertBefore(cell,row.lastElementChild);
- }
-}
 function expansionPlateMode(mode){
  if(gameSetupLocked('platteputzen')||!['solo','pairs'].includes(mode))return;
  gameSetupDraft('platteputzen').plateMode=mode;renderIndividualGame('platteputzen');
@@ -100,7 +80,7 @@ function renderExpansionGame(key){
   if(key==='boerse'){
    const {min,max}=g.range(s),selected=g.stakeValid(s,s.stake);
    if(max<.01)controls+='<button type="button" '+disabled+' onclick="indAction(\'boerse\',\'retire\')">Werfer ausscheiden lassen</button>';
-   else controls+='<div class="exp-stake"><label for="exp-stake">Einsatz (virtuelle Punkte)</label><div class="exp-stake-entry"><button type="button" aria-label="Einsatz um einen Punkt verringern" '+disabled+' onclick="expansionStepStake(-1)">−</button><input id="exp-stake" type="text" inputmode="decimal" oninput="expansionPreviewStock()" value="'+(selected?s.stake:min).toLocaleString('de-DE',{useGrouping:false,maximumFractionDigits:2})+'" '+disabled+'><button type="button" aria-label="Einsatz um einen Punkt erhöhen" '+disabled+' onclick="expansionStepStake(1)">+</button><button type="button" class="primary-btn" '+disabled+' onclick="expansionStake()">Bestätigen</button></div><div class="exp-stake-shortcuts"><div class="exp-stake-choice"><span class="exp-stake-caption">Prozent</span><div class="exp-stake-quick">'+[10,25,50,75,100].map(n=>{const points=g.quickStake(s,n);return '<button type="button" class="secondary-btn" aria-pressed="'+(selected&&s.stake===points)+'" '+(busy||!g.stakeValid(s,points)?'disabled':'')+' onclick="expansionStake('+n+')">'+n+' %</button>';}).join('')+'</div></div><div class="exp-stake-choice"><span class="exp-stake-caption">Feste Punkte</span><div class="exp-stake-fixed">'+[10,25,50,100].map(n=>'<button type="button" class="secondary-btn" '+(busy||!g.stakeValid(s,n)?'disabled':'')+' onclick="expansionSelectStake('+n+')">'+n+'</button>').join('')+'</div></div></div><span class="exp-stake-caption">Einsatz ändern</span><div class="exp-stake-steps">'+[-50,-25,-10,10,25,50].map(n=>'<button type="button" class="secondary-btn" '+disabled+' onclick="expansionStepStake('+n+')">'+(n<0?'−':'+')+Math.abs(n)+'</button>').join('')+'</div></div>';
+   else controls+='<div class="exp-stake"><label for="exp-stake">Einsatz (virtuelle Punkte)</label><div class="exp-stake-entry"><button type="button" aria-label="Einsatz um einen Punkt verringern" '+disabled+' onclick="expansionStepStake(-1)">−</button><input id="exp-stake" type="text" inputmode="decimal" oninput="expansionPreviewStock()" value="'+(selected?s.stake:min).toLocaleString('de-DE',{useGrouping:false,maximumFractionDigits:2})+'" '+disabled+'><button type="button" aria-label="Einsatz um einen Punkt erhöhen" '+disabled+' onclick="expansionStepStake(1)">+</button><button type="button" class="primary-btn" '+disabled+' onclick="expansionStake()">Bestätigen</button></div><span class="exp-stake-caption">Einsatz ändern</span><div class="exp-stake-steps">'+[-50,-25,-10,10,25,50].map(n=>'<button type="button" class="secondary-btn" '+disabled+' onclick="expansionStepStake('+n+')">'+(n<0?'−':'+')+Math.abs(n)+'</button>').join('')+'</div><div class="exp-stake-shortcuts"><div class="exp-stake-choice"><span class="exp-stake-caption">Prozent</span><div class="exp-stake-quick">'+[10,25,50,75,100].map(n=>{const points=g.quickStake(s,n);return '<button type="button" class="secondary-btn" aria-pressed="'+(selected&&s.stake===points)+'" '+(busy||!g.stakeValid(s,points)?'disabled':'')+' onclick="expansionStake('+n+')">'+n+' %</button>';}).join('')+'</div></div><div class="exp-stake-choice"><span class="exp-stake-caption">Feste Punkte</span><div class="exp-stake-fixed">'+[10,25,50,100].map(n=>'<button type="button" class="secondary-btn" '+(busy||!g.stakeValid(s,n)?'disabled':'')+' onclick="expansionSelectStake('+n+')">'+n+'</button>').join('')+'</div></div></div></div>';
   }
   const forecast=key==='ansagen'?s.forecasts[g.current(s)]:null;
   if(forecast?.target===null){
@@ -114,7 +94,6 @@ function renderExpansionGame(key){
  const pending=indPending[key],error=pending?'<div class="ind-sync-error" role="status">Synchronisation '+indEscape(pending.error||'läuft …')+'<button type="button" '+disabled+' onclick="indRetry(\''+key+'\')">Erneut versuchen</button><button type="button" '+disabled+' onclick="indReload(\''+key+'\')">Serverstand laden</button></div>':'';
  box.innerHTML=error+renderExpansionGameBoard(s,{controls,busy,playerColor:n=>window.KCPlayerColors?.forPerson((typeof persons==='undefined'?[]:persons).find(p=>p.name===n)||{name:n}),teamColor:typeof getGroupColor==='function'?getGroupColor:undefined,avatar:n=>typeof gameSetupAvatar==='function'?gameSetupAvatar(n):''})+(s.finished?'<button type="button" class="secondary-btn" '+disabled+' onclick="indReset(\''+key+'\')">Neues Spiel vorbereiten</button>':'');
  if(key==='boerse'){
-  expansionStockHistory(box,s);
   if(s.active)expansionPreviewStock(s,box.querySelector('#exp-stake'),box);
  }
  box.style.setProperty('--exp-motion',(window.KCPlayerRows?.timings?.(typeof dashboardSettings==='undefined'?{}:dashboardSettings)?.moveSeconds??.8)+'s');
