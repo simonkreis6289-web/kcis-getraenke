@@ -22,6 +22,19 @@ for(const dashboard of [false,true])test((dashboard?'TV':'App')+': milk bonus la
  g.c.matchMedia=()=>({matches:true});g.command('choose',{value:5,cow:0});g.paint();assert.equal(g.animations.length,count,'reduced motion creates no flight');
  const other=cowGame(dashboard,25);other.command('throw',{kind:'pins',pins:5});other.command('choose',{value:5,cow:0});other.paint();assert.match(other.document.querySelector('.exp-cow-cleared').textContent,/\+25 Punkte/);assert(!other.animations.length,'initial hydration does not replay a historical event');
 });
+// Reproduce a completed five-round stock ledger, not just the first empty round.
+function finishedStockMarkup(){
+ const c={console};c.window=c;vm.createContext(c);
+ for(const f of ['js/game-player-rows.js','js/evening-counters.js','js/games/club-games-core.js','js/games/additional-core.js','js/games/expansion-core.js','js/games/extra-core.js','js/games/additional-view.js','js/games/expansion-view.js'])vm.runInContext(read(f),c);
+ const M=c.KCExtraGames,players=['Alexander Mustermann','Armin Burghardt','Thomas Huckes','Maximilian Weber',...Array.from({length:12},(_,i)=>'Kegler '+(i+5))];
+ const ctx={people:players.map(name=>({name,present:true})),now:'2026-12-29T18:00:00Z',eveningStartedAt:'today'};
+ let s=M.empty('boerse'),seq=0;
+ const run=(action,fields)=>{s=M.command(s,{action,gameKey:'boerse',gameId:'indgame_five_rounds',opId:'ind_stock_'+(++seq),expectedRevision:s.revision,...fields},ctx).state;};
+ run('start',{players,config:{...M.defaults('boerse'),rounds:5}});
+ for(let i=0;i<80;i++){run('stake',{stake:25});run('throw',{kind:'pins',pins:6+i%4});}
+ assert(s.finished);assert(s.players.every(n=>s.rows[n].length===5));
+ return c.renderExpansionGameBoard(s,{avatar:()=>'<span class="gs-avatar">AB</span>'});
+}
 function toastMarkup(surface){
  const {document}=parseHTML('<html><body></body></html>'),c={document,Intl,ACTIVE_CLUB:'test',performance:{now:()=>0},setTimeout:()=>1,clearTimeout(){},requestAnimationFrame:()=>1,cancelAnimationFrame(){},getAvatarHtml:()=>'<span class="person-avatar">J</span>'};c.window=c;vm.createContext(c);for(const file of ['js/dashboard-layout.js','js/penalty-categories.js','js/penalty-booking-toasts.js'])vm.runInContext(read(file),c);
  const labels=['Gosse','9er','Kranz','Durchgeworfen','Klingel','1. Verlierer','2. Verlierer','3. Verlierer','Kugel bringen','Lustwurf','Schnapszahl','Kugel fällt','Verhungern','Anschreiben'];
@@ -52,7 +65,20 @@ test('tablet number choices, booking feedback, avatar insets and status position
     return rows.every(row=>row.length===rows[0].length&&row.every((x,i)=>Math.abs(x-rows[0][i])<1));
    });assert(aligned,'fixed round columns align across players');
    const rowSize=await page.locator('#boerse-board .stock-round-table tbody tr').first().evaluate(row=>({name:row.cells[0].getBoundingClientRect().width,height:row.getBoundingClientRect().height,points:parseFloat(getComputedStyle(row.querySelector('.stock-value-cell .exp-number')).fontSize)}));
-   assert(rowSize.name>=118&&rowSize.name<=135&&rowSize.height>=58&&rowSize.points>=20,JSON.stringify({width,rowSize}));
+   assert(rowSize.name>=250&&rowSize.name<=280&&rowSize.height>=70&&rowSize.points>=20,JSON.stringify({width,rowSize}));
+   const finished=await page.locator('#boerse-board').evaluate((host,markup)=>{
+    const original=host.innerHTML;host.innerHTML=markup;
+    const table=host.querySelector('.stock-round-table table'),rows=[...table.tBodies[0].rows];
+    const rects=rows.map(row=>[...row.cells].map(cell=>cell.getBoundingClientRect()));
+    const names=rows.map(row=>{
+     const strong=row.querySelector('.stock-name-cell .exp-person strong'),node=strong.firstChild,text=node.textContent;
+     const words=[...text.matchAll(/\S+/g)].map(word=>{const range=document.createRange();range.setStart(node,word.index);range.setEnd(node,word.index+word[0].length);return range.getClientRects().length;});
+     return {text,width:strong.getBoundingClientRect().width,words};
+    });
+    const data={count:rows.length,columns:rects[0].length,nameWidth:rects[0][0].width,rowHeight:rects[0][0].height,tableWidth:table.getBoundingClientRect().width,wrapWidth:table.parentElement.clientWidth,aligned:rects.every(row=>row.every((r,i)=>Math.abs(r.left-rects[0][i].left)<1)),names};
+    host.innerHTML=original;return data;
+   },finishedStockMarkup());
+   assert(finished.count===16&&finished.columns===12&&finished.nameWidth>=250&&finished.rowHeight>=70&&finished.tableWidth<=finished.wrapWidth+2&&finished.aligned&&finished.names.every(n=>n.width>=150&&n.words.every(count=>count===1)),JSON.stringify({width,finished}));
 
    for(const [view,selector,count]of [['siebener','.ind-place button',7],['tausend','.thousand-arrange button',6],['poker','.poker-cards label',5],['kuhstall','.exp-udder button',1]]){
     await page.evaluate(view=>displaySample(view),view);const targets=await page.locator('#tab-'+view+' '+selector).evaluateAll(nodes=>nodes.filter(e=>e.getBoundingClientRect().width).map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,font:parseFloat(getComputedStyle(e).fontSize),left:r.left,right:r.right};}));

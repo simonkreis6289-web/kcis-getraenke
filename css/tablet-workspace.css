@@ -232,3 +232,37 @@
   #tab-boerse .exp-stake-steps { grid-template-columns:repeat(3,minmax(0,1fr)); }
   #tab-boerse .stock-round-table { font-size:12px; }
 }
+
+
+/* V432: the Lenovo tablet is the reference surface for Kegel-Börse.
+   Reserve the name track before distributing the rest over round columns. */
+@media (min-width:1000px) {
+  html[data-kc-application="main"] #tab-boerse .stock-round-table table {
+    width:100%; table-layout:fixed;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table :is(.stock-name-col,.stock-name-heading,.stock-name-cell) {
+    box-sizing:border-box; width:260px!important; min-width:260px!important; max-width:260px!important;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table :is(.stock-start-col,.stock-start-heading,.stock-round-start) {
+    box-sizing:border-box; width:76px!important; min-width:76px!important; max-width:76px!important;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-history-heading { width:auto!important; }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-name-cell {
+    text-align:left!important; padding:6px 6px 6px 26px!important;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-name-cell .exp-person {
+    display:flex; width:100%; min-width:0; max-width:100%; gap:8px; align-items:center;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-name-cell .exp-person strong {
+    flex:1 1 auto; min-width:0; font-size:19px; line-height:1.15;
+    white-space:normal!important; word-break:normal!important; overflow-wrap:break-word!important;
+    overflow:visible; text-overflow:clip;
+  }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table tbody tr { height:70px; }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-throw-stake,
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-throw-pins { font-size:19px; line-height:1.1; }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-throw-arrow { font-size:26px; line-height:.85; }
+  html[data-kc-application="main"] #tab-boerse .stock-round-table .stock-value-cell .exp-number {
+    font-size:21px; line-height:1.15;
+  }
+}
