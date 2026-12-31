@@ -3,7 +3,14 @@ const clubGameDrafts=new Map();
 let swingerIntro=null;
 function swingerIntroMarkup(s){
  if(!swingerIntro||swingerIntro.event!==s.history.at(-1)?.id)return '';
- const elapsed=Date.now()-swingerIntro.time;
+ // Rendering a slow tablet or committing a remote throw can take longer
+ // than the presentation itself. Start when the browser can paint the cards.
+ const intro=swingerIntro;
+ if(intro.time===null&&!intro.scheduled){
+  intro.scheduled=true;
+  requestAnimationFrame(()=>{intro.time=Date.now();});
+ }
+ const elapsed=intro.time===null?0:Date.now()-intro.time;
  if(elapsed>=3400)return '';
  return '<div class="sw-auto" style="animation-delay:-'+Math.max(0,elapsed)+'ms">Teamauslosung – Runde '+s.round+
   '<div class="sw-grid">'+s.pairs.map((t,i)=>'<article><b>Team '+(i+1)+(t.names.length===1?' · Einzelteam':'')+'</b><div>'+swingerMembers(t.names)+'</div></article>').join('')+'</div></div>';

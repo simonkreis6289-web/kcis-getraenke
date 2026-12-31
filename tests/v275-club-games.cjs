@@ -604,3 +604,28 @@ test('Lottokönig TV animates each newly passed target before the hit without re
  anim.reset();
  assert.equal(anim.update(f.s,body,settings),0);
 });
+
+test('Automatic Swinger Club preview survives a slow render, KC Wurf follows the draw, reload and undo preserve the right round',async()=>{
+ const seed=initial();
+ for(const name of ['C','D','E'])seed.persons.push({...seed.persons[0],name});
+ seed.extraGameSettings={swingerclub:{rounds:3,throws:1}};
+ const db=database({[rootPath]:seed}),a=fullApp(db);await a.select();
+ const key='swingerclub',state=()=>a.c.indGet(key);
+ const box=a.document.querySelector('#swingerclub-setup input[type="checkbox"][onchange*="autoPairs"]');
+ assert(box);assert(!box.checked);
+ a.run(box.getAttribute('onchange').replace('this.checked','true'));
+ await a.c.indStart(key);assert.equal(state().config.autoPairs,true);
+ for(let i=0;i<3;i++)await a.c.indAction(key,'throw',{kind:i===2?'gosse':'vorbei'});
+ assert.equal(state().round,2);assert.equal(state().phase,'throw');
+ assert(a.document.querySelector('#tab-swingerclub .sw-auto'));assert(await a.c.KCSharedSync.waitForUpload());
+ const pairs=copy(state().pairs);
+ const stored=db.root().swingerclubState;assert.deepEqual(copy(stored.pairs),pairs);
+ const turn=a.c.KCWurf.context({...db.root(),dashboardActiveGame:key});
+ assert.equal(turn.name,stored.pairs[0].names[0]);
+ const b=fullApp(db);await b.select();assert.deepEqual(copy(b.c.indGet(key).pairs),pairs);
+ assert.equal(b.c.indGet(key).config.autoPairs,true);
+ assert(!b.document.querySelector('#tab-swingerclub .sw-auto'));
+ await b.c.indAction(key,'undo');assert.equal(b.c.indGet(key).round,1);
+ assert.equal(b.c.indGet(key).history.length,2);
+ assert(await b.c.KCSharedSync.waitForUpload());assert.equal(db.root().swingerclubState.history.length,2);
+});
