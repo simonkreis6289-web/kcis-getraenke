@@ -242,7 +242,8 @@ export async function startWurfStation(panel=null){
   const shot=pending.payload;
   updateView(receipt.view);
   pending=null;localStorage.removeItem(pendingKey);
-  draft={stamp:'',pins:[],place:null,shot:null};
+  // A purchase doesn't consume a turn. Keep a prepared place or rack selection.
+  if(!panel||!shot.panelAction)draft={stamp:'',pins:[],place:null,shot:null};
   result=receipt.status==='applied'
    ?(panel&&shot.panelAction?{kind:'action',icon:'✓',title:shot.panelAction==='buy'?'Wurf gekauft':'Rückgängig gemacht',name:shot.buyer}
     :shot.action?{kind:'action',icon:'✓',title:'Übernommen'}:{...throwDisplay(shot),name:shot.thrower||shot.player})

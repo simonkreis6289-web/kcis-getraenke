@@ -168,7 +168,7 @@ test('QR, LAN, house positions, team pin pad, receipt and reconnect in Chromium'
    assert.equal(await owner.evaluate(()=>KCTabletSync.server.persons[1].boughtThrows),0);
    await owner.locator('#panel-theme').selectOption('dark');
    await station.locator('html[data-theme=dark]').waitFor();
-   await station.locator('.panel-digits button').last().click();
+   assert.equal(await station.locator('.panel-digits button').last().getAttribute('aria-pressed'),'true');
    await station.waitForTimeout(450);
    await station.locator('[data-pin="7"]').click();
    await station.waitForFunction(()=>document.querySelector('.wurf-turn strong')?.textContent==='Nico'&&document.querySelector('#wurf-feedback')?.dataset.kind==='pins');
