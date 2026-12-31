@@ -32,7 +32,7 @@
   if(!same)clear();
   current={board,state,avatar,preview:same&&prev?.preview&&state.phase==='pairs'};
   if(!same)return;
-  const last=state.history.at(-1);
+  const draw=state.history.slice(length).findLast(e=>e.nextPairs||e.drawn);
   if(state.history.length<length||state.finished||state.round!==prev.state.round)clear();
   if(state.phase!=='pairs'&&prev.state.phase==='pairs')clear();
   if(overlay){
@@ -41,7 +41,7 @@
    if(elapsed>2600)overlay.classList.remove('mixing');
    board.append(overlay);
   }
-  if(state.history.length>length&&(last?.nextPairs||last?.drawn&&!prev.preview)&&!state.finished)
+  if(draw&&(draw.nextPairs||!prev.preview)&&state.phase!=='pairs'&&!state.finished)
    show(state.pairs,true,false);
  }
  const duration=1050;

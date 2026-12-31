@@ -132,6 +132,25 @@ test('TV playback, coalesced throws, goal, winner, reload, manual and automatic 
   await p.evaluate(()=>{KCTorTV.reset();demo.paint();demo.paint();});
   assert.equal(await p.locator('.goal-film,.shot').count(),0);
   assert.equal(await p.locator('.tor-tv-team strong').last().textContent(),'6');
+  // A second goal arrives while the first is playing. A reload midway
+  // through the film must immediately show the latest confirmed score.
+  await p.evaluate(()=>{
+   const {state:s,paint,pins}=demo;
+   Object.assign(s,{active:true,finished:false,winner:'',scores:{T1:4,T2:4},standing:pins,history:[]});paint();
+   for(const team of ['T1','T2']){
+    s.history.push({kind:'kranz',hit:pins.filter(n=>n!==5),team,thrower:s.teams[team][0],before:{standing:pins,scores:{...s.scores}}});
+    s.scores[team]++;paint();
+   }
+  });
+  await p.clock.runFor(1900);
+  assert.equal(await p.locator('.goal-film').count(),1);
+  assert.equal(await p.locator('.goal-board .is-down').count(),8);
+  assert.equal(await p.locator('.goal-win').count(),0);
+  await p.evaluate(()=>{KCTorTV.reset();demo.paint();});
+  await p.clock.runFor(8000);
+  assert.equal(await p.locator('.goal-film,.shot').count(),0);
+  assert.deepEqual(await p.locator('.tor-tv-team strong').allTextContents(),['5','5']);
+  assert.equal(await p.locator('.goal-status').filter({hasText:'MATCHBALL'}).count(),0);
   const swing=async s=>p.evaluate(s=>{
    const {host,view}=demo;host.innerHTML='<div class="tv-board">'+renderClubGameBoard(s,{dashboard:true})+'</div>';
    KCSwingerTV.update(host,s,s.id+s.players.length,false,view.avatar);fitTvBoard();

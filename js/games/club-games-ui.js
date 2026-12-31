@@ -15,8 +15,13 @@ function clubGameDraft(s){
  if(s.gameKey==='swingerclub'&&s.phase==='pairs')swingerRestore(s,next);
  clubGameDrafts.set(key,next);return next;
 }
+function swingerAvatar(n){
+ const person=persons.find(p=>p.name===n);
+ if(!/^data:image\/(png|jpeg|webp);base64,/.test(person?.avatarData||''))return sixAvatar(n);
+ return '<span class="kc-avatar-image"><img alt="" src="'+clubGameEscape(person.avatarData)+'"></span><span>'+clubGameEscape(n)+'</span>';
+}
 function swingerMembers(names,current=''){
- return names.map(n=>'<span class="swinger-member'+(n===current?' is-thrower':'')+'">'+sixAvatar(n)+'</span>').join('');
+ return names.map(n=>'<span class="swinger-member'+(n===current?' is-thrower':'')+'">'+swingerAvatar(n)+'</span>').join('');
 }
 function swingerAppTeams(s){
  const throwing=s.active&&s.phase!=='pairs',current=window.KCClubGames.current(s);
@@ -48,7 +53,7 @@ function swingerAppPairs(s,d,disabled){
  const remaining=s.players.filter(n=>!d.pairs.some(t=>t.names.includes(n)));
  const valid=swingerValid(s,d);
  const button=(action,text,off=false)=>'<button type="button" '+(disabled||off?'disabled':'')+' onclick="'+action+'">'+text+'</button>';
- const pick=n=>'<button type="button" class="sw-pick" aria-pressed="'+(d.partner===n)+'" '+disabled+' onclick="clubGamePairPick('+s.players.indexOf(n)+')">'+sixAvatar(n)+'</button>';
+ const pick=n=>'<button type="button" class="sw-pick" aria-pressed="'+(d.partner===n)+'" '+disabled+' onclick="clubGamePairPick('+s.players.indexOf(n)+')">'+swingerAvatar(n)+'</button>';
  const cards=d.pairs.map((t,i)=>'<article><b>Team '+(i+1)+(t.names.length===1&&valid?' · Einzelteam':'')+'</b><div>'+
   t.names.map(n=>'<div>'+pick(n)+(d.edit?button('swingerRemove('+s.players.indexOf(n)+')','Entfernen'):'')+'</div>').join('')+
   (t.names.length<2&&d.edit?button('swingerPlace('+i+')','＋ Platz',!d.partner):'')+'</div></article>').join('');

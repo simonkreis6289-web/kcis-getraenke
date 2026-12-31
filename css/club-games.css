@@ -289,14 +289,14 @@ tbody[data-player-rows] > tr > :last-child { border-right:1px solid #dce6f0;bord
 .sw-grid article>div,.sw-free {display:flex;gap:8px;justify-content:center}
 .sw-grid article>div>div,.sw-grid article>div>button {flex:1;min-width:0}
 .sw-grid .sw-pick,.sw-free .sw-pick {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex-wrap:wrap}
-.sw-pick .kc-avatar-image {width:54px;height:54px;flex:0 0 54px}
+.sw-pick .kc-avatar-image {width:54px;height:54px;flex:0 0 54px;background:#dceaf2;border-radius:50%;font-weight:800}
 .sw-pick[aria-pressed=true] {border-color:#007659;background:#cefae6}
 .sw-free {flex-wrap:wrap}.sw-free .sw-pick {width:auto}
 .sw-grid .sw-pick+button {width:100%;margin-top:5px}
 .swinger-pairing>p {padding:0 14px;margin:2px auto 10px}
-.sw-auto {position:absolute;z-index:2;left:0;top:0;right:0;pointer-events:none;animation:sw-intro 3.4s both;background:#122e45;color:white;padding:14px;border-radius:14px}
+.sw-auto {position:absolute;z-index:101;left:0;top:0;right:0;pointer-events:none;animation:sw-intro 3.4s both;background:#122e45;color:white;padding:14px;border-radius:14px}
 .sw-auto .sw-grid article {color:#122e45}
 .sw-auto .swinger-member {display:flex;align-items:center;gap:.4em}
-.swinger-turn {position:relative}
+.swinger-turn {position:relative;isolation:isolate}
 @keyframes sw-intro {0%{opacity:0;transform:translateY(10px)}9%,83%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(max-width:680px){.sw-tools,.sw-grid{grid-template-columns:1fr}}
