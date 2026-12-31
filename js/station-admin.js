@@ -13,10 +13,12 @@ let club='', operatorUid='', control=null, pairing=null, presence=null, code='',
 let queue=[], stops=[], stopPairing=null, managementError='';
 let link=null,linkGeneration='',direct=false;
 const enabled=()=>isWurf&&!!club&&localStorage.getItem('kc-wurf-lan-'+club)==='true';
+const panel=isWurf?window.KCWurfPanel?.admin({selectedClub,allowed:()=>!!operatorUid&&!loggingOut}):null;
 function stopLink(){
  const current=link;link=null;linkGeneration='';direct=false;current?.close();
 }
 function publish(target,root,conflict){
+ if(panel)panel.publish(target,root,conflict);
  if(!isWurf||target!==club||!link)return;
  if(conflict){stopLink();render();return;}
  if(root)link.publish(KCWurf.stationView(root),Number(root.tabletSequence)||0);
@@ -167,10 +169,10 @@ $('reset').onclick=()=>action(async()=>{
  localStorage.removeItem(storageKey(club));code='';watchPairing();
 });
 const administration={
- get coupled(){return !loggingOut&&direct&&enabled()&&club===selectedClub();},
+ get coupled(){return !loggingOut&&(direct&&enabled()&&club===selectedClub()||!!panel?.coupled);},
  setOperator(uid){
   if(operatorUid===uid)return;
-  operatorUid=uid;managementError='';connect(true);
+  operatorUid=uid;managementError='';connect(true);panel?.refresh();
  },
  publish,
  show(){connect();render();},
@@ -189,7 +191,7 @@ const administration={
  }
 };
 render();
-setInterval(()=>{connect();if(isWurf&&club)connectLink();if(club)render();void drain();},3000);
+setInterval(()=>{connect();panel?.refresh();if(isWurf&&club)connectLink();if(club)render();void drain();},3000);
 return administration;
 }
 function manageOperator(stations){

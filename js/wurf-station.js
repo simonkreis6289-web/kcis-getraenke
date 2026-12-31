@@ -1,7 +1,7 @@
 import {stationClient,validClub,validCode} from './station-client.js?v=20261209-v370';
 
 const $=id=>document.getElementById('wurf-'+id);
-const clubKey='kc-wurf-club',pendingKey='kc-wurf-lan-pending';
+const clubKey='kc-wurf-club',phonePendingKey='kc-wurf-lan-pending';
 const element=(tag,text,className)=>{
  const node=document.createElement(tag);node.textContent=text;
  if(className)node.className=className;
@@ -31,28 +31,33 @@ function gameIcon(symbol){
  return icon;
 }
 
-export async function startWurfStation(){
- const client=stationClient(true,'wurf'),query=new URLSearchParams(location.hash.slice(1));
- const fromQR=validClub(query.get('club'))&&validCode(query.get('code'));
- const club=fromQR?query.get('club'):localStorage.getItem(clubKey),code=fromQR?query.get('code'):'';
+export async function startWurfStation(panel=null){
+ const pendingKey=panel?'kc-panel-pending':phonePendingKey;
+ const client=panel?null:stationClient(true,'wurf'),query=new URLSearchParams(location.hash.slice(1));
+ const fromQR=!panel&&validClub(query.get('club'))&&validCode(query.get('code'));
+ const club=panel?panel.device.club:fromQR?query.get('club'):localStorage.getItem(clubKey),code=fromQR?query.get('code'):'';
  if(!validClub(club)){$('status').textContent='Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.';return;}
- const identity=await client.user();
+ const identity=panel?{uid:panel.device.id}:await client.user();
  let root,control,pairing,direct=false,link,linkGeneration='',feedback='',error='',result=null;
  let draft={stamp:'',pins:[],place:null,shot:null};
- let pending;
+ let pending,nextTap=0;
  try{pending=JSON.parse(localStorage.getItem(pendingKey)||'null');}catch{pending=null;}
- if(pending?.club!==club||pending?.uid!==identity.uid)pending=null;
+ if(pending?.club!==club||pending?.uid!==identity.uid||panel&&pending.generation!==panel.device.generation)pending=null;
  const paired=()=>control?.uid===identity.uid;
  const context=()=>root?.turn;
  const stamp=turn=>turn?JSON.stringify([turn.evening,turn.key,turn.turn,turn.focus,turn.name,turn.team,turn.names,turn.places]):'';
  function render(){
+  draw();
+  if(panel)panel.layout($('board'),context());
+ }
+ function draw(){
   const turn=context(),turnStamp=stamp(turn);
   if(draft.stamp!==turnStamp){
    if(draft.shot&&!pending){feedback=KCWurf.changed;result=null;}
    draft={stamp:turnStamp,pins:[],place:turn?.defaultPlace??null,shot:null};
   }
-  $('pair').hidden=!code||paired()||pairing?.status!=='open';
-  $('status').textContent=error||(paired()?(direct?'Direkt mit Tablet verbunden':'Pausiert · warte auf WLAN-Direktverbindung'):
+  if(!panel)$('pair').hidden=!code||paired()||pairing?.status!=='open';
+  $('status').textContent=error||(panel?(direct?'Direkt verbunden':'Warte auf die Spielleitung …'):paired()?(direct?'Direkt mit Tablet verbunden':'Pausiert · warte auf WLAN-Direktverbindung'):
    pairing?.status==='requested'?'Kopplungsanfrage wartet auf Freigabe am Tablet.':
    pairing?.status==='rejected'?'Kopplungsanfrage abgelehnt.':
    'Zum Verbinden den QR-Code unter Verwaltung → Wurfstation scannen.');
@@ -89,6 +94,7 @@ export async function startWurfStation(){
     board.append(player);
    }
   }
+  if(panel&&turn?.info)board.append(element('p',turn.info,'panel-info'));
   if(pending){
    board.append(element('p','Wurf wartet auf Bestätigung durch das Tablet.','wurf-waiting'));
    board.append(button('Status prüfen / erneut senden',send));
@@ -157,8 +163,16 @@ export async function startWurfStation(){
   };
   if(turn.places.length){
    board.append(element('h3',turn.key==='lotterie'?'Offene Spalte '+(turn.defaultPlace+1):'Freie Stelle wählen'));
-   const choices=element('div','','wurf-buttons');
-   for(const place of turn.places)choices.append(button(turn.key==='lotterie'?'Spalte '+(place+1):['Hunderter','Zehner','Einer'][place],()=>{
+   const choices=element('div','',panel?'wurf-buttons panel-places':'wurf-buttons');
+   if(panel&&turn.digits){
+    choices.classList.add('panel-digits');
+    ['Hunderter','Zehner','Einer'].forEach((label,place)=>{
+     const free=turn.places.includes(place);
+     const tile=button('',()=>{draft.place=place;render();},{disabled:!free,pressed:place===draft.place});
+     tile.append(element('span',label),element('strong',free?'–':String(turn.digits[place]??'×')));
+     choices.append(tile);
+    });
+   }else for(const place of turn.places)choices.append(button(turn.key==='lotterie'?'Spalte '+(place+1):['Hunderter','Zehner','Einer'][place],()=>{
     draft.place=place;render();
    },{pressed:place===draft.place}));
    board.append(choices);
@@ -202,7 +216,7 @@ export async function startWurfStation(){
    vorbei.dataset.throwKind='vorbei';
    keys.push(vorbei);
   }
-  keys.push(button(turn.key==='haustief'?'Gosse (9 im Spiel)':'Gosse',()=>choose('gosse')));
+  keys.push(button(turn.key==='haustief'?'Gosse (9 im Spiel)':panel&&turn.key==='haushoch'?'Gosse (0 im Spiel)':'Gosse',()=>choose('gosse')));
   if((!turn.rack||turn.rack.length===9)&&!(turn.maxPins<9)){
    keys.push(button(turn.rule?KCKranzPolicy.label(turn.rule):'Kranz',()=>choose('kranz')));
   }
@@ -233,10 +247,12 @@ export async function startWurfStation(){
  }
  function submit(turn,fields){
   if(pending||!paired()||!direct||stamp(turn)!==stamp(context()))return;
+  if(panel&&Date.now()<nextTap)return;
   const payload=KCWurf.envelope(turn,fields);
   const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,generation:control.generation,evening:turn.evening,payload};
   try{localStorage.setItem(pendingKey,JSON.stringify(request));}
   catch{feedback='Wurfauftrag konnte nicht auf dem Gerät gespeichert werden.';result=null;render();return;}
+  if(panel)nextTap=Date.now()+420;
   pending=request;feedback='';result=null;render();send();
  }
  function heartbeat(){if(paired()&&navigator.onLine)void client.heartbeat(club,control).catch(()=>{});}
@@ -274,6 +290,21 @@ export async function startWurfStation(){
    }
    render();
   },failed);
+ }
+ if(panel){
+  control={uid:identity.uid,generation:panel.device.generation};
+  link=panel.connect({
+   onStatus(status){
+    if(status.direct===direct)return;
+    direct=status.direct;
+    if(!direct){root=null;draft={stamp:'',pins:[],place:null,shot:null};}
+    render();
+   },
+   onFrame(frame){updateView(frame.state);render();},
+   onMessage(message){if(message?.type==='receipt')finish(message);}
+  });
+  if(!link)error='Dieser Browser unterstützt keine WLAN-Direktverbindung.';
+  render();return;
  }
  if(code){
   client.watchPairing(club,code,value=>{

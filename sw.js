@@ -1,6 +1,13 @@
-const CACHE_NAME = 'kcis-cache-v435';
+const CACHE_NAME = 'kcis-cache-v436';
 
 const ASSETS = [
+  './wurf-tablet.html',
+  './wurf-tablet.webmanifest?v=20261231-v436',
+  './js/wurf-panel.js?v=20261231-v436',
+  './js/wurf-tablet.js?v=20261231-v436',
+  './js/wurf-station.js?v=20261231-v436',
+  './js/dashboard-link.js?v=20261231-v436',
+  './css/wurf-tablet.css?v=20261231-v436',
   './js/dashboard-fence.js?v=20261231-v435',
   './js/dashboard-tor.js?v=20261231-v433',
   './js/tablet-sync.js?v=20261231-v433',
@@ -70,7 +77,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261231-v435',
+  './js/main-release.js?v=20261231-v436',
   './js/dashboard-release.js?v=20261231-v435',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',
@@ -98,7 +105,7 @@ const ASSETS = [
   './station-icon-192.png',
   './station-icon-512.png',
   './css/station.css?v=20261216-v397',
-  './js/station-admin.js?v=20261226-v421',
+  './js/station-admin.js?v=20261231-v436',
   './js/station-entry.js?v=20261216-v397',
   './js/station-client.js?v=20261226-v421',
   './js/station-client.js',
@@ -162,16 +169,17 @@ self.addEventListener('fetch', event => {
    * Startseite zurück.
    */
   if (request.mode === 'navigate') {
+    const panel = url.origin === self.location.origin && url.pathname.endsWith('/wurf-tablet.html');
     const wurf = url.origin === self.location.origin && url.pathname.endsWith('/wurfstation.html');
     const station = url.origin === self.location.origin && url.pathname.endsWith('/getraenkestation.html');
     event.respondWith(fetch(request, {cache:'no-store'}).then(response=>{
-      if((station||wurf)&&response.ok){
+      if((station||wurf||panel)&&response.ok){
         const copy=response.clone();
-        event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(wurf?'./wurfstation.html':'./getraenkestation.html',copy)));
+        event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.put(panel?'./wurf-tablet.html':wurf?'./wurfstation.html':'./getraenkestation.html',copy)));
       }
       return response;
     }).catch(async ()=>{
-      return (await caches.match(wurf?'./wurfstation.html':station?'./getraenkestation.html':'./')) || Response.error();
+      return (await caches.match(panel?'./wurf-tablet.html':wurf?'./wurfstation.html':station?'./getraenkestation.html':'./')) || Response.error();
     }));
 
     return;
