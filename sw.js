@@ -1,9 +1,9 @@
-const CACHE_NAME = 'kcis-cache-v433';
+const CACHE_NAME = 'kcis-cache-v434';
 
 const ASSETS = [
   './js/dashboard-tor.js?v=20261231-v433',
   './js/tablet-sync.js?v=20261231-v433',
-  './js/games/tor.js?v=20261231-v433',
+  './js/games/tor.js?v=20261231-v434',
   './js/games/extra-core.js?v=20261231-v433',
   './js/game-overview.js?v=20261231-v433',
   './js/game-inputs.js?v=20261231-v433',
@@ -69,7 +69,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261231-v433',
+  './js/main-release.js?v=20261231-v434',
   './js/dashboard-release.js?v=20261231-v433',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',

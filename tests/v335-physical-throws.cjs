@@ -96,10 +96,17 @@ for(const key of ['haushoch','haustief','plusminus','mensch','sichern','fuchsjag
    assert(name,key+' asks for the thrower');name.onclick();await pending;
   }
   const after=copy(a.run('getFirestoreState()'));assert.equal(after.eveningCounters.throws,1,key+' '+kind+' throw recorded');assert.deepEqual(after.eveningCounters,expected,key+' '+kind+' physical metrics');
-  if(penaltyKey){assert.equal(after.persons.find(p=>p.name===(kind==='gosse'?'A':'B')).strafen[penaltyKey],1,key+' '+kind+' fine');}
+  const neutral=key==='tor'&&kind==='miss';
+  if(neutral){
+   assert.deepEqual(after.torState.history.at(-1).physicalThrow,{kind:'vorbei',pins:0});
+   assert.deepEqual(after.torState.history.at(-1).changes,[]);
+   assert.deepEqual(after.penaltyStatsLog,before.penaltyStatsLog);
+   assert.deepEqual(after.persons.map(p=>p.strafen),before.persons.map(p=>p.strafen));
+   assert.equal(after.torState.current,'T2');
+  }else if(penaltyKey){assert.equal(after.persons.find(p=>p.name===(kind==='gosse'?'A':'B')).strafen[penaltyKey],1,key+' '+kind+' fine');}
   assert.equal(after.personalThrows.rows.find(p=>p.name==='A').throws,1,key+' personal throw');
   const undo={haushoch:()=>a.c.undoHausThrow('hoch'),haustief:()=>a.c.undoHausThrow('tief'),plusminus:()=>a.c.undoPlusminusThrow(),mensch:()=>a.c.undoMenschThrow(),sichern:()=>a.c.undoSichernThrow(),fuchsjagd:()=>a.c.undoFuchsjagdThrow(),lotterie:()=>a.c.undoLotterieThrow(),tiberius:()=>a.c.undoLastTiberiusThrow(),tannenbaum:()=>a.c.undoLastTannenbaumThrow(),darts:()=>a.c.undoDartsAction(),tor:()=>a.c.undoTorThrow()};await undo[key]();
-  assert.equal(after.personalThrows.throughs.counts.A||0,kind==='miss'?1:0,key+' personally attributed through throw');
+  assert.equal(after.personalThrows.throughs.counts.A||0,kind==='miss'&&!neutral?1:0,key+' personally attributed through throw');
   const reverted=copy(a.run('getFirestoreState()'));assert.equal(reverted.personalThrows.throughs.counts.A||0,0);assert.deepEqual(reverted.eveningCounters,copy(M.empty()),key+' '+kind+' undo counters');assert.equal(reverted.personalThrows.rows.length,0,key+' '+kind+' undo personal');assert(reverted.persons.every(p=>Object.values(p.strafen).every(n=>n===0)),key+' '+kind+' undo fines');
  }
  assert(await a.c.KCSharedSync.waitForUpload());assert.equal(db.root().eveningCounters.throws,0);
