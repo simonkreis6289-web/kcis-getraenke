@@ -171,8 +171,8 @@
  const expansion=window.KCExpansionGames,expansionKeys=expansion?.keys||[];
  const KCRoundGames=window.KCRoundGames,club=window.KCClubGames,clubKeys=club?.keys||[];
  const keys=[...expansionKeys,'bergundtal','ballermann','lattenzaun','guterschnitt',...window.KCRoundGames.keys,...clubKeys],titles={...expansion?.titles,...club?.titles,...window.KCRoundGames.titles,bergundtal:'Berg und Tal',ballermann:'Ballermann 6',lattenzaun:'Lattenzaun',guterschnitt:'Der gute Schnitt'},icons={...expansion?.icons,...club?.icons,...window.KCRoundGames.icons,bergundtal:'🏔️',ballermann:'🏖️',lattenzaun:'🪵',guterschnitt:'✂️'},clone=x=>JSON.parse(JSON.stringify(x)),norm=x=>String(x).trim().toLocaleLowerCase('de');
- function defaults(key){if(expansionKeys.includes(key))return expansion.defaults(key);if(clubKeys.includes(key))return club.defaults(key);if(KCRoundGames.keys.includes(key))return KCRoundGames.defaults(key);if(key==='guterschnitt')return {kranzMode:'fixed',kranzValue:8,targets:[3,5,6,7,5,6,4,2,7]};return {kranzMode:'fixed',kranzValue:8,...(key==='bergundtal'?{rounds:4,gutterHigh:0,gutterLow:9}:key==='ballermann'?{seconds:360}:{slats:21,slatCents:10,slatColor:'#bc7949'})};}
- function validSettings(key,c){if(expansionKeys.includes(key))return expansion.validSettings(key,c);if(clubKeys.includes(key))return club.validSettings(key,c);if(KCRoundGames.keys.includes(key))return KCRoundGames.validSettings(key,c);if(key==='guterschnitt')return !!c&&(c.kranzMode===undefined||['target','choose','fixed'].includes(c.kranzMode))&&(c.kranzValue===undefined||Number.isInteger(c.kranzValue)&&c.kranzValue>=1&&c.kranzValue<=12)&&Array.isArray(c.targets)&&c.targets.length>=1&&c.targets.length<=50&&c.targets.every(n=>Number.isInteger(n)&&n>=1&&n<=9);return keys.includes(key)&&!!c&&['fixed','choose'].includes(c.kranzMode)&&Number.isInteger(c.kranzValue)&&c.kranzValue>=1&&c.kranzValue<=12&&(key==='bergundtal'?Number.isInteger(c.rounds)&&c.rounds>=1&&c.rounds<=50&&((c.gutterHigh===undefined&&c.gutterLow===undefined)||[c.gutterHigh,c.gutterLow].every(n=>Number.isInteger(n)&&n>=0&&n<=12)):key==='ballermann'?Number.isInteger(c.seconds)&&c.seconds>=1&&c.seconds<=3600:Number.isInteger(c.slats)&&c.slats>=1&&c.slats<=50&&Number.isInteger(c.slatCents)&&c.slatCents>=0&&c.slatCents<=20&&(c.slatColor===undefined||/^#[0-9a-f]{6}$/i.test(c.slatColor)));}
+ function defaults(key){if(expansionKeys.includes(key))return expansion.defaults(key);if(clubKeys.includes(key))return club.defaults(key);if(KCRoundGames.keys.includes(key))return KCRoundGames.defaults(key);if(key==='guterschnitt')return {kranzMode:'fixed',kranzValue:8,targets:[3,5,6,7,5,6,4,2,7]};return {kranzMode:'fixed',kranzValue:8,...(key==='bergundtal'?{rounds:4,gutterHigh:0,gutterLow:9}:key==='ballermann'?{seconds:360}:{slats:21,slatCents:10,slatColor:'#bc7949',shuffle:false,allowRepeat:false})};}
+ function validSettings(key,c){if(expansionKeys.includes(key))return expansion.validSettings(key,c);if(clubKeys.includes(key))return club.validSettings(key,c);if(KCRoundGames.keys.includes(key))return KCRoundGames.validSettings(key,c);if(key==='guterschnitt')return !!c&&(c.kranzMode===undefined||['target','choose','fixed'].includes(c.kranzMode))&&(c.kranzValue===undefined||Number.isInteger(c.kranzValue)&&c.kranzValue>=1&&c.kranzValue<=12)&&Array.isArray(c.targets)&&c.targets.length>=1&&c.targets.length<=50&&c.targets.every(n=>Number.isInteger(n)&&n>=1&&n<=9);return keys.includes(key)&&!!c&&['fixed','choose'].includes(c.kranzMode)&&Number.isInteger(c.kranzValue)&&c.kranzValue>=1&&c.kranzValue<=12&&(key==='bergundtal'?Number.isInteger(c.rounds)&&c.rounds>=1&&c.rounds<=50&&((c.gutterHigh===undefined&&c.gutterLow===undefined)||[c.gutterHigh,c.gutterLow].every(n=>Number.isInteger(n)&&n>=0&&n<=12)):key==='ballermann'?Number.isInteger(c.seconds)&&c.seconds>=1&&c.seconds<=3600:[c.shuffle,c.allowRepeat].every(v=>v===undefined||typeof v==='boolean')&&Number.isInteger(c.slats)&&c.slats>=1&&c.slats<=50&&Number.isInteger(c.slatCents)&&c.slatCents>=0&&c.slatCents<=20&&(c.slatColor===undefined||/^#[0-9a-f]{6}$/i.test(c.slatColor)));}
  function settings(key,c){return clone(validSettings(key,c)?{...defaults(key),...c}:defaults(key));}
  function empty(gameKey){return {gameKey,id:'',revision:0,active:false,finished:false,readyToFinish:false,players:[],index:0,round:1,turn:[],scores:{},rows:{},history:[],bookings:[],commands:[],receipts:[],winners:[],loserGroups:[],finishPenalties:[],config:defaults(gameKey),startedAt:'',eveningStartedAt:'',previous:null,participantTeams:null,teamNames:null,teamOrder:[],phase:0,teamIndexes:{T1:0,T2:0},timer:{running:false,endsAt:0,remainingMs:0}};}
  function team(s){return s.teamOrder[s.phase]||'';}
@@ -190,6 +190,7 @@
    if(!['T1','T2'].includes(req.startTeam))throw Error('Startmannschaft wählen.');
    s.participantTeams=groups;s.teamNames={T1:ctx.groups?.T1?.name||'Wand',T2:ctx.groups?.T2?.name||'TV'};s.scores={T1:0,T2:0};s.teamOrder=[req.startTeam,req.startTeam==='T1'?'T2':'T1'];s.timer.remainingMs=s.config.seconds*1000;
   }else if(req.starter&&req.gameKey!=='parteienspiel'){const i=names.indexOf(req.starter);if(i<0)throw Error('Startspieler fehlt.');s.players=[...names.slice(i),...names.slice(0,i)];}
+  if(req.gameKey==='lattenzaun'&&s.config.shuffle)s.originalPlayerOrder=s.players.slice();
   if(req.gameKey==='parteienspiel'){if(req.startTeam!==undefined&&!['T1','T2'].includes(req.startTeam))throw Error('Gültige Startseite wählen.');s.startTeam=req.startTeam||'T1';}
   if(KCRoundGames.keys.includes(req.gameKey))KCRoundGames.setup(s,ctx);
   if(clubKeys.includes(req.gameKey))club.setup(s,req);
@@ -206,7 +207,25 @@
   s.active=false;s.finished=true;s.readyToFinish=true;
  }
  function advance(s){s.index++;if(s.index>=s.players.length){s.index=0;s.round++;}}
- function play(s,e){
+ // Each throw already has a random UUID assigned by the tablet. Use its
+ // random ends so even a transaction retry before persistence gets the same draw.
+ function drawFenceOrder(players,id,allowRepeat){
+  const order=players.slice(),hex=id.slice(4).replace(/-/g,'');
+  const uuid=/^[a-f0-9]{32}$/i.test(hex);
+  // Forward Fisher-Yates. The closing player is still in the last slot at
+  // step zero. Exclude only that slot, then sample the entire remainder.
+  let fraction;
+  for(let i=0;i<order.length-1;i++){
+   // At most eight picks per 48 random bits (16*15*...*9 < 2^30).
+   if(i%8===0)fraction=uuid?parseInt(i?hex.slice(-12):hex.slice(0,12),16)/2**48:Math.random();
+   const span=order.length-i-(!i&&!allowRepeat?1:0);
+   const pick=fraction*span,offset=Math.floor(pick);
+   fraction=pick-offset;
+   [order[i],order[i+offset]]=[order[i+offset],order[i]];
+  }
+  return order;
+ }
+ function play(s,e,replay=false){
   if(expansionKeys.includes(s.gameKey))return expansion.play(s,e);
   if(clubKeys.includes(s.gameKey))return club.play(s,e);
   if(e.action==='next'){
@@ -216,7 +235,7 @@
     const side=team(s),players=s.participantTeams[side];
     if(players.length<2)throw Error('In der laufenden Spielzeit steht kein anderer Teamspieler zur Verfügung.');
     s.teamIndexes[side]++;
-   }else if(KCRoundGames.keys.includes(key)||key==='bergundtal'){
+   }else if(KCRoundGames.keys.includes(key)||key==='bergundtal'||(key==='lattenzaun'&&s.config.shuffle)){
     if(key==='parteienspiel'&&s.partyAlternating){
      const slots=2*Math.max(s.participantTeams.T1.length,s.participantTeams.T2.length);
      if(s.index+1>=slots)throw Error('Den letzten Mannschaftswurf der Runde zuerst abschließen.');
@@ -241,7 +260,17 @@
     s.turn.push({pins:e.pins,kind:e.kind});if(s.turn.length===2){const [a,b]=s.turn,result=s.config.gutterHigh===undefined&&(a.pins===0||b.pins===0)?0:a.pins-b.pins;s.rows[e.name].push({throws:clone(s.turn),result});s.scores[e.name]+=result;s.turn=[];advance(s);if(s.round>s.config.rounds)s.readyToFinish=true;}
    }else if(s.gameKey==='lattenzaun'){
     if(s.previous){const delta=Math.abs(e.pins-s.previous.pins),loser=e.pins>s.previous.pins?s.previous.name:e.name;s.scores[loser]=Math.min(s.config.slats,s.scores[loser]+delta);e.slatPerson=loser;e.slatDelta=delta;if(s.scores[loser]>=s.config.slats){s.fenceLoser=loser;finish(s);}}
-    s.previous={name:e.name,pins:e.pins};s.rows[e.name].push({pins:e.pins,kind:e.kind});if(!s.finished)advance(s);
+    s.previous={name:e.name,pins:e.pins};s.rows[e.name].push({pins:e.pins,kind:e.kind});
+    if(!s.finished){
+     advance(s);
+     if(s.config.shuffle&&s.index===0){
+      if(!replay)e.nextOrder=drawFenceOrder(s.players,e.id,s.config.allowRepeat);
+      if(!Array.isArray(e.nextOrder)||e.nextOrder.length!==s.players.length||
+         new Set(e.nextOrder).size!==s.players.length||e.nextOrder.some(n=>!s.players.includes(n))||
+         (!s.config.allowRepeat&&e.nextOrder[0]===e.name))throw Error('Ungültige gespeicherte Wurfreihenfolge.');
+      s.players=e.nextOrder.slice();
+     }
+    }
    }else{const t=team(s);e.team=t;if(e.afterTime)s.timer.lastThrowUsed=true;s.scores[t]+=e.kind==='kranz'||e.pins>=6?e.pins:0;s.rows[e.name].push({pins:e.pins,kind:e.kind,team:t});s.teamIndexes[t]++;}
   }else if(e.action==='timerStart'||e.action==='resume'){s.timer.running=true;s.timer.endsAt=e.atMs+s.timer.remainingMs;}
   else if(e.action==='pause'){s.timer.remainingMs=Math.max(0,s.timer.endsAt-e.atMs);s.timer.running=false;}
@@ -266,7 +295,7 @@
     // Vor V225 gestartete Parteien behalten ihre Wurfreihenfolge auch bei Rückgängig.
     if(s.gameKey==='poker'){if(!s.pokerSequential)delete base.pokerSequential;if(!s.pokerSharedRanks)delete base.pokerSharedRanks;}
     if(s.gameKey==='parteienspiel'&&!s.partyAlternating){delete base.partyAlternating;base.teamOrder=[];}
-    for(const e of events)play(base,e);s=base;
+    for(const e of events)play(base,e,true);s=base;
    }else{
     if(!s.active||s.finished)throw Error('Spiel bereits beendet.');
     if(['poker','tausend'].includes(s.gameKey)&&['exchange','arrange'].includes(req.action)){const e={id:req.opId,action:req.action,name:current(s),at:ctx.now,atMs,...(req.action==='exchange'?{indices:req.indices}:{order:req.order})};play(s,e);}

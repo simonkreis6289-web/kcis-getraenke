@@ -754,3 +754,31 @@ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fenc
 .mixing section>div {animation:sw-join 1.05s calc(var(--delay) - var(--elapsed,0s)) backwards}
 @keyframes sw-settle {from{border-color:transparent;background:transparent;color:transparent}to{border-color:#b4ffed}}
 @keyframes sw-join {0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.6)}35%{opacity:1;transform:translate(calc(-.52 * var(--dx)),50%)}80%{transform:translate(5%,0) scale(1.08)}}
+
+/* Lattenzaun – optionaler Reihenfolgewechsel */
+#game-property-lattenzaun .fence-settings {grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px;margin:12px 0}
+#game-property-lattenzaun .fence-settings label {display:flex;align-items:center;gap:14px;padding:14px;background:#f3f7fc;border:2px solid #d4dfed;border-radius:12px;color:#183852;font-size:19px;font-weight:750;line-height:1.28;cursor:pointer}
+#game-property-lattenzaun .fence-settings input {flex:none;width:30px;height:30px;margin:0;accent-color:#1363b0}
+#game-property-lattenzaun .fence-settings small {display:block;font-size:16px;line-height:1.35;font-weight:500;margin-top:6px;color:#425870}
+#game-property-lattenzaun .fence-settings label:has(:checked) {background:#e8f4ff;border-color:#2281ce}
+#game-property-lattenzaun .fence-settings label:has(:disabled) {background:#f5f6f7;color:#627181;cursor:default}
+.fence-live .fence-round {font-size:17px;font-weight:800;color:#195a87}
+#app .fence-live .extra-fence-next {font-size:22px}
+#game-body .fence-live {background:linear-gradient(112deg,#102f50,#154e70);border-radius:11px;padding:8px 18px;min-height:70px;box-sizing:border-box}
+#game-body .fence-live .fence-round {color:#81e7d4;text-transform:uppercase;letter-spacing:.08em;font-size:clamp(13px,1vw,20px)}
+#game-body .fence-live .extra-fence-next,#game-body .fence-live .extra-fence-next strong {color:white;font-size:clamp(17px,1.5vw,30px);line-height:1.12}
+#game-body .fence-live .extra-fence-last {background:#082744;border:1px solid #6492ad;color:white;padding:7px 14px}
+#game-body .fence-live .extra-fence-last small {font-size:clamp(15px,1.2vw,24px)}
+#game-body .fence-live .extra-fence-last b {font-size:clamp(19px,1.7vw,34px);color:#ffdc75}
+#game-body .fence-drawing {position:relative;overflow:hidden;isolation:isolate;border-radius:10px;background:#09253f}
+#game-body .fence-drawing .ind-help {color:#ebf4ff}
+#game-body .fence-drawing .fence-live>div:first-child {position:relative;flex:1}
+#game-body .fence-drawing .fence-round:last-child {left:0;white-space:nowrap}
+#game-body .fence-sky {position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,#087e92aa,transparent 65%),repeating-linear-gradient(117deg,transparent 0,transparent 40px,#91d5ff09 41px,#91d5ff09 43px),linear-gradient(130deg,#081932ed,#103c5dec)}
+#game-body .fence-sky::before,#game-body .fence-sky::after {content:"";position:absolute;top:19%;left:5%;width:90%;height:70%;border:2px solid #66dbf042;border-radius:50%;transform:rotate(-15deg);box-shadow:0 0 24px #60d9f228,inset 0 0 24px #60d9f228}
+#game-body .fence-sky::after {transform:rotate(15deg);border-color:#f8cf7745}
+#game-body .fence-draw-title {position:absolute;top:3%;left:0;width:100%;text-align:center;letter-spacing:.07em;color:white;font-size:1.52em;line-height:1.15;font-weight:900;text-shadow:0 3px 12px #061124}
+#game-body .fence-draw-title span {display:block;color:#81e7d4;font-size:.81em;letter-spacing:.16em;margin-top:.18em}
+#game-body .fence-tile {position:absolute;left:0;top:0;opacity:0;display:flex;align-items:center;padding:0 .45em;box-sizing:border-box;border-radius:.5em;background:linear-gradient(120deg,#fff,#e3f0fc);border-left:.38em solid var(--solo-player-color);box-shadow:0 .3em .75em #00152f70;color:#0c2942;pointer-events:none;transform-origin:50% 50%}
+#game-body .fence-tile strong {min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:800;font-size:1em}
+#game-body .fence-tile .solo-player-avatar {flex:none;width:1.68em;height:1.68em;box-shadow:0 0 0 2px var(--solo-player-color);margin-right:.48em}
