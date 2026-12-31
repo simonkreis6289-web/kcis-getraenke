@@ -1,16 +1,17 @@
-const CACHE_NAME = 'kcis-cache-v436';
+const CACHE_NAME = 'kcis-cache-v437';
 
 const ASSETS = [
   './wurf-tablet.html',
   './wurf-tablet.webmanifest?v=20261231-v436',
-  './js/wurf-panel.js?v=20261231-v436',
-  './js/wurf-tablet.js?v=20261231-v436',
-  './js/wurf-station.js?v=20261231-v436',
+  './js/wurf-app.js?v=20261231-v437',
+  './js/wurf-panel.js?v=20261231-v437',
+  './js/wurf-tablet.js?v=20261231-v437',
+  './js/wurf-station.js?v=20261231-v437',
   './js/dashboard-link.js?v=20261231-v436',
-  './css/wurf-tablet.css?v=20261231-v436',
+  './css/wurf-tablet.css?v=20261231-v437',
   './js/dashboard-fence.js?v=20261231-v435',
   './js/dashboard-tor.js?v=20261231-v433',
-  './js/tablet-sync.js?v=20261231-v433',
+  './js/tablet-sync.js?v=20261231-v437',
   './js/games/tor.js?v=20261231-v434',
   './js/games/extra-core.js?v=20261231-v435',
   './js/game-overview.js?v=20261231-v433',
@@ -77,7 +78,7 @@ const ASSETS = [
   './css/player-scoreboards.css?v=20261216-v397',
   './js/app-layout.js?v=20261217-v406',
   './css/app-layout.css?v=20261216-v397',
-  './js/main-release.js?v=20261231-v436',
+  './js/main-release.js?v=20261231-v437',
   './js/dashboard-release.js?v=20261231-v435',
   './css/dashboard-seven.css?v=20261218-v407',
   './js/release.js?v=20261213-v385',

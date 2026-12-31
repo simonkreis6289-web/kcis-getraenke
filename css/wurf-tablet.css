@@ -95,3 +95,49 @@ aside{padding:clamp(12px,1.6vw,32px);border:1px solid #31516c;border-radius:22px
  .panel-digits strong{font-size:1.55rem}
  .rack-input>div>button,.rack-input .game-pinpad button{min-height:60px}
 }
+
+/* The keypad, status and correction buttons share one landscape viewport. */
+body{display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;gap:var(--gap);padding-top:var(--gap)}
+#wurf-board{flex:1;min-height:0;margin:0}
+.wurf-turn strong{font-size:clamp(32px,min(5.15vw,calc(52vw / var(--letters))),88px);line-height:1.04}
+.wurf-turn>div{max-width:100%}
+.kc-wurf-names{grid-template-columns:repeat(auto-fit,minmax(min(9.4em,100%),1fr))}
+#panel-bar{display:flex;align-items:center;gap:.65em;border-top:1px solid #728da866;padding-top:.55em}
+#panel-message{flex:1;min-width:0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
+#wurf-feedback{margin:0;font-size:1em}
+.wurf-result-copy{flex-wrap:wrap;gap:.16em .65em}
+#panel-bar button{display:flex;align-items:center;justify-content:center;gap:.35em;min-height:2.9em;padding:.35em 1em;font-size:.95rem}
+#panel-bar button span{font-size:1.38em}
+#panel-buy{background:#124a4e;color:#a6f7e5;border-color:#339f98}
+#panel-undo:not(:disabled){background:#523825;border-color:#c49557;color:#ffdfaa}
+#panel-dialog{background:#122944;color:var(--ink);border:1px solid #456789;border-radius:24px;padding:1.15em;width:min(93vw,960px);max-height:92dvh;box-shadow:0 12px 64px #0005;text-align:center}
+#panel-dialog::backdrop{background:#041223bb}
+#panel-dialog h2{font-size:1.35rem}
+#panel-detail{color:var(--muted);margin:.5em 0 1em;overflow-wrap:anywhere}
+#panel-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8.5em,100%),1fr));gap:.6em}
+#panel-options small{display:block;color:var(--muted);font-size:.74em;font-weight:550;margin-top:.25em}
+#panel-dismiss{margin-top:.8em;width:100%;min-height:2.6em}
+:root[data-theme=light]{color-scheme:light;--ink:#112b46;--muted:#415d75;--aqua:#006c62;background:#e6eff6}
+[data-theme=light] body{background:radial-gradient(ellipse at 10% 12%,#f8fcff,transparent 58%)}
+[data-theme=light] aside,[data-theme=light] #panel-dialog{background:#fff;border-color:#b4cadb}
+[data-theme=light] :is(button,input){background:#fff;border-color:#a6bccf;box-shadow:inset 0 -3px #25476615}
+[data-theme=light] :is(.panel-info,.wurf-preview,.wurf-buttons label,.panel-digits button:disabled,.gi-throw[data-pin="0"]){background:#dceaf6;color:var(--ink)}
+[data-theme=light] :is(.game-pin-caption,.gi-throw small){color:inherit}
+[data-theme=light] .gi-throw[data-throw-kind=gosse]{background:#ffe0e4;color:#8f183b;border-color:#d98798}
+[data-theme=light] .gi-throw[data-throw-kind=kranz],[data-theme=light] #panel-undo:not(:disabled){background:#ffedc5;color:#714000;border-color:#ce9643}
+[data-theme=light] #panel-buy{background:#cff6eb;color:#00584f;border-color:#5cae9f}
+[data-theme=light] :is(button[aria-pressed=true],.station-primary){background:#007569;color:#fff;border-color:#00584f}
+[data-theme=light] #wurf-feedback.error,[data-theme=light] #wurf-status:not([data-connection=live]){color:#98233a}
+[data-theme=light] .club-game-pin:disabled{background:transparent}
+[data-theme=light] button:focus-visible{outline-color:#006c62}
+@media(min-aspect-ratio:1/1) and (min-width:741px){
+ .rack-input .game-pinpad button,.rack-input>div>button{min-height:clamp(52px,11.8vh,118px)}
+}
+@media(max-aspect-ratio:1/1),(max-width:740px){
+ #panel-bar{flex-wrap:wrap}
+ #panel-message{flex-basis:100%}
+ #panel-bar button{flex:1;padding:.35em}
+ .wurf-turn>div{min-width:0}
+ .wurf-turn .kc-toast-avatar{flex-shrink:0}
+}

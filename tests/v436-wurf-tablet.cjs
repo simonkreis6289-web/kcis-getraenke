@@ -114,8 +114,18 @@ test('QR, LAN, house positions, team pin pad, receipt and reconnect in Chromium'
     qr.addData=value=>{window.linkURL=value;add(value);};return qr;
    };
    window.KCTabletSync={ready:true,server:root,originalApi:firestoreApi};
-   window.KCWurfApp={processLocal(club,request,authorized){
+   window.KCWurfApp={processLocal(club,request,authorized,panelId){
     if(!authorized())throw Error('not authorized');
+    const p=request.payload;
+    if(p.panelAction){
+     const bar=KCWurfPanel.controls(root,panelId);
+     if(!Object.keys(bar.scope).every(k=>p[k]===bar.scope[k]))throw Error('Stale action');
+     const buyer=root.persons.find(x=>x.name===(p.buyer||bar.undo.buyer));
+     buyer.boughtThrows=(buyer.boughtThrows||0)+(p.panelAction==='buy'?1:-1);
+     root.wurfLocalReceipts=[{id:request.id,panelId,evening:request.evening,payload:p}];
+     root.tabletSequence++;panel.publish(club,root,false);
+     return;
+    }
     KCWurf.check(root,request.evening,request.payload,true);
     window.booked=request.payload;
     root.tabletSequence++;root.haustiefState.currentPlayerIndex=1;
@@ -140,6 +150,26 @@ test('QR, LAN, house positions, team pin pad, receipt and reconnect in Chromium'
    assert(await station.locator('.panel-digits button').first().isDisabled());
    await station.locator('.panel-digits button').last().click();await fit();await shot('haus');
    const count=signals.length;
+   await owner.locator('#panel-theme').selectOption('light');
+   await station.locator('html[data-theme=light]').waitFor({timeout:4000});
+   await fit();await shot('hell');
+   await station.locator('#panel-buy').click();
+   await station.locator('#panel-dialog[open]').waitFor();
+   await shot('kauf');
+   await station.locator('#panel-options button').filter({hasText:'Nico'}).click();
+   await station.locator('#panel-undo:enabled').waitFor();
+   assert.equal(await owner.evaluate(()=>KCTabletSync.server.persons[1].boughtThrows),1);
+   await station.locator('#panel-undo').click();
+   assert.match(await station.locator('#panel-detail').innerText(),/Nico/);
+   await station.locator('#panel-dismiss').click();
+   await station.locator('#panel-undo').click();
+   await station.locator('#panel-options button').click();
+   await station.locator('#panel-undo:disabled').waitFor();
+   assert.equal(await owner.evaluate(()=>KCTabletSync.server.persons[1].boughtThrows),0);
+   await owner.locator('#panel-theme').selectOption('dark');
+   await station.locator('html[data-theme=dark]').waitFor();
+   await station.locator('.panel-digits button').last().click();
+   await station.waitForTimeout(450);
    await station.locator('[data-pin="7"]').click();
    await station.waitForFunction(()=>document.querySelector('.wurf-turn strong')?.textContent==='Nico'&&document.querySelector('#wurf-feedback')?.dataset.kind==='pins');
    assert.equal(await owner.evaluate(()=>booked.place),2);
@@ -169,4 +199,80 @@ test('QR, LAN, house positions, team pin pad, receipt and reconnect in Chromium'
    throw error;
   }
  }finally{await browser.close();}
+});
+
+function tabletFixture(){
+ const source=read('tests/v363-wurfstation.cjs');
+ return new Function('require','__dirname',source.slice(0,source.indexOf("test('Tor records"))+
+  'return {setup,startTor,randomUUID};')(require,__dirname);
+}
+async function panelGame(){
+ const {setup,startTor,randomUUID}=tabletFixture();
+ const {app,db}=await setup();
+ await startTor(app);
+ const panel='wurf_panel_'+'a'.repeat(32);
+ const root=()=>app.c.KCTabletSync.server;
+ const bar=()=>app.c.KCWurfPanel.controls(root(),panel);
+ const command=(panelAction,fields={})=>({id:'wurf_'+randomUUID(),evening:bar().evening,payload:{...bar().scope,panelAction,...fields}});
+ const send=(request,id=panel)=>app.c.KCWurfApp.processLocal('club',request,()=>true,id);
+ const shot=fields=>send({id:'wurf_'+randomUUID(),evening:bar().evening,payload:app.c.KCWurf.envelope(app.c.KCWurf.context(root()),fields)});
+ return {app,db,root,bar,command,send,shot};
+}
+test('V437 bought throws are single, bounded and reversible without advancing the game',async()=>{
+ const {app,db,root,bar,command,send}=await panelGame();
+ const before=JSON.stringify(root().torState);
+ const buy=()=>command('buy',{buyer:'A',used:bar().players.find(x=>x.name==='A').used});
+ await assert.rejects(send(buy(),''));
+ await assert.rejects(send(command('buy',{buyer:'unknown',used:0})));
+ const first=buy(),other=buy();
+ await send(first);
+ await send(first);
+ await assert.rejects(send(other));
+ assert.equal(bar().players[0].used,1);
+ assert.equal(bar().undo.buyer,'A');
+ const cancel=command('undo');
+ await send(cancel);await send(cancel);
+ assert.equal(bar().players[0].used,0);
+ assert.equal(bar().undo,null);
+ for(let n=0;n<bar().max;n++)await send(buy());
+ await assert.rejects(send(buy()));
+ assert.equal(JSON.stringify(root().torState),before);
+ assert(await app.c.KCTabletSync.waitForUpload());
+ assert.equal(db.root().persons.find(x=>x.name==='A').boughtThrows,bar().max);
+});
+test('V437 undo uses the game handler and refuses a superseded or foreign correction',async()=>{
+ const {app,db,root,bar,command,send,shot}=await panelGame();
+ await shot({kind:'pins',pins:[1,2,3],thrower:'A'});
+ assert.equal(root().torState.history.length,1);
+ assert(bar().undo);
+ const cancel=command('undo');
+ await assert.rejects(send(cancel,'other'));
+ await send(cancel);await send(cancel);
+ assert.equal(root().torState.history.length,0);
+ assert.equal(bar().undo,null);
+ await shot({kind:'pins',pins:[1,2,3],thrower:'A'});
+ const stale=command('undo');
+ await shot({kind:'pins',pins:[4,5],thrower:'A'});
+ await assert.rejects(send(stale));
+ assert.equal(root().torState.history.length,2);
+ assert(await app.c.KCTabletSync.waitForUpload());
+ assert.equal(db.root().torState.history.length,2);
+});
+test('V437 house and Lattenzaun corrections restore the previous turn and special fines',async()=>{
+ const {app,root,bar,command,send,shot}=await panelGame();
+ for(const key of ['haushoch','lattenzaun']){
+  if(key==='haushoch')await app.c.startHausGame('hoch');else {app.c.indEnsure();await app.c.indStart(key);}
+  await app.c.KCTabletSync.waitForUpload();
+  const turn=()=>app.c.KCWurf.context(root());
+  assert.equal(turn()?.key,key);
+  const name=turn().name;
+  const penalties=()=>JSON.stringify(root().persons.map(p=>p.strafen));
+  const before=penalties();
+  await shot({kind:'gosse',...(key==='haushoch'?{place:0}:{})});
+  assert(bar().undo,key);
+  await send(command('undo'));
+  assert.equal(turn().name,name);
+  assert.equal(penalties(),before);
+  assert.equal(bar().undo,null);
+ }
 });

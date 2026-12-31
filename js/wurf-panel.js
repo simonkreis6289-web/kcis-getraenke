@@ -23,9 +23,38 @@
   };
   return window.KCWurfLink.create({role,club:pair.club,control:pair,api:signals,panelId:pair.id,...handlers});
  }
- function view(root){
+ // Scope every correction to the device, evening and last committed action.
+ function controls(root,panelId){
+  const evening=root.currentEveningStartedAt||'';
+  const game=root.dashboardGameOverview?.selectedGame||root.dashboardActiveGame||'';
+  const turn=root.wurfTurns?.[game]||'';
+  const max=Math.max(0,parseInt(root.wurfSettings?.maxBuys||3,10)||3);
+  const players=evening?(root.persons||[]).filter(p=>p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly)
+   .map(p=>({name:p.name,used:Math.max(0,parseInt(p.boughtThrows,10)||0)}))
+   .sort((a,b)=>a.name.localeCompare(b.name,'de')):[];
+  const last=root.wurfLocalReceipts?.at(-1);
+  const scope={game,turn,focus:root.wurfFocus||'',last:last?.id||''};
+  let undo=null;
+  if(evening&&panelId&&last?.panelId===panelId&&last.evening===evening&&last.payload?.game===game){
+   const p=last.payload;
+   if(p.panelAction==='buy'){
+    const member=players.find(x=>x.name===p.buyer);
+    if(member&&member.used===p.used+1&&p.turn===turn&&p.focus===scope.focus)
+     undo={id:last.id,buyer:p.buyer,label:'Wurfkauf · '+p.buyer};
+   }else if(!p.panelAction&&!p.action&&turn==='sync_'+last.id&&
+     typeof canUndoGameAction==='function'&&canUndoGameAction(game,root[game+'State'])){
+    const pins=Array.isArray(p.pins)?p.pins.length:p.pins;
+    const label=({kranz:'Kranz',gosse:'Gosse',miss:'Durchgeworfen',vorbei:'Vorbei','9er':'Alle Neune'})[p.kind]||pins+' Holz';
+    undo={id:last.id,label:[p.thrower||p.player,label].filter(Boolean).join(' · ')};
+   }
+  }
+  return {evening,scope,players,max,undo};
+ }
+ function view(root,panelId,theme='dark'){
   const data=KCWurf.stationView(root),t=data.turn;
-  if(!t)return {turn:null,sequence:data.sequence};
+  data.controls=controls(root,panelId);
+  data.theme=theme;
+  if(!t){data.persons=[];return data;}
   const s=root[t.key+'State'];
   if(t.key==='haushoch'||t.key==='haustief'){
    t.digits=(s.rows?.[t.name]||[]).map(x=>hausThrowValue(t.key==='haushoch'?'hoch':'tief',x));
@@ -42,6 +71,16 @@
  }
  function admin({selectedClub,allowed}){
   let club='',saved=null,invite=null,live=null,setup=null,direct=false,last='',error='',expiry;
+  const themeKey=()=> 'kc-panel-theme-'+club;
+  const theme=field('theme');
+  const frame=root=>view(root,saved?.id,theme.value);
+  theme.onchange=()=>{
+   if(!allowed()||!club||club!==selectedClub())return;
+   try{localStorage.setItem(themeKey(),theme.value);error='';}
+   catch{error='Design konnte nicht dauerhaft gespeichert werden.';}
+   if(live)publish(club,KCTabletSync.server,false);
+   paint();
+  };
   const ready=()=>allowed()&&club&&club===selectedClub()&&window.KCTabletSync?.ready&&
    !window.KCTabletSync.localConflict;
   // Before publishing the initial frame, also check the loaded club during a switch.
@@ -54,6 +93,7 @@
     direct?'Station im WLAN verbunden':saved?'Gekoppelt · warte auf Station':'Noch kein Tablet gekoppelt');
    if(field('status').textContent!==status)field('status').textContent=status;
    field('status').dataset.live=String(direct);
+   theme.disabled=!club||!allowed();
    field('pair').hidden=!!saved||!!invite;
    field('pair').disabled=!ready()||!supported()||!navigator.onLine;
    field('revoke').hidden=!saved;
@@ -70,7 +110,7 @@
    if(target!==club)return;
    if(conflict||!ready()){stop();cancel();paint();return;}
    if(!live||!root)return;
-   const data=view(root);
+   const data=frame(root);
    const stamp=JSON.stringify({...data,sequence:0});
    if(stamp!==last){live.publish(data,data.sequence);last=stamp;}
   }
@@ -84,9 +124,9 @@
      const authorized=()=>current()&&isOpen()&&!window.kcEveningResetBusy;
      if(!authorized())return;
      const receipt={type:'receipt',id:request.id,status:'applied'};
-     try{await KCWurfApp.processLocal(active.club,request,authorized);}
+     try{await KCWurfApp.processLocal(active.club,request,authorized,active.id);}
      catch(err){receipt.status='rejected';receipt.description=err.message||'Wurf abgelehnt';}
-     if(authorized())reply({...receipt,view:view(KCTabletSync.server)});
+     if(authorized())reply({...receipt,view:frame(KCTabletSync.server)});
     }
    });
    live=connection;
@@ -96,6 +136,8 @@
    const next=allowed()?selectedClub():'';
    if(club!==next){
     cancel();stop();club=next;error='';
+    const value=club&&localStorage.getItem(themeKey())==='light'?'light':'dark';
+    for(const option of theme.options)option.selected=option.value===value;
     saved=club?read(adminKey(club)):null;
     if(saved?.club!==club)saved=null;
    }
@@ -145,5 +187,5 @@
   refresh();
   return {refresh,publish,get coupled(){return !!(direct&&ready());}};
  }
- window.KCWurfPanel={admin,view,channel,random,read,valid,deviceKey};
+ window.KCWurfPanel={admin,view,controls,channel,random,read,valid,deviceKey};
 })();

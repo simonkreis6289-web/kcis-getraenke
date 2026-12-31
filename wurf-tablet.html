@@ -8,7 +8,7 @@
  <meta name="referrer" content="no-referrer">
  <link rel="icon" href="wurf-icon-v421-192.png">
  <link rel="manifest" href="wurf-tablet.webmanifest?v=20261231-v436">
- <link rel="stylesheet" href="css/wurf-tablet.css?v=20261231-v436">
+ <link rel="stylesheet" href="css/wurf-tablet.css?v=20261231-v437">
  <script src="js/firebase-usage.js?v=421"></script>
 </head>
 <body>
@@ -22,7 +22,20 @@
  <main>
   <button id="panel-retry" type="button" hidden>Erneut verbinden</button>
   <section id="wurf-board" aria-label="Wurfeingabe" hidden></section>
-  <div id="wurf-feedback" role="status" hidden></div>
+  <footer id="panel-bar" hidden>
+   <div id="panel-message" role="status">
+    <div id="wurf-feedback" hidden></div>
+    <p id="panel-hint">Bereit für die Eingabe</p>
+   </div>
+   <button id="panel-undo" disabled><span aria-hidden="true">↶</span> Rückgängig</button>
+   <button id="panel-buy" disabled><span aria-hidden="true">＋</span> Wurf gekauft</button>
+  </footer>
+  <dialog id="panel-dialog" aria-labelledby="panel-question">
+   <h2 id="panel-question"></h2>
+   <p id="panel-detail"></p>
+   <div id="panel-options"></div>
+   <button id="panel-dismiss">Abbrechen</button>
+  </dialog>
  </main>
  <script src="js/dashboard-event-toasts.js?v=20261222-v412"></script>
  <script src="js/game-throw-keypad.js?v=20261216-v400"></script>
@@ -40,10 +53,10 @@
  <script src="js/dashboard-link.js?v=20261231-v436"></script>
  <script src="js/wurf-link.js?v=20261216-v397"></script>
  <script src="js/wurf-core.js?v=20261218-v408"></script>
- <script src="js/wurf-panel.js?v=20261231-v436"></script>
+ <script src="js/wurf-panel.js?v=20261231-v437"></script>
  <script type="module">
   import './js/firebase.js?v=20261227-v424';
-  import './js/wurf-tablet.js?v=20261231-v436';
+  import './js/wurf-tablet.js?v=20261231-v437';
   if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
  </script>
 </body>

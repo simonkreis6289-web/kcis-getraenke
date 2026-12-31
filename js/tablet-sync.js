@@ -379,9 +379,13 @@ s.cloudEvening=batch.state.currentEveningStartedAt||'';s.error='';s.failureDiagn
     try{
       await run();
       await Promise.all(action.promises);
-      const after=snapshot(),globals=window.KCGameStopwatch?.updateLegacy(task.game,action.before,after)||after;
+      const after=admission.purchase?null:snapshot();
+      const globals=after&&(window.KCGameStopwatch?.updateLegacy(task.game,action.before,after)||after);
       const draft=finish(action,globals,null,true);
-      if(C.equal(C.clean(saved[task.game+'State']),C.clean(draft.state[task.game+'State']))){
+      if(admission.purchase){
+        const {name,value}=admission.purchase;
+        if(draft.state.persons.find(p=>p.name===name)?.boughtThrows!==value)throw Error('Wurfkauf konnte nicht gespeichert werden.');
+      }else if(C.equal(C.clean(saved[task.game+'State']),C.clean(draft.state[task.game+'State']))){
         throw Error(action.messages.find(msg=>msg[1]==='error')?.[0]||'Wurf konnte nicht übernommen werden.');
       }
       if(station){
