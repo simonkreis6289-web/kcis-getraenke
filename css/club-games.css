@@ -273,3 +273,30 @@ tbody[data-player-rows] > tr > :last-child { border-right:1px solid #dce6f0;bord
  #game-body .club-lotto-gap { font-size:23px; }
  #game-body .club-lotto-gap-caption { font-size:14px; }
 }
+
+/* Shared rack and team editor */
+.tor-entry .tor-live {color:white;background:#122e45;border-left:10px solid var(--side);border-radius:12px;padding:10px 14px;font-size:1.2rem;text-align:center}
+.tor-entry .tor-live strong {font-size:1.7rem;margin:0 .35em}
+.tor-entry .swinger-booking .ind-actions {grid-template-columns:repeat(2,minmax(0,1fr))}
+.tor-entry .swinger-booking .primary-btn {grid-column:span 2}
+.tor-entry .swinger-booking button:nth-child(2) {grid-column:span 2}
+.sw-tools,.sw-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}
+.sw-tools button,.sw-grid button,.sw-free button {background:white;color:#19354d;border:2px solid #c9dbe5;border-radius:12px;min-height:54px;font-size:18px;font-weight:700;padding:6px;overflow-wrap:anywhere}
+.sw-tools button:last-child {color:white;background:#087353;border-color:#075641}
+.sw-tools button:disabled {opacity:.48}
+.sw-grid article {background:white;border-radius:14px;padding:10px;border:1px solid #bdcfd9;text-align:center}
+.sw-grid article>b {display:block;margin-bottom:6px;font-size:18px}
+.sw-grid article>div,.sw-free {display:flex;gap:8px;justify-content:center}
+.sw-grid article>div>div,.sw-grid article>div>button {flex:1;min-width:0}
+.sw-grid .sw-pick,.sw-free .sw-pick {display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex-wrap:wrap}
+.sw-pick .kc-avatar-image {width:54px;height:54px;flex:0 0 54px;background:#dceaf2;border-radius:50%;font-weight:800}
+.sw-pick[aria-pressed=true] {border-color:#007659;background:#cefae6}
+.sw-free {flex-wrap:wrap}.sw-free .sw-pick {width:auto}
+.sw-grid .sw-pick+button {width:100%;margin-top:5px}
+.swinger-pairing>p {padding:0 14px;margin:2px auto 10px}
+.sw-auto {position:absolute;z-index:101;left:0;top:0;right:0;pointer-events:none;animation:sw-intro 3.4s both;background:#122e45;color:white;padding:14px;border-radius:14px}
+.sw-auto .sw-grid article {color:#122e45}
+.sw-auto .swinger-member {display:flex;align-items:center;gap:.4em}
+.swinger-turn {position:relative;isolation:isolate}
+@keyframes sw-intro {0%{opacity:0;transform:translateY(10px)}9%,83%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(max-width:680px){.sw-tools,.sw-grid{grid-template-columns:1fr}}

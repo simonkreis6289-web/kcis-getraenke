@@ -687,3 +687,70 @@ html[data-kc-application="main"] #app [data-extra-game="lattenzaun"] .extra-fenc
 .swinger-tv-rack{height:49%;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2%;left:5%;right:5%}
 .swinger-tv-pin{width:80%;max-width:34px}
 .swinger-tv-pin[data-pin="9"]{grid-column:3;grid-row:1}.swinger-tv-pin[data-pin="8"]{grid-column:2;grid-row:2}.swinger-tv-pin[data-pin="7"]{grid-column:4;grid-row:2}.swinger-tv-pin[data-pin="4"]{grid-column:1;grid-row:3}.swinger-tv-pin[data-pin="5"]{grid-column:3;grid-row:3}.swinger-tv-pin[data-pin="6"]{grid-column:5;grid-row:3}.swinger-tv-pin[data-pin="2"]{grid-column:2;grid-row:4}.swinger-tv-pin[data-pin="3"]{grid-column:4;grid-row:4}.swinger-tv-pin[data-pin="1"]{grid-column:3;grid-row:5}
+
+/* V433 • Stadium, confined to the game board */
+.tv-board.goal-board,.swinger-tv-board {position:relative;isolation:isolate}
+.tv-board.goal-board {display:grid;grid-template-columns:37% minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:8px;overflow:hidden;padding:7px;box-sizing:border-box;background:#071827;border-radius:14px;color:#fff;font-size:var(--sport,20px)}
+.goal-board .swinger-tv-lane {margin:0;border-color:#a1784e}
+.goal-board .swinger-tv-rack {height:63%;top:6%}
+.goal-board .swinger-tv-pin {max-width:2.1em;max-height:3.6em;transition:opacity .34s,transform .33s cubic-bezier(.36,.02,.72,1.4)}
+.goal-board .swinger-tv-pin.is-down {opacity:.55}
+.goal-board .swinger-tv-standing {font-size:1.04em;padding:.35em}
+.goal-board .swinger-tv-ball {width:2.5em;height:2.5em}
+.goal-board .swinger-tv-lane.shot .swinger-tv-ball {animation-name:goal-bowl}
+@keyframes goal-bowl {0%{top:84%}68%{top:40%;left:var(--aim);transform:translate(-50%,-50%) scale(.78);opacity:1}100%{top:6%;left:var(--aim);transform:translate(-50%,-50%) scale(.56);opacity:0}}
+.stadium {
+ background:
+ radial-gradient(ellipse 32% 36% at 8% 7%,#fff 0%,#d1f6ffba 4%,#71cbff55 23%,transparent 99%),
+ radial-gradient(ellipse 32% 36% at 92% 7%,#fff 0%,#d1f6ffba 4%,#71cbff55 23%,transparent 99%),
+ linear-gradient(180deg,#061125 0%,#1a4568 28%,transparent 37%,#06142570 58%,#00b284 58.2%,#0b6551 59%,transparent 95%),
+ repeating-linear-gradient(102deg,#164737 0%,#164737 8%,#18553e 8.2%,#18553e 16%) bottom/100% 42% no-repeat,
+ radial-gradient(ellipse,#afd5ef88 12%,transparent 29%) 0 0/8px 7px,#0b2138;
+ color:#f8fbff
+}
+.goal-panel {display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.45em;padding:.7em;border-radius:10px}
+.goal-teams {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5em;min-height:0}
+.goal-board .tor-tv-team {padding:0;gap:0;grid-template-rows:auto auto 1.65em minmax(0,1fr);min-width:0;background:#06182ada!important;border:2px solid #6f8998;border-top:8px solid var(--side);border-radius:11px;overflow:hidden}
+.goal-board .tor-tv-team.tor-tv-active {background:#0b2944ee!important;box-shadow:inset 0 0 0 2px var(--side)!important;border-color:var(--side)}
+.goal-board .tor-tv-team>span {font-size:1.45em;padding:.45em 0 .1em;text-align:center;font-weight:900;overflow-wrap:anywhere}
+.goal-board .tor-tv-team>strong {color:#fff;font-size:5.25em;line-height:1.06;font-weight:900;text-align:center;font-variant-numeric:tabular-nums;text-shadow:0 6px 0 #0005}
+.goal-status {font-weight:900;text-align:center;letter-spacing:.06em;line-height:1.65;color:#ffe68a}
+.goal-board .tor-tv-active .goal-status {color:#071525;background:#b9ffdf}
+.goal-roster {min-height:0;display:grid;grid-auto-rows:minmax(0,1fr);padding:.35em .6em .55em}
+.goal-player {display:flex;align-items:center;gap:.38em;min-width:0;font-weight:700;overflow-wrap:anywhere}
+.goal-roster .goal-player {border-top:1px solid #daeaff33}
+.goal-board .goal-player [data-dashboard-player] {color:#fff!important}
+.goal-board .seat-avatar,.sw-draw .seat-avatar {flex:0 0 1.85em;width:1.85em;height:1.85em;min-width:1.85em;font-size:1em;box-shadow:0 0 0 2px #d5ecff66}
+.goal-roster .goal-player .seat-avatar {flex-basis:1.42em;width:1.42em;height:1.42em;min-width:1.42em}
+.goal-last {display:flex;align-items:center;justify-content:space-around;gap:.3em;padding:.55em;background:#071626eb;border-radius:8px;font-size:1.04em;font-weight:800}
+.goal-last small {color:#b1cce3}.goal-last b {color:#ffda74}
+.goal-film,.goal-reveal,.goal-win,.goal-film canvas,.sw-draw {position:absolute;top:0;left:0;width:100%;height:100%;overflow:hidden;box-sizing:border-box}
+.goal-film,.sw-draw {z-index:10;pointer-events:none;text-align:center;font-size:var(--stadium,22px)}
+.goal-film {opacity:0}
+.goal-film .seat-avatar {font-size:1.45em}
+.goal-reveal,.goal-win {display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;background:radial-gradient(ellipse,#051327f5 10%,#02162fbb 50%,transparent 78%);animation:goal-rise .42s 2.45s both}
+.goal-call,.goal-total,.goal-win>b {font-size:4.85em;font-weight:1000;font-style:italic;letter-spacing:-.05em;text-shadow:0 .06em #0a1429,0 .1em var(--side)}
+.goal-scorer {display:flex;align-items:center;gap:.65em;font-size:1.4em;font-weight:700;border-left:.38em solid var(--side);padding:.4em 1em;text-align:left;background:#061526ea;margin-top:1em;animation:goal-rise .35s 2.75s both}
+.goal-scorer b {font-size:1.5em}.goal-total {font-size:5.6em;animation:goal-rise .38s 3.02s both}
+.winning .goal-call {font-size:5.55em}
+.winning .goal-reveal {animation:goal-rise .34s 2.18s both,goal-out .2s 3.58s forwards}
+.goal-win {animation-delay:3.72s;color:#ffe191;background:radial-gradient(ellipse,#08111dfc 15%,#081328ee 54%,transparent 90%)}
+.goal-win>b {font-size:3.8em}.goal-win>div {font-size:2em;font-weight:900}
+.goal-cup {height:24%;min-height:0;filter:drop-shadow(0 0 14px #fbb43288)}
+.goal-win .goal-lineup {margin-top:.7em;width:92%;display:flex;flex-wrap:wrap;justify-content:center;font-size:1em;color:white}
+.goal-lineup>span {display:flex;align-items:center;margin:.24em .55em;gap:.5em}
+.goal-lineup .seat-avatar {font-size:1em}
+@keyframes goal-rise {from{opacity:0;transform:translateY(12%) scale(.7)}70%{transform:scale(1.05)}to{opacity:1;transform:none}}
+@keyframes goal-out {to{opacity:0;transform:scale(1.3)}}
+.sw-draw {display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:.75em;gap:.65em;font-size:var(--draw-font,20px);background-color:#0b223c}
+.sw-draw .sw-title {font-size:1.65em;font-weight:900;text-shadow:0 2px 6px #000}
+.sw-draw .sw-caption,.sw-results article>b {color:#ffdf89;font-weight:bold}
+.sw-results {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:.55em}
+.sw-results article {display:flex;flex-direction:column;justify-content:center;gap:.32em;background:#051932ed;border-radius:12px;border:1px solid #88b5d3}
+.sw-results section {display:flex;justify-content:space-evenly}
+.sw-results section>div {display:flex;flex-direction:column;align-items:center;font-weight:800;max-width:50%;overflow-wrap:anywhere;gap:.2em}
+.sw-results .seat-avatar {font-size:1.2em}
+.mixing article {animation:sw-settle .42s calc(.77s + var(--delay) - var(--elapsed,0s)) backwards}
+.mixing section>div {animation:sw-join 1.05s calc(var(--delay) - var(--elapsed,0s)) backwards}
+@keyframes sw-settle {from{border-color:transparent;background:transparent;color:transparent}to{border-color:#b4ffed}}
+@keyframes sw-join {0%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.6)}35%{opacity:1;transform:translate(calc(-.52 * var(--dx)),50%)}80%{transform:translate(5%,0) scale(1.08)}}

@@ -80,7 +80,7 @@
    return local&&remote?'peer':'unknown';
   }catch{return 'unknown';}
  }
- function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,projectState=project,eager=false}){
+ function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,onPairs,projectState=project,eager=false}){
   const BC=wurf?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
   if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},close(){}};
   let closed=false,latest=null,bc=null,unsub=null,viewerUnsub=null,busy=false,nextOfferAt=0,viewerPeer=null,serial=0,version=0,attempts=0;
@@ -252,6 +252,7 @@
   }
   function input(raw,peer){
    if(typeof raw!=='string'||raw.length>50000)return;let msg;try{msg=JSON.parse(raw);}catch{return;}
+   if(!wurf&&role==='viewer'&&peer.local&&msg?.club===club&&msg.kind==='pairs'){onPairs?.(msg.data);return;}
    if(peerMessage(msg,peer))return;
    if(wurf&&peer.local&&msg.kind==='wurf'&&msg.club===club&&(role==='viewer'||peer.hello)){
     onMessage?.(msg.data,data=>channelSend(peer,{kind:'wurf',club,data}),()=>peer.local&&peer.dc?.readyState==='open');
@@ -365,7 +366,7 @@
     else viewerProgress(null,'browser-start');
    }finally{busy=false;if(eager&&!viewerPeer)scheduleOffer();}
   }
-  try{if(BC){bc=new BC('kcis_dashboard_'+club);bc.onmessage=e=>{const msg=e.data;if(msg?.club!==club)return;if(role==='publisher'&&msg.kind==='hello'&&latest)post({kind:'frame',club,frame:latest});else if(role==='viewer'&&msg.kind==='frame'&&!viewerPeer?.local)received(msg.frame,'local');else peerMessage(msg,undefined);};}}catch{}
+  try{if(BC){bc=new BC('kcis_dashboard_'+club);bc.onmessage=e=>{const msg=e.data;if(msg?.club!==club)return;if(role==='publisher'&&msg.kind==='hello'&&latest)post({kind:'frame',club,frame:latest});else if(!wurf&&role==='viewer'&&msg.kind==='pairs'&&!viewerPeer?.local)onPairs?.(msg.data);else if(role==='viewer'&&msg.kind==='frame'&&!viewerPeer?.local)received(msg.frame,'local');else peerMessage(msg,undefined);};}}catch{}
   if(PC&&api?.sendDashboardSignal){try{
    if(role==='publisher')unsub=api.subscribeDashboardOffers(club,rows=>{for(const row of rows)void answer(row);});
    else viewerUnsub=api.subscribeDashboardAnswer(club,viewerId,async row=>{
@@ -449,6 +450,12 @@
   refresh();
   return {
    test,refresh,checkDirect,
+   previewPairs(data){
+    if(closed||wurf||role!=='publisher')return;
+    const msg={kind:'pairs',club,data};
+    post(msg);
+    for(const peer of peers.values())if(peer.local&&peer.hello)channelSend(peer,msg);
+   },
    sendMessage(data){
     if(!wurf||role!=='viewer'||!viewerDirect())return false;
     try{viewerPeer.dc.send(JSON.stringify({kind:'wurf',club,data}));return true;}catch{return false;}

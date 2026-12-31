@@ -1,13 +1,34 @@
 /* Setup, numbered pin input and house settings for the four club games. */
 const clubGameDrafts=new Map();
+let swingerIntro=null;
+function swingerIntroMarkup(s){
+ if(!swingerIntro||swingerIntro.event!==s.history.at(-1)?.id)return '';
+ // Rendering a slow tablet or committing a remote throw can take longer
+ // than the presentation itself. Start when the browser can paint the cards.
+ const intro=swingerIntro;
+ if(intro.time===null&&!intro.scheduled){
+  intro.scheduled=true;
+  requestAnimationFrame(()=>{intro.time=Date.now();});
+ }
+ const elapsed=intro.time===null?0:Date.now()-intro.time;
+ if(elapsed>=3400)return '';
+ return '<div class="sw-auto" style="animation-delay:-'+Math.max(0,elapsed)+'ms">Teamauslosung – Runde '+s.round+
+  '<div class="sw-grid">'+s.pairs.map((t,i)=>'<article><b>Team '+(i+1)+(t.names.length===1?' · Einzelteam':'')+'</b><div>'+swingerMembers(t.names)+'</div></article>').join('')+'</div></div>';
+}
 function clubGameDraft(s){
  const key=ACTIVE_CLUB+'|'+s.gameKey,draft=clubGameDrafts.get(key);
  if(draft?.id===s.id&&draft.revision===s.revision)return draft;
  const next={id:s.id,revision:s.revision,selected:[],pairs:[],partner:''};
+ if(s.gameKey==='swingerclub'&&s.phase==='pairs')swingerRestore(s,next);
  clubGameDrafts.set(key,next);return next;
 }
+function swingerAvatar(n){
+ const person=persons.find(p=>p.name===n);
+ if(!/^data:image\/(png|jpeg|webp);base64,/.test(person?.avatarData||''))return sixAvatar(n);
+ return '<span class="kc-avatar-image"><img alt="" src="'+clubGameEscape(person.avatarData)+'"></span><span>'+clubGameEscape(n)+'</span>';
+}
 function swingerMembers(names,current=''){
- return names.map(n=>'<span class="swinger-member'+(n===current?' is-thrower':'')+'">'+sixAvatar(n)+'</span>').join('');
+ return names.map(n=>'<span class="swinger-member'+(n===current?' is-thrower':'')+'">'+swingerAvatar(n)+'</span>').join('');
 }
 function swingerAppTeams(s){
  const throwing=s.active&&s.phase!=='pairs',current=window.KCClubGames.current(s);
@@ -24,7 +45,7 @@ function swingerAppTeams(s){
 }
 function swingerAppTurn(s,d,disabled){
  const current=window.KCClubGames.current(s),team=s.pairs[s.index];
- return '<div class="swinger-turn"><header><div><small>Team '+(s.index+1)+(team.names.length===1?' · 1er-Team':'')+'</small>'+
+ return '<div class="swinger-turn">'+swingerIntroMarkup(s)+'<header><div><small>Team '+(s.index+1)+(team.names.length===1?' · 1er-Team':'')+'</small>'+
   '<strong>'+clubGameEscape(current)+' am Wurf</strong></div><div class="swinger-progress"><span>Runde <b>'+s.round+' / '+s.config.rounds+'</b></span>'+
   '<span>Wurf <b>'+(s.pairThrows+1)+' / '+s.config.throws+'</b></span></div></header>'+
   '<div class="swinger-lane-layout"><div class="swinger-lane"><strong>Gefallene Kegel antippen</strong>'+
@@ -37,21 +58,18 @@ function swingerAppTurn(s,d,disabled){
 }
 function swingerAppPairs(s,d,disabled){
  const remaining=s.players.filter(n=>!d.pairs.some(t=>t.names.includes(n)));
- const showSingle=s.players.length%2&&!d.pairs.some(t=>t.names.length===1)&&d.partner;
- const first=s.splitPairs[0].names,needsNew=new Set(s.splitPairs.flatMap(t=>t.names));
- const esc=clubGameEscape;
- return '<div class="swinger-pairing"><header class="swinger-first-choice"><div><small>Runde '+s.round+' / '+s.config.rounds+' · Partnerwechsel</small>'+
-  '<strong>'+first.map(esc).join(' &amp; ')+'</strong><span>'+ (first.length===1?'darf':'dürfen')+' zuerst wählen</span></div>'+
-  '<span>Schwächstes Team der Vorrunde</span></header>'+
-  '<div class="swinger-pair-layout"><div><h3>Spieler wählen <small>'+remaining.length+' offen</small></h3>'+
-  '<div class="kc-avatar-picker">'+remaining.map(n=>'<button type="button" class="kc-avatar-option '+(d.partner===n?'selected':'')+'" aria-pressed="'+(d.partner===n)+'" '+disabled+
-   ' onclick="clubGamePairPick('+s.players.indexOf(n)+')">'+sixAvatar(n)+(needsNew.has(n)?'<small>Partnerwechsel</small>':'')+'</button>').join('')+'</div></div>'+
-  '<div><h3>Neue Teams <small>'+d.pairs.length+' / '+Math.ceil(s.players.length/2)+'</small></h3>'+
-  '<div class="swinger-pair-list">'+d.pairs.map((t,i)=>'<div><small>Team '+(i+1)+(t.names.length===1?' · 1er-Team':'')+'</small>'+
-   '<div class="swinger-members">'+swingerMembers(t.names)+'</div></div>').join('')+'</div></div></div>'+
-  '<div class="ind-actions">'+(showSingle?'<button type="button" onclick="clubGamePickSingle()" '+disabled+'>Als 1er-Team übernehmen</button>':'')+
-  '<button type="button" onclick="clubGameClearPairs()" '+disabled+'>Auswahl zurücksetzen</button>'+
-  '<button type="button" class="primary-btn" '+(disabled||remaining.length?'disabled':'')+' onclick="clubGameCommitPairs()">Neue Teams übernehmen</button></div></div>';
+ const valid=swingerValid(s,d);
+ const button=(action,text,off=false)=>'<button type="button" '+(disabled||off?'disabled':'')+' onclick="'+action+'">'+text+'</button>';
+ const pick=n=>'<button type="button" class="sw-pick" aria-pressed="'+(d.partner===n)+'" '+disabled+' onclick="clubGamePairPick('+s.players.indexOf(n)+')">'+swingerAvatar(n)+'</button>';
+ const cards=d.pairs.map((t,i)=>'<article><b>Team '+(i+1)+(t.names.length===1&&valid?' · Einzelteam':'')+'</b><div>'+
+  t.names.map(n=>'<div>'+pick(n)+(d.edit?button('swingerRemove('+s.players.indexOf(n)+')','Entfernen'):'')+'</div>').join('')+
+  (t.names.length<2&&d.edit?button('swingerPlace('+i+')','＋ Platz',!d.partner):'')+'</div></article>').join('');
+ return '<section class="swinger-pairing"><header class="swinger-first-choice"><strong>Teams für Runde '+s.round+' / '+s.config.rounds+'</strong><b>'+remaining.length+' nicht zugeordnet</b></header>'+
+  '<div class="sw-tools">'+button("swingerChoose('keep')",'🔄 Gleiche Teams behalten')+button("swingerChoose('draw')",'🎲 Teams zufällig auslosen')+
+  button("swingerChoose('edit')",'👥 Teams manuell zusammenstellen')+button('clubGameCommitPairs()','▶ Nächste Runde starten',!valid)+'</div>'+
+  (d.edit?'<p>Zwei Spieler zum Tauschen antippen oder einen Spieler wählen und auf „＋ Platz“ tippen.</p>':'')+
+  (remaining.length?'<div class="sw-free">'+remaining.map(pick).join('')+'</div>':'')+
+  '<div class="sw-grid">'+cards+'</div></section>';
 }
 function clubGameControls(key,s,disabled){
  const g=window.KCClubGames,d=clubGameDraft(s),esc=clubGameEscape;
@@ -120,25 +138,64 @@ function clubGameCommitTicket(){
  if(!window.KCClubGames.validTicket(numbers))return;
  return indAction('lottokoenig','numbers',{numbers});
 }
-function clubGamePairPick(index){
- const s=indGet('swingerclub'),d=clubGameDraft(s),name=s.players[index];
- if(!name||d.pairs.some(t=>t.names.includes(name)))return;
- if(d.partner===name)d.partner='';
- else if(!d.partner)d.partner=name;
- else{
-  if(s.splitPairs.some(t=>t.names.length===2&&t.names.includes(name)&&t.names.includes(d.partner))){showToast('Dieses Paar muss wechseln.','error');return;}
-  d.pairs.push({names:[d.partner,name]});d.partner='';
- }
+function swingerValid(s,d){
+ try{window.KCClubGames.pairs(s,d.pairs);return true;}catch{return false;}
+}
+function swingerRestore(s,d){
+ d.pairs=s.pairs.map(t=>({names:t.names.slice()}));
+ d.storage='kc-swinger-draft:'+ACTIVE_CLUB;
+ try{
+  const saved=JSON.parse(localStorage.getItem(d.storage));
+  if(saved?.id!==s.id||saved.revision!==s.revision)return;
+  const names=saved.pairs.flatMap(t=>t.names);
+  if(saved.pairs.length===s.pairs.length&&saved.pairs.every(t=>Array.isArray(t.names)&&t.names.length<=2)&&
+     names.every(n=>s.players.includes(n))&&names.length===new Set(names).size)
+   Object.assign(d,{pairs:saved.pairs,edit:!!saved.edit,drawn:!!saved.drawn});
+ }catch{}
+}
+function swingerRefresh(s,d,animate=false){
+ const {id,revision,pairs,edit,drawn}=d;
+ try{localStorage.setItem(d.storage,JSON.stringify({id,revision,pairs,edit,drawn}));}catch{}
+ // Only indices travel to the local TV. Never put a draft in the outbox.
+ window.KCTabletSync?.previewPairs?.({id,revision,animate,drawn:!!drawn,
+  teams:swingerValid(s,d)?pairs.map(t=>t.names.map(n=>s.players.indexOf(n))):null});
  renderIndividualGame('swingerclub');
 }
-function clubGamePickSingle(){
+function swingerChoose(mode){
  const s=indGet('swingerclub'),d=clubGameDraft(s);
- if(!d.partner||s.players.length%2!==1||d.pairs.some(t=>t.names.length===1))return;
- if(s.splitPairs.some(t=>t.names.length===1&&t.names[0]===d.partner)){showToast('Dieses Einzelteam muss einen Partner bekommen.','error');return;}
- d.pairs.push({names:[d.partner]});d.partner='';renderIndividualGame('swingerclub');
+ if(s.phase!=='pairs')return;
+ d.partner='';d.edit=mode==='edit';
+ if(!d.edit){
+  d.drawn=mode==='draw';
+  d.pairs=d.drawn?window.KCClubGames.drawPairs(s):s.pairs.map(t=>({names:t.names.slice()}));
+ }
+ swingerRefresh(s,d,mode==='draw');
 }
-function clubGameClearPairs(){const d=clubGameDraft(indGet('swingerclub'));d.pairs=[];d.partner='';renderIndividualGame('swingerclub');}
-function clubGameCommitPairs(){return indAction('swingerclub','pairs',{pairs:clubGameDraft(indGet('swingerclub')).pairs});}
+function clubGamePairPick(index){
+ const s=indGet('swingerclub'),d=clubGameDraft(s),name=s.players[index];
+ if(!name||s.phase!=='pairs')return;
+ d.edit=true;
+ if(!d.partner||d.partner===name){
+  d.partner=d.partner?'':name;renderIndividualGame('swingerclub');return;
+ }
+ for(const t of d.pairs)t.names=t.names.map(n=>n===name?d.partner:n===d.partner?name:n);
+ d.partner='';swingerRefresh(s,d);
+}
+function swingerRemove(index){
+ const s=indGet('swingerclub'),d=clubGameDraft(s);
+ for(const t of d.pairs)t.names=t.names.filter(n=>n!==s.players[index]);
+ d.partner=s.players[index];swingerRefresh(s,d);
+}
+function swingerPlace(index){
+ const s=indGet('swingerclub'),d=clubGameDraft(s),team=d.pairs[index];
+ if(!d.partner||!team||team.names.length>=2)return;
+ for(const t of d.pairs)t.names=t.names.filter(n=>n!==d.partner);
+ team.names.push(d.partner);d.partner='';swingerRefresh(s,d);
+}
+function clubGameCommitPairs(){
+ const s=indGet('swingerclub'),d=clubGameDraft(s);
+ if(s.phase==='pairs'&&swingerValid(s,d))return indAction('swingerclub','pairs',{pairs:d.pairs,drawn:!!d.drawn});
+}
 function clubGameTogglePin(n,button){
  const panel=button.closest('[data-game-input]')||button.closest('[data-extra-game]'),key=panel.dataset.gameInput||panel.dataset.extraGame,d=clubGameDraft(indGet(key));
  const i=d.selected.indexOf(n);if(i<0)d.selected.push(n);else d.selected.splice(i,1);
@@ -183,6 +240,7 @@ async function saveClubGameSettings(key){
  if(key==='abschreibung')config.selfPins=[...panel.querySelectorAll('[data-abschreibung-self-pin]')]
   .filter(el=>el.checked).map(el=>Number(el.dataset.abschreibungSelfPin));
  if(!g.validSettings(key,config)){showToast('Bitte die Werte und Grenzen prüfen.','error');return false;}
+ if(key==='swingerclub')delete extraDraft(key).autoPairs;
  const club=ACTIVE_CLUB;extraGameSettings={...extraGameSettings,[key]:config};extraSettingsBusy=true;persistState();
  try{
   const saved=await saveToFirestore(false);

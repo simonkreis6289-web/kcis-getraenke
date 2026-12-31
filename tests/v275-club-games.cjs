@@ -358,12 +358,12 @@ test('Tageskurs repeats a throw per person for each round and reverses only the 
  assert.deepEqual(copy(f.s.bookings.map(b=>b.id)),[first.id,second.id]);
  assert.equal(f.s.scores.B,0);
 });
-test('Swinger Club alternates throws, requires new partners and books 1./2./3. by individual totals',()=>{
+test('Swinger Club alternates throws, accepts old partners and books 1./2./3. by individual totals',()=>{
  const f=game('swingerclub',{rounds:2,throws:2},['A','B','C','D','E','F']);
  const roll=n=>f.run('throw',{kind:'pins',knocked:f.s.standing.slice(0,n)});
  for(const [p,n] of [['A',2],['B',1],['C',2],['D',2],['E',2],['F',3]]){assert.equal(g.current(f.s),p);roll(n);}
  assert.equal(f.s.phase,'pairs');
- assert.throws(()=>f.run('pairs',{pairs:[{names:['A','B']},{names:['C','D']},{names:['E','F']}]}),/neue Partner/);
+ assert.deepEqual(copy(c.KCClubGames.fields(f.s,{action:'pairs',pairs:f.s.pairs}).pairs.map(t=>t.names)),[['A','B'],['C','D'],['E','F']]);
  f.run('pairs',{pairs:[{names:['A','C']},{names:['B','E']},{names:['D','F']}]});
  for(const n of [1,1,2,2,3,3])roll(n);
  assert(f.s.finished);assert.deepEqual(copy(f.s.scores),{A:5,B:7,C:6,D:10,E:9,F:11});
@@ -376,7 +376,7 @@ test('Swinger Club lets an odd roster play with one single team and changes team
  assert.deepEqual(copy(f.s.pairs.map(t=>t.names)),[['A','B'],['C','D'],['E']]);
  for(const n of [1,1,2,2,3,3])f.run('throw',{kind:'pins',knocked:f.s.standing.slice(0,n)});
  assert.equal(f.s.phase,'pairs');assert.equal(f.s.scores.E,6);
- assert.throws(()=>f.run('pairs',{pairs:[{names:['A','C']},{names:['B','D']},{names:['E']}]}),/neue Partner/);
+ assert.equal(c.KCClubGames.fields(f.s,{action:'pairs',pairs:f.s.pairs}).pairs[2].names[0],'E');
  f.run('pairs',{pairs:[{names:['A','E']},{names:['B','D']},{names:['C']}]});
  assert.equal(g.current(f.s),'A');assert(f.s.active);
 });
@@ -488,7 +488,7 @@ test('actual app mounts all four games and saves a Tageskurs booking through the
 });
 
 
-test('Swinger Club on the tablet shows first choice and books throws and drinks to the newly chosen teams',async()=>{
+test('Swinger Club on the tablet shows free choice and books throws and drinks to the newly chosen teams',async()=>{
  const seed=initial();
  for(const name of ['C','D','E'])seed.persons.push({...seed.persons[0],name});
  seed.extraGameSettings={swingerclub:{rounds:2,throws:2}};
@@ -503,15 +503,35 @@ test('Swinger Club on the tablet shows first choice and books throws and drinks 
   assert.equal(panel.querySelector('[data-swinger-picked]').textContent,String(n));
   await a.c.clubGameBookPins('swingerclub');
  }
- assert.match(panel.querySelector('.swinger-first-choice').textContent,/A & B.*zuerst wählen/);
+ assert.match(panel.querySelector('.swinger-first-choice').textContent,/Teams für Runde 2/);
  const select=a.document.getElementById('spieltyp-select');
  assert([...select.options].some(option=>option.value==='Swinger Club'));
  Object.defineProperty(select,'value',{value:'Swinger Club',writable:true,configurable:true});
  a.c.changeTeamGameSelection();
  const previousTeam=a.c.getDrinkTeamChoices()[0];
  assert.deepEqual(copy(previousTeam.members.map(p=>p.name)),['A','B']);
- for(const name of ['A','E','B','D','C'])a.c.clubGamePairPick(state().players.indexOf(name));
- a.c.clubGamePickSingle();
+ await a.c.KCSharedSync.waitForUpload();
+ const commits=db.commits(),snapshot=copy(state());
+ const draft=()=>a.c.clubGameDraft(state());
+ for(let i=0;i<5;i++){
+  a.c.swingerChoose('draw');
+  assert.equal(a.c.swingerValid(state(),draft()),true);
+ }
+ const drawn=copy(draft().pairs);
+ a.run('clubGameDrafts.clear()');
+ assert.deepEqual(copy(draft().pairs),drawn);
+ a.c.swingerChoose('edit');
+ const first=state().players.indexOf(drawn[0].names[0]);
+ a.c.swingerRemove(first);
+ assert(panel.querySelector('.sw-tools button:last-child').disabled);
+ a.c.swingerPlace(0);
+ assert.equal(a.c.swingerValid(state(),draft()),true);
+ assert.deepEqual(copy(state()),snapshot);
+ assert.equal(db.commits(),commits);
+ a.c.swingerChoose('keep');
+ assert.deepEqual(copy(draft().pairs.map(t=>t.names)),[['A','B'],['C','D'],['E']]);
+ a.c.swingerChoose('edit');
+ for(const name of ['B','E','C','B'])a.c.clubGamePairPick(state().players.indexOf(name));
  await a.c.clubGameCommitPairs();
  assert.equal(state().phase,'throw');
  assert.deepEqual(copy(state().pairs.map(t=>t.names)),[['A','E'],['B','D'],['C']]);
@@ -583,4 +603,29 @@ test('Lottokönig TV animates each newly passed target before the hit without re
  assert.equal(anim.update(f.s,body,{lottoAnimations:{hit:0,miss:0}}),0);
  anim.reset();
  assert.equal(anim.update(f.s,body,settings),0);
+});
+
+test('Automatic Swinger Club preview survives a slow render, KC Wurf follows the draw, reload and undo preserve the right round',async()=>{
+ const seed=initial();
+ for(const name of ['C','D','E'])seed.persons.push({...seed.persons[0],name});
+ seed.extraGameSettings={swingerclub:{rounds:3,throws:1}};
+ const db=database({[rootPath]:seed}),a=fullApp(db);await a.select();
+ const key='swingerclub',state=()=>a.c.indGet(key);
+ const box=a.document.querySelector('#swingerclub-setup input[type="checkbox"][onchange*="autoPairs"]');
+ assert(box);assert(!box.checked);
+ a.run(box.getAttribute('onchange').replace('this.checked','true'));
+ await a.c.indStart(key);assert.equal(state().config.autoPairs,true);
+ for(let i=0;i<3;i++)await a.c.indAction(key,'throw',{kind:i===2?'gosse':'vorbei'});
+ assert.equal(state().round,2);assert.equal(state().phase,'throw');
+ assert(a.document.querySelector('#tab-swingerclub .sw-auto'));assert(await a.c.KCSharedSync.waitForUpload());
+ const pairs=copy(state().pairs);
+ const stored=db.root().swingerclubState;assert.deepEqual(copy(stored.pairs),pairs);
+ const turn=a.c.KCWurf.context({...db.root(),dashboardActiveGame:key});
+ assert.equal(turn.name,stored.pairs[0].names[0]);
+ const b=fullApp(db);await b.select();assert.deepEqual(copy(b.c.indGet(key).pairs),pairs);
+ assert.equal(b.c.indGet(key).config.autoPairs,true);
+ assert(!b.document.querySelector('#tab-swingerclub .sw-auto'));
+ await b.c.indAction(key,'undo');assert.equal(b.c.indGet(key).round,1);
+ assert.equal(b.c.indGet(key).history.length,2);
+ assert(await b.c.KCSharedSync.waitForUpload());assert.equal(db.root().swingerclubState.history.length,2);
 });
