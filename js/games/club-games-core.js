@@ -14,7 +14,7 @@
   if(key==='abschreibung')return {startPoints:100,lastPlace:4,valuation:'place',placeCents:50,pinCents:10,divisor:1,woodRequired:false,selfPins:[6],kranzMode:'choose',kranzValue:8};
   if(key==='lottokoenig')return {kranzMode:'fixed',kranzValue:8,lottoEarlyStop:true,lottoGoal:'highestOr49'};
   if(key==='tageskurs')return {pinCents:[10,20,30,40,50,60,70,80,90],divisor:2,rounds:1};
-  return {rounds:4,throws:4};
+  return {rounds:4,throws:4,autoPairs:false};
  };
  function validSettings(key,c){
   if(!c)return false;
@@ -32,7 +32,7 @@
   if(key==='lottokoenig')return kranz&&(c.lottoEarlyStop===undefined||typeof c.lottoEarlyStop==='boolean')&&
    (c.lottoGoal===undefined||['highestOr49','49'].includes(c.lottoGoal));
   if(key==='tageskurs')return Array.isArray(c.pinCents)&&c.pinCents.length===9&&pins.every(n=>int(c.pinCents[n-1],0,10000))&&int(c.divisor,1,100)&&int(c.rounds===undefined?1:c.rounds,1,12);
-  return int(c.rounds,1,12)&&int(c.throws,1,12);
+  return int(c.rounds,1,12)&&int(c.throws,1,12)&&(c.autoPairs===undefined||typeof c.autoPairs==='boolean');
  }
  const allNames=(teams)=>teams.flatMap(t=>t.names);
  function pairs(s,teams){
@@ -43,6 +43,19 @@
   const names=allNames(teams);
   if(new Set(names).size!==s.players.length||s.players.some(n=>!names.includes(n)))throw Error('Jeden Kegler genau einmal zuordnen.');
   return teams.map(t=>({names:t.names.slice(),points:0}));
+ }
+ // Randomize the old teams and their orientation. Link consecutive teams in
+ // a cycle, treating a bye like a player. Even three players need no retries.
+ function drawPairs(s,random=Math.random){
+  const pool=s.pairs.map(({names})=>{
+   const team=[names[0],names[1]??null];
+   return random()<.5?team.reverse():team;
+  });
+  for(let i=pool.length-1;i>0;i--){
+   const j=Math.floor(random()*(i+1));
+   [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  return pool.map(([first],i)=>({names:[first,pool[(i+1)%pool.length][1]].filter(n=>n!==null)}));
  }
  const duelCards=['A','K','D','B','10','9','8','7'];
  function duelRandom(seed){let n=2166136261;for(const c of String(seed))n=Math.imul(n^c.charCodeAt(0),16777619)>>>0;return ()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296;};}
@@ -122,8 +135,7 @@
   }
   if(req.action==='pairs'&&s.gameKey==='swingerclub'&&s.phase==='pairs'){
    const next=pairs(s,req.pairs);
-   if(next.some(t=>s.splitPairs.some(old=>old.names.length===t.names.length&&old.names.every(n=>t.names.includes(n)))))throw Error('Bestes und schwächstes Paar brauchen neue Partner.');
-   return {pairs:next.map(t=>({names:t.names}))};
+   return {pairs:next.map(t=>({names:t.names})),drawn:req.drawn===true};
   }
   if(s.phase==='numbers'||s.phase==='pairs')throw Error('Zuerst die Vorbereitung abschließen.');
   if(s.gameKey==='lasvegas'&&req.action==='secure'){if(s.series.length<2)throw Error('Zwei Pflichtwürfe erforderlich.');return {};}
@@ -263,8 +275,12 @@
   s.pairRounds.push({round:s.round,teams:s.pairs});
   s.index=0;
   if(s.round===s.config.rounds){settleRanks(s,n=>s.scores[n],()=>true);return;}
-  const ranked=s.pairs.slice().sort((a,b)=>a.points-b.points);
-  s.splitPairs=[ranked[0],ranked.at(-1)];s.phase='pairs';s.round++;
+  s.round++;
+  if(!s.config.autoPairs){s.phase='pairs';return;}
+  // Store the draw in the throw event. The operation ID is stable across
+  // command retries. Replay consumes the recorded pairs without any draw.
+  if(!e.nextPairs)e.nextPairs=drawPairs(s,duelRandom(s.id+'|'+e.id));
+  s.pairs=pairs(s,e.nextPairs);s.phase='throw';
  }
  function duelSettle(s){
   const groups=s.config.redraw?s.duelRounds:[{round:0,teams:s.duelRounds[0].teams,totals:s.duelTotals}];
@@ -360,7 +376,7 @@
   if(key==='lottokoenig')return 'Sechs Glückszahlen · '+(c.lottoEarlyStop?'bis zu ':'')+'13 Würfe · '+
    (c.lottoEarlyStop&&c.lottoGoal!=='49'?'höchste Glückszahl treffen oder mindestens 49 Holz':'mindestens 49 Holz');
   if(key==='tageskurs')return ((c.rounds??1)===1?'1 Runde':c.rounds+' Runden')+' · 1 Wurf pro Person und Runde · Summe der stehenden Kegel ÷ '+c.divisor;
-  return c.rounds+' Runden · '+c.throws+' Würfe auf Abräumen je Zweierteam · Partnerwechsel nach jeder Runde';
+  return c.rounds+' Runden · '+c.throws+' Würfe auf Abräumen je Team · '+(c.autoPairs?'Automatische Auslosung':'Freie Teamwahl');
  }
- window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,abschreibungOrder,lottoQualified,lottoDone,sevenPath,sevenForbidden,duelCards,duelTurn});
+ window.KCClubGames=Object.freeze({titles,icons,keys,pins,physical,defaults,validSettings,selfPins,setup,current,fields,play,summary,validTicket,randomTicket,drawPairs,pairs,abschreibungOrder,lottoQualified,lottoDone,sevenPath,sevenForbidden,duelCards,duelTurn});
 })();

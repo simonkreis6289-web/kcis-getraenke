@@ -28,6 +28,8 @@ async function indRun(key,action,fields={}){
   if(currentEveningStartedAt&&currentEveningStartedAt!==result.eveningStartedAt)return;
   currentEveningStartedAt=result.eveningStartedAt;
   if(Number(result.individualGameRevision)>=Number(individualGameRevision||0)){
+    if(key==='swingerclub'&&action==='throw'&&result.state.history.at(-1)?.nextPairs&&swingerIntro?.event!==pending.request.opId)
+     swingerIntro={event:pending.request.opId,time:Date.now()};
     applyIndividualServerStates({[key+'State']:result.state,individualGameLedger:result.ledger,individualGameRevision:result.individualGameRevision,penaltyStatsLog:result.gameStats});
     for(const x of result.counters)applyConfirmedLiveCounter(x.personName,x.category,x.key,x.value);dashboardActiveGame=key;
   }

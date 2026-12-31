@@ -3,12 +3,12 @@ function clubGameEscape(value){
  return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 function clubGameMoney(cents){return (cents/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});}
-function clubGameRack({standing=window.KCClubGames.pins,selected=[],prices,buttons=false,disabled=false}={}){
+function clubGameRack({standing=window.KCClubGames.pins,selected=[],prices,buttons=false,disabled=false,tor=false}={}){
  const order=[9,8,7,4,5,6,2,3,1],tag=buttons?'button':'span';
  return '<div class="club-game-rack" aria-label="Kegelbild">'+order.map(n=>{
   const up=standing.includes(n),marked=selected.includes(n),label='Kegel '+n+(prices?' · '+clubGameMoney(prices[n-1]):'')+(up?'':' · gefallen');
   return '<'+tag+' data-rack-pin="'+n+'" class="club-game-pin'+(up?'':' is-down')+(marked?' is-selected':'')+'" aria-label="'+clubGameEscape(label)+'"'+
-   (buttons?' type="button" aria-pressed="'+marked+'" data-club-pin="'+n+'" onclick="clubGameTogglePin('+n+',this)"'+(!up||disabled?' disabled':''):'')+
+   (buttons?' type="button" aria-pressed="'+marked+'" data-club-pin="'+n+'" onclick="'+(tor?'torTogglePin':'clubGameTogglePin')+'('+n+',this)"'+(!up||disabled?' disabled':''):'')+
    '><strong>'+n+'</strong>'+(prices?'<small>'+clubGameMoney(prices[n-1])+'</small>':'')+'</'+tag+'>';
  }).join('')+'</div>';
 }
@@ -280,11 +280,11 @@ function renderClubGameBoard(s,{controls='',dashboard=false,abschreibungFrame=nu
   });
   body='<div class="club-game-score-layout">'+visual+body+'</div>';visual='';
  }else{
-  phase=s.phase==='pairs'?'Runde '+s.round+' · Neue Paare bilden':'Runde '+s.round+' / '+s.config.rounds+' · Wurf '+(s.pairThrows+1)+' / '+s.config.throws;
+  phase=s.phase==='pairs'?'Runde '+s.round+' · Teams auswählen':'Runde '+s.round+' / '+s.config.rounds+' · Wurf '+(s.pairThrows+1)+' / '+s.config.throws;
   const shown=s.active?s.pairs:s.pairRounds.at(-1)?.teams||s.pairs;
   visual=!dashboard&&typeof swingerAppTeams==='function'?swingerAppTeams(s):'<div class="extra-team-grid">'+shown.map((pair,i)=>'<article class="extra-team-card'+(s.active&&s.phase!=='pairs'&&s.index===i?' extra-current':'')+
    '"><small>Team '+(i+1)+(pair.names.length===1?' · Einzelteam':'')+'</small><strong'+(globalThis.window?.KCPlayerRows?.score?.(pair.names.join(' / '),'team')||'')+'>'+pair.points+' Holz</strong><span>'+pair.names.map(escape).join(' + ')+'</span></article>').join('')+'</div>';
-  if(s.active&&s.phase==='pairs'&&!controls)visual+='<p class="club-game-highlight">Neue Partner für '+s.splitPairs.map(t=>t.names.map(escape).join(' + ')).join(' sowie ')+'</p>';
+  if(s.active&&s.phase==='pairs'&&!controls)visual+='<p class="club-game-highlight">Teamwahl auf dem Tablet</p>';
   body=clubGameTable(s,[...s.pairRounds.map(r=>'R'+r.round),'Gesamt'],n=>
    s.pairRounds.map(r=>'<td>'+r.teams.find(t=>t.names.includes(n)).points+'</td>').join('')+'<td><strong'+(globalThis.window?.KCPlayerRows?.score?.(n)||'')+'>'+s.scores[n]+'</strong></td>');
  }
@@ -358,15 +358,18 @@ function renderNewClubBoard(s,{controls='',dashboard=false,playerColor,avatar,te
 }
 
 /* A TV-only view: lane, pair standings and the actual individual game totals. */
+function clubTvRack(standing){
+ return '<div class="swinger-tv-rack" aria-label="'+standing.length+' stehende Kegel">'+[9,8,7,4,5,6,2,3,1].map(n=>'<span class="swinger-tv-pin'+(standing.includes(n)?'':' is-down')+'" data-pin="'+n+'" aria-label="Kegel '+n+(standing.includes(n)?' steht':' gefallen')+'"><b>'+n+'</b></span>').join('')+'</div>';
+}
 function renderSwingerTvBoard(s,{playerColor,avatar}={}){
  const g=window.KCClubGames,esc=clubGameEscape,current=g.current(s),last=s.history.findLast(e=>e.action==='throw');
  const active=s.active&&s.phase!=='pairs',teams=s.pairs||[],activeTeam=active?teams[s.index]:null,standing=s.standing||g.pins;
  const person=(n,withAvatar=true)=>'<span class="swinger-tv-person'+(current===n?' is-thrower':'')+'" style="--swinger-person:'+(/^#[0-9a-f]{6}$/i.test(playerColor?.(n)||'')?playerColor(n):'#7395b4')+'">'+(withAvatar&&avatar?avatar(n).outerHTML:'')+'<span data-dashboard-player="'+esc(n)+'">'+esc(n)+'</span></span>';
  const shown=active?[...teams.slice(s.index),...teams.slice(0,s.index)]:teams;
  const lastText=last?(last.kind==='vorbei'?'Vorbeigeworfen':last.kind==='gosse'?'Gosse':last.kind==='miss'?'Durchgeworfen':last.kind==='kranz'?'Kranz · '+last.pins+' Holz':last.pins+' Holz'):'';
- const rack='<div class="swinger-tv-rack" aria-label="'+standing.length+' stehende Kegel">'+[9,8,7,4,5,6,2,3,1].map(n=>'<span class="swinger-tv-pin'+(standing.includes(n)?'':' is-down')+'" data-pin="'+n+'" aria-label="Kegel '+n+(standing.includes(n)?' steht':' gefallen')+'"><b>'+n+'</b></span>').join('')+'</div>';
- const stateTitle=s.finished?'Spiel beendet':s.phase==='pairs'?'Partnerwechsel · Runde '+s.round:'Runde '+s.round+' / '+s.config.rounds;
- const currentMarkup=activeTeam?'<div class="swinger-tv-current"><small>Team '+(s.index+1)+' · Wurf '+(s.pairThrows+1)+' / '+s.config.throws+'</small><div>'+person(current)+'</div><strong>'+activeTeam.points+' <small>Holz</small></strong></div>':s.finished?'<div class="swinger-tv-current"><small>Sieger</small><strong>'+s.winners.map(esc).join(' · ')+'</strong></div>':'<div class="swinger-tv-current"><small>Neue Paare bilden</small><strong>'+s.splitPairs.map(t=>t.names.map(esc).join(' + ')).join(' / ')+'</strong></div>';
+ const rack=clubTvRack(standing);
+ const stateTitle=s.finished?'Spiel beendet':s.phase==='pairs'?'Teamwahl · Runde '+s.round:'Runde '+s.round+' / '+s.config.rounds;
+ const currentMarkup=activeTeam?'<div class="swinger-tv-current"><small>Team '+(s.index+1)+' · Wurf '+(s.pairThrows+1)+' / '+s.config.throws+'</small><div>'+person(current)+'</div><strong>'+activeTeam.points+' <small>Holz</small></strong></div>':s.finished?'<div class="swinger-tv-current"><small>Sieger</small><strong>'+s.winners.map(esc).join(' · ')+'</strong></div>':'<div class="swinger-tv-current"><small>Teamwahl</small><strong>Am Tablet bestätigen</strong></div>';
  const pairRows=shown.map(pair=>{const index=teams.indexOf(pair),isActive=pair===activeTeam,used=s.finished||s.phase==='pairs'||index<s.index?s.config.throws:isActive?s.pairThrows:0;
   return '<article class="swinger-tv-pair'+(isActive?' is-current':'')+'"><div><small>Team '+(index+1)+(pair.names.length===1?' · Einzelteam':'')+'</small><b>'+pair.points+' <small>Holz</small></b></div><div class="swinger-tv-pair-names">'+pair.names.map(n=>person(n)).join('')+'</div><div class="swinger-tv-progress" aria-label="'+used+' von '+s.config.throws+' Würfen"><i style="width:'+(used/s.config.throws*100)+'%"></i></div></article>';
  }).join('');

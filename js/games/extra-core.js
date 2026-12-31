@@ -248,6 +248,9 @@
   else if(e.action==='expire'){s.timer={running:false,endsAt:0,remainingMs:0,lastThrowUsed:false};s.phase++;if(s.phase===2)finish(s);else s.timer.remainingMs=s.config.seconds*1000;}
   else throw Error('Ungültige Spielaktion.');s.history.push(e);
  }
+ function undoCount(s){
+  return s.gameKey==='swingerclub'&&s.history.at(-1)?.action==='pairs'&&s.history.at(-2)?.action==='throw'?2:1;
+ }
  function command(previous,req,ctx){
   if(!keys.includes(req.gameKey)||!/^ind_[a-zA-Z0-9_-]{1,100}$/.test(req.opId||''))throw Error('Ungültige Spielaktion.');
   const before=previous||empty(req.gameKey);if(before.commands.includes(req.opId))return {state:clone(before),repeat:true};
@@ -259,7 +262,7 @@
    if(req.action==='reset'){s=empty(req.gameKey);s.eveningStartedAt=ctx.eveningStartedAt;}
    else if(req.action==='undo'){
     if(!s.history.length||(!s.active&&!s.finished))throw Error('Keine Aktion zum Zurücknehmen.');
-    const events=s.history.slice(0,-1),base=start({gameKey:s.gameKey,gameId:s.id,players:s.startPlayers||s.originalPlayerOrder||s.players,config:s.config,kranzRule:s.kranzRule,onTop:s.onTop,startTeam:s.teamOrder[0],pairs:s.gameKey==='tresor'?s.startTeams:s.startPairs,teams:s.startTeams,codes:s.startCodes},{...ctx,replay:s,now:s.startedAt,people:s.players.map(name=>({...ctx.people.find(p=>p.name===name),name,present:true,left:false,inactive:false,isDrinksOnly:false,tisch:s.participantTeams?.T1?.includes(name)?'T1':s.participantTeams?.T2?.includes(name)?'T2':''})),groups:s.teamNames?{T1:{name:s.teamNames.T1},T2:{name:s.teamNames.T2}}:ctx.groups});
+    const events=s.history.slice(0,-undoCount(s)),base=start({gameKey:s.gameKey,gameId:s.id,players:s.startPlayers||s.originalPlayerOrder||s.players,config:s.config,kranzRule:s.kranzRule,onTop:s.onTop,startTeam:s.teamOrder[0],pairs:s.gameKey==='tresor'?s.startTeams:s.startPairs,teams:s.startTeams,codes:s.startCodes},{...ctx,replay:s,now:s.startedAt,people:s.players.map(name=>({...ctx.people.find(p=>p.name===name),name,present:true,left:false,inactive:false,isDrinksOnly:false,tisch:s.participantTeams?.T1?.includes(name)?'T1':s.participantTeams?.T2?.includes(name)?'T2':''})),groups:s.teamNames?{T1:{name:s.teamNames.T1},T2:{name:s.teamNames.T2}}:ctx.groups});
     // Vor V225 gestartete Parteien behalten ihre Wurfreihenfolge auch bei Rückgängig.
     if(s.gameKey==='poker'){if(!s.pokerSequential)delete base.pokerSequential;if(!s.pokerSharedRanks)delete base.pokerSharedRanks;}
     if(s.gameKey==='parteienspiel'&&!s.partyAlternating){delete base.partyAlternating;base.teamOrder=[];}
@@ -304,7 +307,7 @@
   if(req.action==='throw'){
    const e=s.history.at(-1),type=window.KCThrows?KCThrows.penalty(e.physicalThrow=KCThrows.physical(e.pins,e.kind)):(e.kind==='miss'?'durchgeworfen':e.kind==='gosse'?'gosse':e.kind==='kranz'?'kranz':e.kind==='pins'&&e.pins===9?'9er':'');
    if(type){const key=window.KCThrows?KCThrows.key(ctx.catalog,type):ctx.catalog.find(x=>type==='gosse'?/gosse|pudel/i.test(x.label):/9er|kranz|durchgeworfen/i.test(x.label))?.key;if(!key)throw Error('Strafenart '+type+' fehlt.');const names=type==='gosse'?[e.name]:ctx.people.filter(p=>p.present&&!p.left&&!p.inactive&&!p.isDrinksOnly&&p.name!==e.name).map(p=>p.name);for(const personName of names)changes.push({personName,key,delta:1});e.statId='individual_'+s.id+'_'+e.id;added.push({id:e.statId,individualGameId:s.id,type,thrower:e.name,punished:names,eveningStartedAt:s.eveningStartedAt,eventDate:ctx.now.slice(0,10),createdAt:ctx.now,club:ctx.club});}e.penalties=clone(changes);
-  }else if(req.action==='undo'){const e=before.history.at(-1);for(const p of e.penalties||[])changes.push({...p,delta:-p.delta});if(e.statId)removed.push(e.statId);if(before.finished)for(const p of before.finishPenalties||[])changes.push({...p,delta:-p.delta});}
+  }else if(req.action==='undo'){const e=before.history.at(-undoCount(before));for(const p of e.penalties||[])changes.push({...p,delta:-p.delta});if(e.statId)removed.push(e.statId);if(before.finished)for(const p of before.finishPenalties||[])changes.push({...p,delta:-p.delta});}
   if(!before.finished&&s.finished&&s.gameKey!=='lattenzaun'){
    for(const group of s.loserGroups){const rank=group.rank;if(s.gameKey==='ballermann'&&rank>1)continue;const key=ctx.catalog.find(x=>new RegExp('^'+rank+'\\.?\\s*verlierer','i').test(String(x.label||'').trim()))?.key;if(!key)throw Error('Strafenart '+rank+'. Verlierer fehlt.');for(const name of group.names)for(const personName of s.gameKey==='ballermann'?s.participantTeams[name]:[name])s.finishPenalties.push({personName,key,delta:1});}
    changes.push(...s.finishPenalties);

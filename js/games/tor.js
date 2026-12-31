@@ -73,7 +73,21 @@ async function undoTorThrow(){
 function renderTorGame(){if(typeof renderCommonGameSetups==='function')renderCommonGameSetups();
  const el=document.getElementById('tor-board');if(!el)return;ensureTorState();const s=torState;
  const card=k=>`<div class="tor-team ${s.active&&s.current===k?'tor-active':''}" style="--tor-color:${torEscape(getGroupColor(k))}"><small>${torEscape(getGroupLabel(k))}</small><strong>${s.scores[k]||0}</strong><span>${s.active&&s.current===k?'🎳 Am Zug':''}</span></div>`;
- const pins=(window.KCWurf?.torPositions||[7,8,9,4,5,6,1,2,3]).map(n=>`<button type="button" data-pin="${n}" class="tor-pin ${s.standing.includes(n)?'standing':'down'} ${s.selected.includes(n)?'selected':''}" ${!s.active||s.coinPending||!s.standing.includes(n)?'disabled':''} onclick="torTogglePin(${n})" aria-pressed="${s.selected.includes(n)}">${s.standing.includes(n)?n:''}</button>`).join('');
- el.innerHTML=`<div class="tor-layout"><div class="tor-scoreboard">${card('T1')}<div class="tor-vs">⚽ TOR<small>Bis mindestens 5 · 2 Tore Vorsprung</small></div>${card('T2')}</div>${s.coinPending?`<div class="tor-turn" id="tor-coin-result">🪙 Wer beginnt?</div>`:s.active?`<div class="tor-turn">🎳 ${torEscape(getGroupLabel(s.current))} am Wurf</div>`:`<div class="tor-turn">${torEscape(s.message||'Neues Spiel starten')}</div>`}<div class="tor-pins">${pins}</div><div class="tor-remaining">${s.standing.length} von 9 Kegeln stehen · ${s.selected.length} zum Abräumen ausgewählt</div>${s.active&&!s.coinPending?`<div class="tor-actions"><button class="primary-btn" onclick="torThrow('pins')" ${!s.selected.length?'disabled':''}>🎳 Treffer bestätigen</button><button class="secondary-btn" onclick="torThrow('miss')">↪ Vorbeigeworfen</button><button class="secondary-btn" onclick="torThrow('gosse')">💀 Gosse</button><button class="secondary-btn" onclick="torThrow('kranz')" ${s.standing.length===9?'':'disabled'}>👑 Kranz</button></div>`:''}<div class="tor-history">${s.history.slice(-5).reverse().map(h=>`<div>${torEscape(getGroupLabel(h.team))} · ${h.thrower?torEscape(h.thrower)+': ':''}${h.kind==='gosse'?'Gosse':h.kind==='miss'?'Vorbei':h.kind==='kranz'?'Kranz'+(h.kranzValue!==undefined?' ('+h.kranzValue+')':''):h.pins+' Kegel'}</div>`).join('')}</div></div>`;
+ const input=s.active&&!s.coinPending?`<section class="tor-entry swinger-turn">
+  <div class="swinger-lane-layout"><div class="swinger-lane"><strong>Gefallene Kegel antippen</strong>
+  ${clubGameRack({standing:s.standing,selected:s.selected,buttons:true,disabled:!!s.busy,tor:true})}
+  <span class="swinger-lane-caption">${s.standing.length} stehen noch</span></div>
+  <div class="swinger-booking">
+   <div class="tor-live" style="--side:${torEscape(getGroupColor(s.current))}">
+   <b>${torEscape(getGroupLabel(s.current))} am Wurf</b>
+   <div>${torEscape(getGroupLabel('T2'))} <strong>${s.scores.T2} : ${s.scores.T1}</strong> ${torEscape(getGroupLabel('T1'))}</div></div>
+   <div class="swinger-throw-count" aria-live="polite"><strong>${s.selected.length}</strong> ausgewählt</div>
+   <div class="ind-actions"><button type="button" class="primary-btn" onclick="torThrow('pins')" ${!s.selected.length?'disabled':''}>Wurf buchen</button>
+   <button type="button" onclick="torThrow('miss')">Vorbeigeworfen</button>
+   <button type="button" onclick="torThrow('gosse')">Gosse</button>
+   <button type="button" onclick="torThrow('kranz')" ${s.standing.length===9?'':'disabled'}>Kranz</button></div>
+  </div></div></section>`:'';
+ el.innerHTML=`<div class="tor-layout">${input||`<div class="tor-scoreboard">${card('T1')}<div class="tor-vs">⚽ TOR<small>Bis mindestens 5 · 2 Tore Vorsprung</small></div>${card('T2')}</div><div class="tor-turn" id="tor-coin-result">${s.coinPending?'🪙 Wer beginnt?':torEscape(s.message||'Neues Spiel starten')}</div>`}
+<div class="tor-history">${s.history.slice(-5).reverse().map(h=>`<div>${torEscape(getGroupLabel(h.team))} · ${h.thrower?torEscape(h.thrower)+': ':''}${h.kind==='gosse'?'Gosse':h.kind==='miss'?'Vorbei':h.kind==='kranz'?'Kranz'+(h.kranzValue!==undefined?' ('+h.kranzValue+')':''):h.pins+' Kegel'}</div>`).join('')}</div></div>`;
 }
 window.KCGameModules=window.KCGameModules||{};window.KCGameModules.tor={id:'tor',title:'Tor',ready:true};
