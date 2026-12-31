@@ -103,6 +103,8 @@
 #main-verwaltung .save-prices-btn{width:auto!important;min-width:180px;max-width:340px;padding:10px 18px!important}
 #main-verwaltung .modal-meta-row{max-width:650px}
 #main-verwaltung .prices-editor,#main-verwaltung .spiele-editor{max-width:900px}
+#kc-panel{margin-top:16px;border-top:1px solid var(--kc-line,#c8d6e5);padding-top:16px}
+#panel-title{margin:0 0 8px}
 #kc-panel [hidden]{display:none!important}
 #kc-panel button{min-height:50px;padding:10px 16px;font-size:18px}
 #panel-status[data-live=true]{color:#108057;font-weight:800}
@@ -1707,18 +1709,6 @@
 § 2 – Beiträge
 • Ein weiterer Punkt"></textarea><div data-editor-preview class="club-editor-document" role="region" aria-label="Vorschau der Strafentabelle" hidden></div></div><div data-editor-measure class="club-editor-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Editor-Seiten"><button type="button" data-editor-prev>← Zurück</button><span data-editor-page aria-live="polite">Seite 1 von 1</span><button type="button" data-editor-next>Weiter →</button></nav><div class="club-editor-footer"><span id="club-penalties-characters"></span><div class="club-content-actions"><button type="button" id="club-penalties-cancel" onclick="KCClubContentApp.cancel('penalties')">Abbrechen</button><button type="button" id="club-penalties-save" onclick="KCClubContentApp.save('penalties')">💾 Speichern</button></div></div></div></section></div></div><div id="tab-einstellungen" class="hidden">
   <button type="button" onclick="showSideTab('verwaltung','firebase-diagnose')">Firebase-Diagnose öffnen</button>
-  <section class="kc-general-setting" id="kc-panel" aria-labelledby="panel-title">
-    <h3 id="panel-title">Stationäre Wurfstation</h3>
-    <p>Zusätzliches Tablet im selben WLAN. Die Handy-Station bleibt unabhängig.</p>
-    <p id="panel-status" role="status">Anmeldung wird geprüft …</p>
-    <button id="panel-pair" class="primary-btn" type="button" disabled>Tablet per QR-Code verbinden</button>
-    <button id="panel-revoke" class="secondary-btn" type="button" hidden>Station trennen</button>
-    <div id="panel-challenge" hidden>
-      <canvas id="panel-qr" role="img" aria-label="Einmaliger QR-Code für KC Wurf am Tablet"></canvas>
-      <p id="panel-expiry"></p>
-      <button id="panel-cancel" class="secondary-btn" type="button">Abbrechen</button>
-    </div>
-  </section>
   <section id="kc-operator" class="kc-general-setting kc-operator-settings" aria-labelledby="kc-operator-title" tabindex="-1">
     <h3 id="kc-operator-title">Spielleitung auf diesem Gerät</h3>
     <p id="kc-operator-status" class="kc-operator-status" data-state="loading" role="status">Anmeldung wird geprüft …</p>
@@ -1739,6 +1729,18 @@
       </div>
     </div>
     <p id="kc-operator-error" class="kc-operator-error" role="alert" hidden></p>
+    <section id="kc-panel" aria-labelledby="panel-title">
+      <h3 id="panel-title">Stationäre Wurfstation</h3>
+      <p>Mit dem zweiten Tablet im selben WLAN scannen. Die Handy-Station bleibt gekoppelt.</p>
+      <p id="panel-status" role="status">Anmeldung wird geprüft …</p>
+      <button id="panel-pair" class="primary-btn" type="button" disabled>Tablet per QR-Code verbinden</button>
+      <button id="panel-revoke" class="secondary-btn" type="button" hidden>Station trennen</button>
+      <div id="panel-challenge" hidden>
+        <canvas id="panel-qr" role="img" aria-label="Einmaliger QR-Code für KC Wurf am Tablet"></canvas>
+        <p id="panel-expiry"></p>
+        <button id="panel-cancel" class="secondary-btn" type="button">Abbrechen</button>
+      </div>
+    </section>
   </section>
 
 

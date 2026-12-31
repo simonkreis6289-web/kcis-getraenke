@@ -79,7 +79,7 @@ test('QR, LAN, house positions, team pin pad, receipt and reconnect in Chromium'
  try{
   const owner=await browser.newPage(),station=await browser.newPage({viewport:{width:1280,height:800}});
   const base='http://localhost:9000/';
-  const adminPage=read('getraenke-abrechnung.html').split('<section class="kc-general-setting" id="kc-panel"')[1].split('</section>')[0];
+  const adminPage=read('getraenke-abrechnung.html').split('<section id="kc-panel"')[1].split('</section>')[0];
   for(const page of [owner,station]){
    page.on('pageerror',err=>errors.push(err.message));
    await page.route('**/*',route=>{
