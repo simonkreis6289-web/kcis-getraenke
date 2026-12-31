@@ -103,6 +103,11 @@
 #main-verwaltung .save-prices-btn{width:auto!important;min-width:180px;max-width:340px;padding:10px 18px!important}
 #main-verwaltung .modal-meta-row{max-width:650px}
 #main-verwaltung .prices-editor,#main-verwaltung .spiele-editor{max-width:900px}
+#kc-panel [hidden]{display:none!important}
+#kc-panel button{min-height:50px;padding:10px 16px;font-size:18px}
+#panel-status[data-live=true]{color:#108057;font-weight:800}
+#panel-qr{display:block;width:min(100%,328px);height:auto;margin:10px auto}
+#panel-challenge{text-align:center}
 #tab-einstellungen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;align-items:start}
 #tab-einstellungen.hidden{display:none!important}
 #tab-einstellungen{gap:14px}.kc-general-setting{min-width:0;border:1px solid var(--kc-line);border-radius:12px;padding:14px;background:var(--surface,#fff)}.kc-general-setting>h3{margin:0 0 10px}
@@ -1702,6 +1707,18 @@
 § 2 – Beiträge
 • Ein weiterer Punkt"></textarea><div data-editor-preview class="club-editor-document" role="region" aria-label="Vorschau der Strafentabelle" hidden></div></div><div data-editor-measure class="club-editor-measure" aria-hidden="true" inert></div><nav class="club-content-pagination" aria-label="Editor-Seiten"><button type="button" data-editor-prev>← Zurück</button><span data-editor-page aria-live="polite">Seite 1 von 1</span><button type="button" data-editor-next>Weiter →</button></nav><div class="club-editor-footer"><span id="club-penalties-characters"></span><div class="club-content-actions"><button type="button" id="club-penalties-cancel" onclick="KCClubContentApp.cancel('penalties')">Abbrechen</button><button type="button" id="club-penalties-save" onclick="KCClubContentApp.save('penalties')">💾 Speichern</button></div></div></div></section></div></div><div id="tab-einstellungen" class="hidden">
   <button type="button" onclick="showSideTab('verwaltung','firebase-diagnose')">Firebase-Diagnose öffnen</button>
+  <section class="kc-general-setting" id="kc-panel" aria-labelledby="panel-title">
+    <h3 id="panel-title">Stationäre Wurfstation</h3>
+    <p>Zusätzliches Tablet im selben WLAN. Die Handy-Station bleibt unabhängig.</p>
+    <p id="panel-status" role="status">Anmeldung wird geprüft …</p>
+    <button id="panel-pair" class="primary-btn" type="button" disabled>Tablet per QR-Code verbinden</button>
+    <button id="panel-revoke" class="secondary-btn" type="button" hidden>Station trennen</button>
+    <div id="panel-challenge" hidden>
+      <canvas id="panel-qr" role="img" aria-label="Einmaliger QR-Code für KC Wurf am Tablet"></canvas>
+      <p id="panel-expiry"></p>
+      <button id="panel-cancel" class="secondary-btn" type="button">Abbrechen</button>
+    </div>
+  </section>
   <section id="kc-operator" class="kc-general-setting kc-operator-settings" aria-labelledby="kc-operator-title" tabindex="-1">
     <h3 id="kc-operator-title">Spielleitung auf diesem Gerät</h3>
     <p id="kc-operator-status" class="kc-operator-status" data-state="loading" role="status">Anmeldung wird geprüft …</p>
@@ -2605,7 +2622,7 @@
 <script src="js/seasonal-overlay.js?v=20261218-v407"></script>
 <script src="js/seasonal-settings.js?v=20261218-v407"></script>
 <script src="js/dashboard-layout.js?v=20261227-v427"></script>
-<script src="js/main-release.js?v=20261231-v435"></script>
+<script src="js/main-release.js?v=20261231-v436"></script>
 <script src="js/vendor/lz-string.min.js?v=20261216-v397"></script>
 <script src="js/local-store.js?v=20261216-v397"></script>
 <script src="js/state.js?v=20261216-v397"></script>
@@ -2704,6 +2721,7 @@
 
 <link rel="stylesheet" href="css/player-scoreboards.css?v=20261216-v397">
 <script src="js/wurf-core.js?v=20261218-v408"></script>
+<script src="js/wurf-panel.js?v=20261231-v436"></script>
 <script src="js/wurf-app.js?v=20261216-v397"></script>
 <script src="js/tablet-sync.js?v=20261231-v433"></script>
 <script src="js/game-stopwatch-app.js?v=20261216-v397"></script>
@@ -2720,7 +2738,7 @@
 ></script>
 <script type="module">
   import('./js/firebase.js?v=20261227-v424')
-    .then(() => import('./js/station-admin.js?v=20261226-v421')).catch(() => {
+    .then(() => import('./js/station-admin.js?v=20261231-v436')).catch(() => {
     const message='Anmeldung konnte nicht geladen werden. Bitte Seite neu laden.';
     for(const id of ['kc-operator-status','kc-operator-badge-status','kc-station-status','kc-wurf-status'])document.getElementById(id).textContent=message;
     for(const id of ['kc-operator','kc-operator-badge','kc-operator-status'])document.getElementById(id).dataset.state='error';

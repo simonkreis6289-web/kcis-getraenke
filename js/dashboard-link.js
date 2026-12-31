@@ -80,7 +80,7 @@
    return local&&remote?'peer':'unknown';
   }catch{return 'unknown';}
  }
- function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,onMessage,onPairs,projectState=project,eager=false}){
+ function create({role,club,api,getBase=()=>null,onFrame=()=>{},onStatus=()=>{},wurf=false,panelId,onMessage,onPairs,projectState=project,eager=false}){
   const BC=wurf?null:window.BroadcastChannel,PC=window.RTCPeerConnection||window.webkitRTCPeerConnection;
   if(!BC&&!PC&&!api?.subscribeDashboardDiagnostic)return {checkDirect:async()=>'unsupported',publish(){},close(){}};
   let closed=false,latest=null,bc=null,unsub=null,viewerUnsub=null,busy=false,nextOfferAt=0,viewerPeer=null,serial=0,version=0,attempts=0;
@@ -101,7 +101,8 @@
   }
   const diagnosticAvailable=!wurf&&!!(api?.subscribeDashboardDiagnostic&&api?.sendDashboardDiagnostic);
   const source=uid(),peers=new Map(),acks=new Map(),assembling=new Map();let viewerId=(wurf?'wurf_':'')+uid();
-  try{if(role==='viewer'&&window.sessionStorage){const key=(wurf?'kcis_wurf_peer_':'kcis_tv_peer_')+club,saved=window.sessionStorage.getItem(key);if(/^[a-zA-Z0-9_-]{1,80}$/.test(saved||''))viewerId=saved;else window.sessionStorage.setItem(key,viewerId);}}catch{}
+  if(wurf&&role==='viewer'&&/^wurf_panel_[a-f0-9]{32}$/.test(panelId||''))viewerId=panelId;
+  else try{if(role==='viewer'&&window.sessionStorage){const key=(wurf?'kcis_wurf_peer_':'kcis_tv_peer_')+club,saved=window.sessionStorage.getItem(key);if(/^[a-zA-Z0-9_-]{1,80}$/.test(saved||''))viewerId=saved;else window.sessionStorage.setItem(key,viewerId);}}catch{}
   function viewerDirect(now=Date.now()){
    return viewerPeer?.local===true&&viewerPeer.dc?.readyState==='open'&&
     viewerPeer.heard>0&&now-viewerPeer.heard<10000&&lastViaPeer;
