@@ -28,12 +28,15 @@ async function applyTorThrow({kind,pins,thrower,kranzValue}){
  const s=torState,team=s.current;
  const hit=kind==='kranz'?s.standing.filter(n=>n!==5):kind==='pins'?pins:[];
  const isGosse=kind==='gosse',knocked=hit.length;
- const personalPenalty=isGosse||kind==='miss'||kind==='kranz'||knocked===9;
+ // Tablet, KC Wurf und TV verwenden bei Tor „miss“ für den straffreien Vorbeiwurf.
+ // Nur die physische Wertung übersetzen, damit auch ältere Stationen kompatibel bleiben.
+ const physicalThrow=KCThrows.physical(knocked,kind==='miss'?'vorbei':kind);
+ const personalPenalty=isGosse||kind==='kranz'||knocked===9;
  try{
    const standing=kind==='kranz'?[]:s.standing.filter(n=>!hit.includes(n));
    const other=torOther(team),goal=!standing.length;
    const wins=goal&&s.scores[team]+1>=5&&s.scores[team]+1-s.scores[other]>=2;
-   const penalty=personalPenalty?getSoloThrowPenalty(thrower,kind==='miss'||isGosse?0:kind==='kranz'?12:9,isGosse,KCThrows.physical(knocked,kind)):null;
+   const penalty=personalPenalty?getSoloThrowPenalty(thrower,isGosse?0:kind==='kranz'?12:9,isGosse,physicalThrow):null;
    const loserKey=wins?getFirstLoserStrafeKey():null;
    if((personalPenalty&&!penalty?.key)||(wins&&!loserKey)){showToast('Benötigte Strafenart fehlt','error');return;}
    const personal=penalty?penalty.punished.map(personName=>({personName,key:penalty.key,delta:1})):[];
@@ -43,7 +46,7 @@ async function applyTorThrow({kind,pins,thrower,kranzValue}){
    const statId=penalty?addPenaltyStatsEntry(penalty.kind,thrower,penalty.punished)?.id||null:null;
    const before={standing:s.standing.slice(),scores:{...s.scores},teamTurns:{...s.teamTurns}};
    s.standing=standing;s.selected=[];
-   s.history.push({team,thrower,kind,hit,pins:knocked,physicalThrow:KCThrows.physical(knocked,kind),...(kranzValue!==undefined?{kranzValue}:{}),at:new Date().toISOString(),before,changes,statId});
+   s.history.push({team,thrower,kind,hit,pins:knocked,physicalThrow,...(kranzValue!==undefined?{kranzValue}:{}),at:new Date().toISOString(),before,changes,statId});
    s.teamTurns[team]=(s.teamTurns[team]||0)+1;
    if(goal)s.scores[team]++;
    if(wins){s.finishPenalties=finish;s.active=false;s.finished=true;s.winner=team;s.message=getGroupLabel(team)+' gewinnt! '+getGroupLabel(other)+': 1. Verlierer +1 pro Spieler';}

@@ -246,3 +246,39 @@ test('station pauses without a direct channel and advances on the tablet receipt
  assert(!key());
  assert.match(document.getElementById('wurf-status').textContent,/Pausiert/);
 });
+
+test('Tor: KC Wurf Vorbei stays neutral on a partial rack, Gosse alone is fined and undo restores each turn',async()=>{
+ const {db,app}=await setup();
+ await startTor(app);
+ const send=async fields=>{
+  const request=shot(db,app,fields);
+  assert.equal(await app.c.KCWurfApp.process('club',request.entry),true);
+  assert.equal(request.receipt().status,'applied');
+ };
+ await send({kind:'pins',pins:[2,5,7],thrower:'A'});
+ const before=copy(db.root());
+ await send({kind:'miss',thrower:'A'});
+ const after=copy(db.root());
+ assert.equal(after.torState.current,'T2');
+ assert.deepEqual(after.torState.standing,[1,3,4,6,8,9]);
+ assert.deepEqual(after.torState.scores,before.torState.scores);
+ assert.deepEqual(after.persons.map(p=>p.strafen),before.persons.map(p=>p.strafen));
+ assert.deepEqual(after.penaltyStatsLog,before.penaltyStatsLog);
+ assert.equal(after.personalThrows.throughs.counts.A||0,0);
+ assert.equal(after.personalThrows.rows.find(p=>p.name==='A').throws,2);
+ const gutter=wlanShot(app,{kind:'gosse',thrower:'B'});
+ assert.equal(await app.c.KCWurfApp.processLocal('club',gutter,()=>true),true);
+ assert(await app.c.KCTabletSync.waitForUpload());
+ assert.equal(db.root().torState.current,'T1');
+ assert.equal(db.root().persons.find(p=>p.name==='B').strafen.gosse,1);
+ assert.deepEqual(db.root().torState.standing,before.torState.standing);
+ for(const expected of [after,before]){
+  await app.c.undoTorThrow();assert(await app.c.KCTabletSync.waitForUpload());
+  assert.equal(db.root().torState.current,expected.torState.current);
+  assert.deepEqual(db.root().torState.history,expected.torState.history);
+  assert.deepEqual(db.root().torState.standing,expected.torState.standing);
+  assert.deepEqual(db.root().eveningCounters,expected.eveningCounters);
+  assert.deepEqual(db.root().penaltyStatsLog,expected.penaltyStatsLog);
+  assert.equal(db.root().persons.find(p=>p.name==='B').strafen.gosse||0,0);
+ }
+});
