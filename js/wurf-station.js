@@ -48,7 +48,14 @@ export async function startWurfStation(panel=null){
  const stamp=turn=>turn?JSON.stringify([turn.evening,turn.key,turn.turn,turn.focus,turn.name,turn.team,turn.names,turn.places]):'';
  function render(){
   draw();
-  if(panel)panel.layout($('board'),context());
+  if(panel){
+   panel.layout($('board'),context());
+   panel.toolbar(direct?root:null,!!pending||!!draft.shot,(action,fields)=>{
+    const bar=root?.controls;
+    if(!bar||!direct||pending||draft.shot)return;
+    enqueue(bar.evening,{...bar.scope,panelAction:action,...fields});
+   });
+  }
  }
  function draw(){
   const turn=context(),turnStamp=stamp(turn);
@@ -91,6 +98,7 @@ export async function startWurfStation(panel=null){
     player.dataset.team=turn.team||'';
     copy.append(element('span',turn.team?'Mannschaft am Zug':'Am Wurf'),element('strong',name));
     player.append(turn.team?gameIcon('👥'):KCClubToasts.avatar(root,name),copy);
+    if(panel)copy.lastElementChild.style.setProperty('--letters',Math.max(6,Array.from(name).length));
     board.append(player);
    }
   }
@@ -223,16 +231,22 @@ export async function startWurfStation(panel=null){
   board.append(buildGameThrowKeypad(keys,null,{showUnavailable:false}));
  }
  function updateView(view){
-  if(view&&(!root||view.sequence>=root.sequence))root=view;
+  if(!view||root&&view.sequence<root.sequence)return;
+  if(panel&&root&&!pending&&JSON.stringify(root.controls?.scope)!==JSON.stringify(view.controls?.scope)){
+   feedback='';result=null;
+  }
+  root=view;
  }
  function finish(receipt){
   if(pending?.id!==receipt?.id||!['applied','rejected'].includes(receipt.status))return;
   const shot=pending.payload;
   updateView(receipt.view);
   pending=null;localStorage.removeItem(pendingKey);
-  draft={stamp:'',pins:[],place:null,shot:null};
+  // A purchase doesn't consume a turn. Keep a prepared place or rack selection.
+  if(!panel||!shot.panelAction)draft={stamp:'',pins:[],place:null,shot:null};
   result=receipt.status==='applied'
-   ?(shot.action?{kind:'action',icon:'✓',title:'Übernommen'}:{...throwDisplay(shot),name:shot.thrower||shot.player})
+   ?(panel&&shot.panelAction?{kind:'action',icon:'✓',title:shot.panelAction==='buy'?'Wurf gekauft':'Rückgängig gemacht',name:shot.buyer}
+    :shot.action?{kind:'action',icon:'✓',title:'Übernommen'}:{...throwDisplay(shot),name:shot.thrower||shot.player})
    :null;
   feedback=receipt.status==='applied'?'Am Tablet gespeichert':(receipt.description||'Wurf abgelehnt');
   render();
@@ -248,8 +262,10 @@ export async function startWurfStation(panel=null){
  function submit(turn,fields){
   if(pending||!paired()||!direct||stamp(turn)!==stamp(context()))return;
   if(panel&&Date.now()<nextTap)return;
-  const payload=KCWurf.envelope(turn,fields);
-  const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,generation:control.generation,evening:turn.evening,payload};
+  enqueue(turn.evening,KCWurf.envelope(turn,fields));
+ }
+ function enqueue(evening,payload){
+  const request={id:'wurf_'+crypto.randomUUID(),club,uid:identity.uid,generation:control.generation,evening,payload};
   try{localStorage.setItem(pendingKey,JSON.stringify(request));}
   catch{feedback='Wurfauftrag konnte nicht auf dem Gerät gespeichert werden.';result=null;render();return;}
   if(panel)nextTap=Date.now()+420;

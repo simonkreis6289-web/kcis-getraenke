@@ -106,7 +106,33 @@
    }
   }
  }
- async function processLocal(club,request,authorized){
+ function panelBooking(saved,request,station,club,panelId){
+  const p=request.payload,bar=KCWurfPanel.controls(saved,panelId);
+  if(!panelId||!bar.evening||bar.evening!==request.evening||
+     !Object.keys(bar.scope).every(k=>bar.scope[k]===p[k]))throw Error(KCWurf.changed);
+  const admission={operation:'sync_'+request.id,station};
+  if(p.panelAction==='buy'||p.panelAction==='undo'&&bar.undo?.buyer){
+   const buy=p.panelAction==='buy';
+   const name=buy?p.buyer:bar.undo.buyer;
+   const player=bar.players.find(x=>x.name===name);
+   if(!player||buy&&(p.used!==player.used||player.used>=bar.max))throw Error('Kein Wurf mehr verfügbar.');
+   const delta=buy?1:-1;
+   return {...admission,purchase:{name,value:player.used+delta},async run(){
+    const result=await window.firestoreApi.changeLivePersonBoughtThrows(club,name,delta,Math.max(bar.max,player.used));
+    if(!result?.changed||result.value!==player.used+delta)throw Error('Wurfkauf hat sich geändert.');
+   }};
+  }
+  if(p.panelAction!=='undo'||!bar.undo)throw Error('Diese Eingabe kann nicht mehr zurückgenommen werden.');
+  return {...admission,run(){
+   const key=p.game;
+   if(gameInputBusy[key]||!canUndoGameAction(key,gameSetupState(key)))throw Error(KCWurf.changed);
+   const handler=GAME_UNDO_HANDLERS[key];
+   if(handler)return handler();
+   if(['blackjack','gluecksspirale'].includes(key))return tableAction(key,'undo');
+   return indAction(key,'undo');
+  }};
+ }
+ async function processLocal(club,request,authorized,panelId=''){
   if(club!==clubId()||!/^wurf_[a-f0-9-]{36}$/.test(request?.id||'')||!request.payload||JSON.stringify(request.payload).length>3000)throw Error('Ungültiger Wurfauftrag.');
   return sync().booking({game:request.payload.game,local:true,admit(saved){
    if(club!==clubId()||!authorized())throw Error('Die Direktverbindung wurde beendet.');
@@ -115,8 +141,9 @@
     if(receipt.evening!==request.evening||!window.KCSharedCore.equal(receipt.payload,request.payload))throw Error('Diese Wurf-ID wurde bereits verwendet.');
     return {replay:true};
    }
+   const station={id:request.id,evening:request.evening,payload:request.payload,...(panelId?{panelId}:{})};
+   if(request.payload.panelAction)return panelBooking(saved,request,station,club,panelId);
    const turn=KCWurf.check(saved,request.evening,request.payload,true);
-   const station={id:request.id,evening:request.evening,payload:request.payload};
    return {operation:'sync_'+request.id,station,run:()=>play(turn,request.payload)};
   }});
  }
